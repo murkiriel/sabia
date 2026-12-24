@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sabia import conformance, search  # noqa: E402
@@ -132,6 +133,14 @@ class RecipeHelpersTest(unittest.TestCase):
         self.assertEqual("blela", conformance.typo("bella"))
         self.assertEqual("aba", conformance.typo("abba"))  # letras do meio iguais: uma sai
 
+    def test_the_house_number_with_a_typo_and_without_the_city(self):
+        case = {"type": "numero_casa", "query": "avenida castelo branco 202 goiania"}
+        self.assertEqual([{"type": "numero_casa_erro", "query": "avenida catselo branco 202 goiania"},
+                          {"type": "numero_casa_perto", "query": "avenida castelo branco 202", "near": [-16.7, -49.3]}],
+                         conformance._house_variants(case, "Goiânia", [-16.7, -49.3]))
+        case = {"type": "numero_casa", "query": "rua 10 4 goiania"}  # sem palavra que aceite erro
+        self.assertEqual(["rua 10 4"], [c["query"] for c in conformance._house_variants(case, "Goiânia", [0.0, 0.0])])
+
     def test_styles_fold_back(self):
         for style in conformance.NORMALIZATION_STYLES:
             text = conformance.styled("São Luís", style)
@@ -202,7 +211,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([0.0], [c["near"][0] + 16.67 for c in searches.values() if c["id"] == "trava-GO-002"])
         types = {c["type"] for c in searches.values()}
         for t in ("municipio", "normalizacao", "erro_digitacao", "bairro", "rua", "prefixo", "categoria",
-                  "categoria_perto", "marca", "frase_categoria", "numero_casa", "lacuna"):
+                  "categoria_perto", "marca", "frase_categoria", "numero_casa", "numero_casa_perto", "lacuna"):
             self.assertIn(t, types)
         for c in searches.values():
             self.assertEqual({"order_exact", "same_set", "score_tol", "coord_tol_m", "distance_tol_m"},
@@ -219,6 +228,15 @@ class BuildTest(unittest.TestCase):
                                                                                        "house")))
         self.assertTrue(all(c.get("known_gap") and c["expected"] == [] for c in searches.values()
                             if c["type"] == "lacuna"))
+
+    def test_a_house_number_the_reference_does_not_find_stays_out(self):
+        found = {"type": "numero_casa_erro", "query": "rua 10 6 goiania"}
+        lost = {"type": "numero_casa_erro", "query": "rua inexistente 6 goiania"}
+        with closing(sqlite3.connect(self.dbs["GO"])) as db, \
+                mock.patch.object(conformance, "_house_variants", lambda *args: [found, lost]):
+            cases = conformance.recipe_cases(db, "GO")
+        self.assertIn(found, cases)
+        self.assertNotIn(lost, cases)
 
     def test_which_street(self):
         cases = {c["id"]: c for c in self.doc["which_street"]}

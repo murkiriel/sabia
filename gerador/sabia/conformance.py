@@ -592,6 +592,21 @@ def _house_case(db, capital_code: int, capital: str) -> List[Dict[str, Any]]:
     return []
 
 
+def _house_variants(case: Mapping[str, Any], city: str, near: Sequence[float]) -> List[Dict[str, Any]]:
+    """O primeiro caso de `_house_case` de mais dois jeitos: com um erro de digitação no nome da rua (o tipo dela fica
+    certo) e, com a posição `near`, sem a cidade."""
+    address = case["query"][:-len(fold(city)) - 1]      # "avenida castelo branco 202"
+    kind, _, name = address.partition(" ")
+    wrong = [{"type": "numero_casa_erro", "query": f"{kind} {typo(name)} {fold(city)}"}] if typo(name) != name else []
+    return wrong + [{"type": "numero_casa_perto", "query": address, "near": list(near)}]
+
+
+def _finds_house(db, case: Mapping[str, Any]) -> bool:
+    """A referência acha o número da casa? O caso em que ela não acha fica de fora: um porte não deve repetir o erro."""
+    near = (case["near"][0], case["near"][1]) if "near" in case else None
+    return any(r.house_number is not None for r in search.search(db, case["query"], near=near, limit=3))
+
+
 def _main_street(db, capital_code: int) -> Optional[Tuple[int, str]]:
     row = _one(db, "SELECT id, name FROM item WHERE municipality = ? AND cls = 'street' AND name LIKE 'Avenida %' "
                    "ORDER BY rank DESC, id LIMIT 1", [capital_code])
@@ -636,7 +651,12 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
     out.append({"type": "categoria_perto", "query": "posto", "near": near})
     out.append({"type": "marca", "query": BRAND_ROTATION[index % len(BRAND_ROTATION)], "near": near})
     out.append({"type": "frase_categoria", "query": PHRASE_ROTATION[index % len(PHRASE_ROTATION)], "near": near})
-    out += _house_case(db, code, capital)
+    house = _house_case(db, code, capital)
+    out += house
+    out += [c for c in (_house_variants(house[0], capital, near) if house else []) if _finds_house(db, c)]
+    other = _one(db, "SELECT municipality, name FROM item WHERE kind = 'municipality' AND municipality != ? "
+                     "ORDER BY rank DESC, id LIMIT 1", [code])
+    out += [{**c, "type": "numero_casa_interior"} for c in (_house_case(db, *other)[:1] if other else [])]
     road = _one(db, "SELECT i.name, m.name FROM item i JOIN item m ON m.municipality = i.municipality AND m.kind = "
                     "'municipality' WHERE i.cls = 'road' AND i.name LIKE 'BR-%' ORDER BY m.rank DESC, i.id LIMIT 1")
     if road:

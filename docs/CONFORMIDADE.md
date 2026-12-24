@@ -166,6 +166,9 @@ Os casos de busca vêm de duas fontes, nesta ordem (uma busca repetida, mesmo ba
 | `marca` | Da sede, em rodízio: "ipiranga", "shell", "petrobras", "posto shell" |
 | `frase_categoria` | Da sede, em rodízio: "posto de saude", "pronto socorro", "caixa eletronico", "lava jato", "posto de gasolina", "area de descanso" |
 | `numero_casa` | Na rua da capital com escada do CNEFE mais importante em que a referência acha o número (das 30 primeiras): um par entre os dois degraus do meio do primeiro pedaço do lado par (interpolado) com a capital ("avenida castelo branco 202 goiania"), e o degrau do meio do lado ímpar com "n" antes ("avenida castelo branco n 669") |
+| `numero_casa_erro` | O primeiro `numero_casa` com um erro no nome da rua, feito como o do `erro_digitacao` ("avenida catselo branco 202 goiania"); só entra se a referência acha o número (em 2026-12, 23 das 27 UFs) |
+| `numero_casa_perto` | O mesmo endereço, certo e sem a cidade, da sede da capital ("avenida castelo branco 202") |
+| `numero_casa_interior` | O número par da regra do `numero_casa`, no município mais importante da UF depois da capital (o DF não tem) |
 | `rodovia` | A BR do município mais importante da UF que tem uma, com o município ("br-101 joinville") |
 | `lacuna` | As [lacunas conhecidas](#lacunas-conhecidas) (em GO) |
 | `base` | Na base: em cada UF, o segundo município mais importante (no DF, o único) com a sigla ("joinville sc"); e "br 101", "BR-116", "br 153 goias" |
