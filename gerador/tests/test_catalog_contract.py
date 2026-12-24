@@ -242,7 +242,8 @@ class RecatalogTest(unittest.TestCase):
         self.assertEqual({k: v for k, v in published.items() if k != "contract"},
                          {k: v for k, v in out.items() if k != "contract"})
         self.assertEqual([], contract_check.problems(out, DOCS))
-        self.assertEqual(len(published["states"]) + 1, len(out["contract"]["files"]))
+        # a base, as UFs e, desde a geração de 2026-12-08, o conjunto de conformidade
+        self.assertEqual(1 + len(published["states"]) + ("conformance" in published), len(out["contract"]["files"]))
 
     def test_constants_are_read_without_running_the_file(self):
         import recatalog  # noqa: E402
