@@ -184,6 +184,8 @@ COPIES = (
     ("antt-postos-prf", "ANTT, postos da PRF", "PRF_COPY_SHA256", "PRF_COPY_DATE", "PRF_URL"),
 )
 SOURCE_CONSTANTS = tuple(sorted({name for copy in COPIES for name in copy[2:]}))
+# A licença das cópias em que ela foi conferida na fonte oficial (SPDX); as outras saem com `null`.
+LICENSES = {"ibge-malha-municipios": config.IBGE_MESH_LICENSE}
 
 
 def config_sources() -> Dict[str, str]:
@@ -197,8 +199,8 @@ def _sources(cat: dict, constants: Mapping[str, str]) -> list:
     for source_id, name, sha_name, date_name, url_name in COPIES:
         if constants.get(sha_name):
             sources.append({"id": source_id, "name": f"{name} (cópia versionada no repositório)",
-                            "url": constants.get(url_name), "date": constants.get(date_name), "license": None,
-                            "checksums": {"sha256": constants[sha_name]},
+                            "url": constants.get(url_name), "date": constants.get(date_name),
+                            "license": LICENSES.get(source_id), "checksums": {"sha256": constants[sha_name]},
                             "note": "sha256 do conteúdo descompactado da cópia gzip versionada em gerador/"})
     return sources
 

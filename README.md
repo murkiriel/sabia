@@ -199,7 +199,9 @@ em [`LICENSE`](LICENSE)).
 
 Outras fontes, citadas no `attribution` do `catalogo.json` e na tabela `meta` de cada banco:
 
-- os municípios, os limites municipais e as localidades (povoados, vilas, aldeias, quilombos): IBGE;
+- os municípios e as localidades (povoados, vilas, aldeias, quilombos): IBGE;
+- os limites municipais: IBGE, que publica a Malha Municipal Digital e os derivados dela sob licença compatível com a
+  CC BY 4.0 ([nota metodológica](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102169.pdf), p. 8);
 - os postos da Polícia Rodoviária Federal nas rodovias concedidas: ANTT, dados abertos (Creative Commons
   Atribuição);
 - os hospitais, UPAs e prontos-socorros abertos 24 horas: CNES, Cadastro Nacional de Estabelecimentos de Saúde

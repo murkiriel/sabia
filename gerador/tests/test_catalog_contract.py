@@ -92,6 +92,9 @@ class ContractShapeTest(ContractTestCase):
                     "antt-postos-prf": config.PRF_COPY_SHA256}
         for source_id, sha in expected.items():
             self.assertEqual({"sha256": sha}, sources[source_id]["checksums"], source_id)
+        self.assertEqual({"openstreetmap": "ODbL-1.0", "ibge-malha-municipios": "CC-BY-4.0"},
+                         {name: s["license"] for name, s in sources.items() if s["license"]})  # só as conferidas
+        self.assertIn(config.IBGE_MESH_LICENSE_URL, (REPO / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(config.IBGE_COPIES_DATE, sources["ibge-malha-municipios"]["date"])
         self.assertEqual(config.ANAC_PUBLIC_URL, sources["anac-aerodromos-publicos"]["url"])
 
