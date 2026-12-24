@@ -49,6 +49,12 @@ class Names(unittest.TestCase):
         self.assertEqual("Rua Xpto 3", accents("RUA XPTO 3"), "a word the package does not have")
         self.assertEqual("Rua Goiânia", accents("Rua Goiânia"), "already accented")
 
+    def test_a_letter_that_is_a_name(self):
+        accents = postal_table.Accents([])
+        for raw, shown in (("SQN 404 BLOCO E", "SQN 404 Bloco E"), ("RUA A", "Rua A"), ("SETOR O", "Setor O"),
+                           ("QUADRA E LOTE 3", "Quadra E Lote 3"), ("RUA JOSE E MARIA", "Rua Jose e Maria")):
+            self.assertEqual(shown, accents(raw))
+
     def test_the_most_common_spelling_wins(self):
         accents = postal_table.Accents(["Rua Jose", "Rua José", "Avenida José"])
         self.assertEqual("José", accents("JOSE"))
@@ -74,24 +80,50 @@ class Rows(unittest.TestCase):
         self.assertEqual((None, "Rua 10"), (far.item, far.name), "too far from both")
         self.assertEqual((None, "Rua 10"), (other.item, other.name), "another municipality")
 
+    def test_the_type_of_the_street(self):
+        items = [ITEMS[0], street("Rua Bom Sucesso"), street("Av. Bom Sucesso", north(LAT, LNG, 300)),
+                 street("Beco Só Rua", north(LAT, LNG, 50)), street("Avenida Trocada")]
+        names = ("RUA BOM SUCESSO", "AVENIDA BOM SUCESSO", "TRAVESSA BOM SUCESSO", "RUA SO RUA", "RUA TROCADA",
+                 "BOM SUCESSO")
+        rows = table([code(74120000 + k, name=name) for k, name in enumerate(names)], items)
+        self.assertEqual([(1, None), (2, None), (None, "Travessa Bom Sucesso"), (None, "Rua Só Rua"), (4, None),
+                          (1, None)], [(r.item, r.name) for r in rows])
+
     def test_a_long_street_is_near_along_all_its_length(self):
         items = [ITEMS[0], street("Avenida Goiás", extent=8000)]
         near, far = table([code(74000010, name="AVENIDA GOIAS", point=north(LAT, LNG, 5500)),
                            code(74000020, name="AVENIDA GOIAS", point=north(LAT, LNG, 6500))], items)
         self.assertEqual((1, None), (near.item, far.item))
 
-    def test_the_district_that_contains_the_point_replaces_the_place_of_the_source(self):
-        found = [district("Setor Oeste", LAT - 0.005, LNG - 0.005)]
-        inside, outside = table([code(74120020, name="RUA 10", place="VILA NOVA"),
-                                 code(74120030, name="RUA 10", point=east(LAT, LNG, 9000), place="VILA NOVA")],
-                                found=found)
+    def test_the_district_is_the_one_the_source_says(self):
+        found = [district("Setor Oeste", LAT - 0.005, LNG - 0.005), district("Vila Nova", LAT, LNG + 0.05, did=8),
+                 district("Vila Nova", LAT, LNG + 0.09, did=9),
+                 district("Vila Nova", LAT, LNG, did=10, municipality=ANAPOLIS.code)]
+        inside, named, only_source, nothing = table(
+            [code(74120020, name="RUA 10", place="SETOR OESTE"), code(74120030, name="RUA 10", place="VILA NOVA"),
+             code(74120040, name="RUA 10", place="VILA SAO JOSE"), code(74120050, name="RUA 10")], found=found)
         self.assertEqual((7, None), (inside.district, inside.place))
-        self.assertEqual((None, "Vila Nova"), (outside.district, outside.place))
+        self.assertEqual((8, None), (named.district, named.place), "the nearest of that name in the municipality")
+        self.assertEqual((None, "Vila São José"), (only_source.district, only_source.place))
+        self.assertEqual((7, None), (nothing.district, nothing.place), "the one that contains the point")
 
-    def test_an_area_is_named_by_its_place(self):
+    def test_the_type_of_a_district_may_be_missing(self):
+        found = [district("Setor Oeste", LAT - 0.005, LNG - 0.005)]
+        rows = table([code(74120020, place="OESTE"), code(74120030, place="RESIDENCIAL SETOR OESTE"),
+                      code(74120040, place="VILA OESTE"), code(74120050, place="SETOR OESTE II")], found=found)
+        self.assertEqual([(7, None), (7, None), (None, "Vila Oeste"), (None, "Setor Oeste II")],
+                         [(r.district, r.place) for r in rows])
+
+    def test_the_name_of_the_municipality_is_not_a_district(self):
+        outside, inside = table([code(74120020, name="RUA 10", point=east(LAT, LNG, 9000), place="GOIANIA"),
+                                 code(74120030, name="RUA 10", place="GOIANIA")],
+                                found=[district("Setor Oeste", LAT - 0.005, LNG - 0.005)])
+        self.assertEqual([(None, None), (7, None)], [(r.district, r.place) for r in (outside, inside)])
+
+    def test_an_area_is_its_place(self):
         (row,) = table([code(72901562, AREA, place="PARQUE SAO JOSE")],
                        found=[district("Setor Oeste", LAT - 0.005, LNG - 0.005)])
-        self.assertEqual((AREA, "Parque São José", None, 7, None),
+        self.assertEqual((AREA, None, "Parque São José", None, None),
                          (row.kind, row.name, row.place, row.district, row.item))
 
     def test_the_code_of_a_city_is_the_city(self):

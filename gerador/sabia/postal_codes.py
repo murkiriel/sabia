@@ -10,7 +10,7 @@
   outro que fica perto deles, ou para o OpenStreetMap. Num município que os Correios recodificaram depois do Censo
   (Contagem, MG) vale o OpenStreetMap.
 - **O ponto** é um endereço de verdade: o mais perto do meio do pedaço, na rua dominante. `radius` é a distância dele
-  que cobre 90% dos endereços do CEP; na dúvida entre dois lugares, cobre os dois.
+  que cobre 90% dos endereços do pedaço; na dúvida entre dois lugares, cobre os dois.
 """
 from __future__ import annotations
 
@@ -492,7 +492,10 @@ def resolve(census: Pieces, totals: Mapping[int, int], mapped: Pieces) -> Tuple[
         elif good:
             stats.moved += good[0] != own[0]
             agrees = bool(others) and _apart(census, good[0], mapped, others[0]) <= CONFLICT_M
-            radius = census.spread if alone and not agrees else census.radius
+            # Sem vizinhos, ou com metade dos endereços ou mais em outro lugar, só o mapa tira a dúvida; sem ele, o raio
+            # cobre os endereços de todos os pedaços (nesses CEPs, 14 a 28% dos pontos erram por mais de 2 km).
+            doubt = alone or 2 * census.n[good[0]] <= census.total[good[0]]
+            radius = census.spread if doubt and not agrees else census.radius
             out.append(_record(census, good[0], None, float(radius[good[0]])))
             continue
         if close and (own or not alone or cep // 100_000 in prefixes):

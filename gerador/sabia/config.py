@@ -150,7 +150,7 @@ ATTRIBUTION = ("© colaboradores do OpenStreetMap (ODbL 1.0); municípios, limit
                "lugares: Overture Maps Foundation (CDLA Permissive 2.0); "
                "quilômetros das rodovias federais: DNIT (SNV); aeródromos: ANAC; "
                "nomes alternativos e pontos turísticos: GeoNames (CC BY 4.0) e Wikidata (CC0); "
-               "postos de combustível: ANP; números das casas: IBGE (CNEFE, Censo 2022)")
+               "postos de combustível: ANP; CEPs e números das casas: IBGE (CNEFE, Censo 2022)")
 SEARCH_CASES = GENERATOR_DIR / "buscas.json"
 
 # Para o contrato de catálogo comum (docs/CATALOGO.md): as licenças em SPDX (os pacotes, LICENSE da raiz; o código,

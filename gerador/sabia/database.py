@@ -21,7 +21,7 @@ Banco do estado (`format_version` 1; nomes em inglês, a convenção do projeto)
                   escada do CNEFE de cada rua numa linha (a chave é o rowid, sem índice à parte); os degraus em
                   int32 little-endian, de 5 em 5: lado (0 par, 1 ímpar), pedaço, número, lat, lng x 100.000, em
                   ordem; entre dois degraus do mesmo lado e pedaço se interpola; um leitor antigo não a lê
-    postal_code   cep, kind (0 rua, 1 várias ruas, 2 a cidade toda), municipality, district, street (item.id), name,
+    postal_code   cep, kind (0 rua, 1 só o bairro, 2 a cidade toda), municipality, district, street (item.id), name,
                   place, lat, lng, radius (m)                    o CEP (docs/CEP.md); um leitor antigo não a lê
 
 Base nacional: `municipality` com `uf` (todos os municípios), `item` com os municípios e as rodovias federais,

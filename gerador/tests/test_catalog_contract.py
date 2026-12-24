@@ -188,7 +188,8 @@ class ConformanceFileTest(ContractTestCase):
         path = self.dist / conformance.FILE
         self.assertEqual({"file": conformance.FILE, "bytes": path.stat().st_size, "sha256": file_hash(path),
                           "bytes_unpacked": len(conformance.dumps(conformance.load(path), pretty=False)),
-                          "conformance_version": 1, "cases": {"unit": 2, "search": 1, "which_street": 1}},
+                          "conformance_version": 1, "cases": {"unit": 2, "search": 1, "which_street": 1,
+                                                              "postal_code_query": 0, "postal_code": 0}},
                          cat["conformance"])
         f = {f["id"]: f for f in cat["contract"]["files"]}["conformidade"]
         self.assertEqual(("conformance", None, None, None, [], "sabia-search-cases", ["zstd"]),

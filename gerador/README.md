@@ -110,6 +110,8 @@ dependências travadas do `requirements.txt` e sem dados baixados.
 | build | `sabia/records.py` | Os registros de cada estado, cada um no município cujo polígono contém o ponto dele (`sabia/municipalities.py`) |
 | build | `sabia/districts.py` | Os bairros de cada estado e o bairro de cada registro |
 | build | `sabia/street_lines.py` | O traçado de cada rua, simplificado a 10 m, para o "que rua é esta?" |
+| build | `sabia/cnefe.py` | A escada de números de cada rua, do CNEFE do Censo 2022 (um zip por UF, 2,8 GB ao todo), lido uma vez, linha a linha ([`docs/ENDERECOS.md`](../docs/ENDERECOS.md)) |
+| build | `sabia/osm_postal.py`, `sabia/postal_codes.py`, `sabia/postal_table.py` | O CEP: os do OpenStreetMap numa leitura própria do extrato (20 s); os do CNEFE na mesma leitura dos números, separados em arquivos temporários; em que ponto fica cada um; e a tabela, com a rua e o bairro do pacote ([`docs/CEP.md`](../docs/CEP.md)) |
 | build | `sabia/database.py` | Os bancos SQLite (FTS4, tabelas de busca de `sabia/search_rules.py`, `meta`) e a compactação zstd 19; formato em [`docs/FORMATO.md`](../docs/FORMATO.md) |
 | build | `sabia/build.py` | A etapa inteira: lê o extrato uma vez, grava os bancos em `data/build/` e os pacotes e o `pacotes.json` em `data/dist/` |
 | validate | `sabia/validation.py` | As travas (abaixo) e o `data/dist/relatorio.json` |
@@ -197,11 +199,12 @@ A etapa `validate` não deixa montar o catálogo se:
 - **(a) buscas de verdade:** algum caso de [`buscas.json`](buscas.json) não traz o resultado esperado até a posição
   `top` (nome igual ou contido, município, bairro, tipo, número da casa e/ou um ponto com raio; com `near`, a busca
   é feita dessa posição e `within_m` limita a distância), pela busca de referência (`sabia/search.py`, as regras de
-  [`docs/CONSUMO.md`](../docs/CONSUMO.md)). Hoje, 267 casos: em Goiás, as 50 buscas da medição (menos a PUC, escrita
+  [`docs/CONSUMO.md`](../docs/CONSUMO.md)). Hoje, 298 casos: em Goiás, as 50 buscas da medição (menos a PUC, escrita
   "universidadfe" no OpenStreetMap), número da casa, erro de digitação e 18 buscas com a posição; 21 do DF; em cada
   uma das outras 25 UFs, a capital, uma segunda cidade e uma avenida da capital, e os 4 casos da receita de
-  [`docs/CONFORMIDADE.md`](../docs/CONFORMIDADE.md#casos-levados-às-travas) (3 no MA). O `relatorio.json` traz também o
-  MRR (a média de 1/posição do resultado certo) e o placar de cada UF;
+  [`docs/CONFORMIDADE.md`](../docs/CONFORMIDADE.md#casos-levados-às-travas) (3 no MA); e 31 com CEP: uma rua em cada UF,
+  com o nome e o ponto conferidos em outra fonte ([`docs/CEP.md`](../docs/CEP.md)), e 4 de Goiás. O `relatorio.json`
+  traz também o MRR (a média de 1/posição do resultado certo) e o placar de cada UF;
 - **(b) cobertura:** falta no banco do estado algum município do IBGE com polígono, ou falta ponto na base para um
   município de estado gerado;
 - **(e) SQLite antigo:** o esquema usa algo que o SQLite 3.22 (o do Android 10) não tem (FTS5, R-Tree, STRICT,
@@ -220,8 +223,8 @@ E registra no `relatorio.json`:
 - o resultado de cada busca e os problemas.
 
 A **(c) queda de registros** em relação à geração publicada (mais de 5% no total de um estado, ou numa classe com pelo
-menos 1.000 registros, ou um estado que sumiu) é conferida na publicação, contra o `catalogo.json` publicado
-(`validation.drops`).
+menos 1.000 registros, ou nos CEPs, ou um estado que sumiu) é conferida na publicação, contra o `catalogo.json`
+publicado (`validation.drops`).
 
 Medido aqui (DF e GO, extrato do Centro-Oeste de 2026-09-29): 69 de 69 buscas, 0 problemas, as buscas iguais no
 SQLite 3.22, 184 ruas locais suspeitas (163 em GO, 21 no DF); a etapa leva ~4 s.

@@ -8,9 +8,10 @@ que difere. Passa 100% com a própria referência; é o modelo do verificador de
 são descompactados numa pasta temporária). Os casos de um banco ausente ou de outra geração são pulados, com aviso.
 Sai com código 1 se algum caso falhar (os `informative` e os `known_gap` que diferem só avisam).
 
-Para um porte, o que muda é só o adaptador (a classe Reference de sabia/conformance.py): quatro chamadas,
-`unit(fn, args)`, `search(db, query, near, limit)`, `which_street(db, lat, lng)` e, opcional, `trace(...)`, que
-devolvem os mesmos campos que a referência; a leitura do arquivo e a comparação (conformance.check) seguem iguais.
+Para um porte, o que muda é só o adaptador (a classe Reference de sabia/conformance.py): as chamadas
+`unit(fn, args)`, `search(db, query, near, limit)`, `which_street(db, lat, lng)`, `postal_code_query(query)` e,
+opcional, `trace(...)`, que devolvem os mesmos campos que a referência; a leitura do arquivo e a comparação
+(conformance.check) seguem iguais.
 """
 from __future__ import annotations
 
@@ -75,14 +76,14 @@ def main() -> None:
           f"{doc['conformance_version']})")
     for note in notes:
         print(f"  aviso: {note}")
-    for section in ("unit", "search", "which_street"):
+    for section in conformance.SECTIONS:
         r = report[section]
         print(f"  {section}: {r['passed']} passaram, {r['failed']} falharam, {r['warned']} com aviso, "
               f"{r['skipped']} pulados")
     for kind, items in (("FALHA", report["failures"]), ("aviso", report["warnings"])):
         for item in items[:args.show]:
             print(f"  {kind} {item['id']}: {'; '.join(item['problems'])}")
-    failed = sum(report[s]["failed"] for s in ("unit", "search", "which_street"))
+    failed = sum(report[s]["failed"] for s in conformance.SECTIONS)
     if failed:
         sys.exit(1)
 

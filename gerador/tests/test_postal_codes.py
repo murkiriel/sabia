@@ -304,6 +304,18 @@ class Resolve(unittest.TestCase):
         got, _ = decide(lonely, along(75813000, "Rua 1", (LAT, LNG), 2))   # o mapa confirma
         self.assertLess(got[75813000].radius, 100)
 
+    def test_a_code_split_in_two_places_covers_both(self):
+        """Coronel Freitas (SC), 89840-959: metade dos endereços na cidade, metade no campo, e nada diz qual vale."""
+        far = north(LAT, LNG, 1900)   # ainda perto dos vizinhos: eles não tiram a dúvida
+        split = along(74120035, "RUA 14", (LAT, LNG), 5) + along(74120035, "RUA 14", far, 5)
+        got, stats = decide(neighborhood() + split)
+        self.assertAlmostEqual(1900, got[74120035].radius, delta=100)
+        self.assertEqual(0, stats.doubtful)
+        got, _ = decide(neighborhood() + split, along(74120035, "Rua 14", (LAT, LNG), 2))   # o mapa confirma
+        self.assertLess(got[74120035].radius, 100)
+        most = along(74120035, "RUA 14", (LAT, LNG), 6) + along(74120035, "RUA 14", far, 4)
+        self.assertLess(decide(neighborhood() + most)[0][74120035].radius, 100)
+
     def test_a_street_without_a_name_is_an_area(self):
         got, _ = decide(along(74120020, "RUA SEM DENOMINACAO 3", (LAT, LNG), 9))
         self.assertEqual((AREA, None, "SETOR OESTE"), (got[74120020].kind, got[74120020].street, got[74120020].place))

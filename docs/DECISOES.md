@@ -1,7 +1,7 @@
 # Decisões
 
-Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, e em
-2026-11-11 (D13 e D14). Todas as propostas abaixo foram aceitas como estão; onde o que foi feito saiu diferente do
+Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
+2026-11-11 (D13 e D14) e em 2026-12-24 (D15). Todas as propostas abaixo foram aceitas como estão; onde o que foi feito saiu diferente do
 decidido (D1, D9, D10), a seção da decisão diz como ficou.
 
 ## Resumo
@@ -22,6 +22,7 @@ decidido (D1, D9, D10), a seção da decisão diz como ficou.
 | D12 | Nome | Sabiá (`sabia`) é o nome definitivo |
 | D13 | Coordenadas (2026-11-11) | WGS84; latitude primeiro no banco e no `bbox` do catálogo, mantida (não migra para a ordem do GeoJSON) |
 | D14 | Reprodutibilidade (2026-11-11) | Só a geração corrente; dependências travadas com hash e actions fixadas pelo SHA |
+| D15 | CEP (2026-12-24) | Tabela própria, `postal_code`, do CNEFE e do OpenStreetMap; o resultado diz se o CEP é da rua, do bairro ou da cidade |
 
 ## D1: repositório público
 
@@ -171,6 +172,22 @@ dependências do Python travadas, transitivas incluídas, com hash (`gerador/req
 instaladas com `--require-hashes`) e as actions fixadas pelo SHA do commit; os testes de
 `gerador/tests/test_workflows.py` conferem as duas regras. Registrar o sha256 das entradas no `catalogo.json` mudaria
 o formato do catálogo e ficou para depois.
+
+## D15: o CEP (2026-12-24)
+
+O CEP entra como busca própria, com tabelas próprias ([CEP.md](CEP.md)). O que foi escolhido, e por quê:
+
+- **Tabela à parte, e não o CEP no índice de texto.** Um CEP não é um nome: precisa do ponto, do raio e do tipo dele.
+  Nem um registro em `item`: 950 mil a mais, que um leitor de antes mostraria nas buscas por nome. A tabela nova, ele
+  ignora, e `format_version` continua 1.
+- **Uma linha por CEP, com um raio.** Os três tipos (rua, bairro, cidade) existem para não fingir ponto exato onde não
+  há. Na dúvida entre dois lugares, o raio cobre os dois.
+- **CNEFE e OpenStreetMap.** O CNEFE cobre o país, mas é de 2022; o mapa tem 2% a mais, os novos, e corrige a cidade que
+  os Correios recodificaram. A lista dos Correios (DNE) é paga e não pode ser redistribuída.
+- **O CEP que falta responde pelos vizinhos,** dizendo que é aproximado: 9 em cada 10 ficam a até ~1,3 km.
+- **O bairro é o da fonte,** não o do polígono: é o que os Correios escrevem.
+- **O CNEFE continua lido uma vez só,** na passada dos números das casas, com os CEPs em arquivos temporários: a memória
+  não sobe.
 
 ## Medições (2026-10-01 a 2026-10-05)
 

@@ -272,7 +272,8 @@ class ConformanceStageTest(StageFixture):
         self.assertTrue(doc["unit"] and doc["which_street"])
         # os casos das travas de GO entram todos, com a saída da referência
         go = [c for c in json.loads(config.SEARCH_CASES.read_text(encoding="utf-8")) if c["uf"] == "GO"]
-        self.assertEqual(len(go), sum(1 for c in doc["search"] if c["origin"] == "buscas.json"))
+        cases = doc["search"] + doc["postal_code"]
+        self.assertEqual(len(go), sum(1 for c in cases if c["origin"] == "buscas.json"))
 
     def test_a_set_the_reference_fails_is_not_written(self):
         self.script.build_stage(["GO"], self.osm, today="2026-09-30")

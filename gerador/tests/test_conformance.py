@@ -255,8 +255,8 @@ class BuildTest(unittest.TestCase):
     def test_known_gaps_only_warn(self):
         class Port(conformance.Reference):
             def search(self, db, query, near, limit):
-                if query == "74115-030":
-                    return [dict(ITEM, name="Rua do CEP")]
+                if query == "-16.68, -49.25":
+                    return [dict(ITEM, name="-16.68, -49.25")]
                 return super().search(db, query, near, limit)
 
         port = Port(self.doc, self.dbs)
@@ -265,7 +265,7 @@ class BuildTest(unittest.TestCase):
         finally:
             port.close()
         self.assertEqual([], report["failures"])
-        self.assertEqual(["GO-lacuna-2"], [w["id"] for w in report["warnings"] if not w["id"].startswith("fold")])
+        self.assertEqual(["GO-lacuna"], [w["id"] for w in report["warnings"] if not w["id"].startswith("fold")])
 
     def test_cases_of_another_generation_are_skipped(self):
         other = dict(self.doc, build_id="outra")
@@ -393,6 +393,9 @@ class ExampleFileTest(unittest.TestCase):
         fresh = conformance.unit_cases(self.doc["rules"], self.doc["unit_fixtures"])
         self.assertEqual(json.loads(json.dumps(fresh, ensure_ascii=False)), self.doc["unit"])
 
+    def test_postal_code_queries_match_the_reference(self):
+        self.assertEqual(json.loads(json.dumps(conformance.postal_query_cases())), self.doc["postal_code_query"])
+
     def test_small_and_with_a_few_searches(self):
         self.assertLess(EXAMPLE.stat().st_size, 300_000)
         self.assertTrue(5 <= len(self.doc["search"]) <= 20)
@@ -407,8 +410,19 @@ class ExampleFileTest(unittest.TestCase):
             report = conformance.check(self.doc, ref, [])
         finally:
             ref.close()
-        self.assertEqual((len(self.doc["unit"]), 0), (report["unit"]["passed"], report["unit"]["failed"]))
+        for section in ("unit", "postal_code_query"):   # sem banco
+            self.assertEqual((len(self.doc[section]), 0), (report[section]["passed"], report[section]["failed"]))
         self.assertEqual(len(self.doc["search"]), report["search"]["skipped"])
+
+    def test_a_set_from_before_the_postal_codes(self):
+        old = {k: v for k, v in self.doc.items() if not k.startswith("postal_code")}
+        ref = conformance.Reference(old, {})
+        try:
+            report = conformance.check(old, ref, [])
+        finally:
+            ref.close()
+        self.assertEqual({"passed": 0, "failed": 0, "warned": 0, "skipped": 0}, report["postal_code"])
+        self.assertEqual(0, conformance.summary(old)["postal_code"])
 
     def test_no_local_paths(self):
         text = EXAMPLE.read_text(encoding="utf-8")

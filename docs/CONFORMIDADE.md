@@ -1,7 +1,8 @@
 # Conformidade da busca
 
 A busca descrita em [`CONSUMO.md`](CONSUMO.md) tem uma versão de referência em Python
-([`gerador/sabia/search.py`](../gerador/sabia/search.py), com `search_rules.py`, `text.py` e `ranks.py`). Quem a
+([`gerador/sabia/search.py`](../gerador/sabia/search.py), com `search_rules.py`, `text.py`, `ranks.py` e, para o CEP,
+`postal_search.py`, descrito em [`CEP.md`](CEP.md)). Quem a
 porta para outra linguagem (Kotlin num aplicativo Android, JavaScript na web) precisa conferir que o porte dá os
 mesmos resultados. Para isso, cada geração publica um **conjunto de conformidade**: casos com a entrada (o texto
 digitado, a posição, o banco) e a saída da referência (os primeiros resultados, com a nota e os critérios da ordem de
@@ -10,12 +11,11 @@ cada um), em JSON, independente de linguagem. Um verificador roda os casos no po
 | O quê | Onde |
 |---|---|
 | O conjunto de cada geração | Na release da geração: `sabia-conformidade.json.zst`, com o sha256 em `sabia-conformidade.json.zst.sha256` (formato do `sha256sum`) |
-| Um exemplo pequeno, sem baixar nada | [`gerador/conformidade-exemplo.json`](../gerador/conformidade-exemplo.json): todas as funções puras e 12 buscas da base, de GO e do DF |
+| Um exemplo pequeno, sem baixar nada | [`gerador/conformidade-exemplo.json`](../gerador/conformidade-exemplo.json): todas as funções puras, os textos com CEP e 12 buscas da base, de GO e do DF (as com CEP entram com a primeira geração que tiver a tabela) |
 | Quem gera | [`gerador/scripts/build_conformance.py`](../gerador/scripts/build_conformance.py) e a etapa `conformance` da geração ([`gerador/sabia/conformance.py`](../gerador/sabia/conformance.py)) |
 | O verificador de referência | [`gerador/scripts/check_conformance.py`](../gerador/scripts/check_conformance.py): roda o próprio `search.py` contra o conjunto (passa 100%) e é o modelo do verificador de um porte |
 
-O arquivo da release ainda **não está no `catalogo.json`**: o endereço é o `release_url` do catálogo mais o nome fixo
-(`<release_url>sabia-conformidade.json.zst`). Ver [O catálogo](#o-catálogo) no fim.
+O `catalogo.json` traz o nome, o tamanho e o sha256 dele na chave `conformance` ([O catálogo](#o-catálogo), no fim).
 
 ## O conjunto é de uma geração
 
@@ -43,6 +43,8 @@ JSON em UTF-8 (no `.zst`, compactado com zstd 19). Campos do topo:
 | `unit` | Os casos das funções puras |
 | `search` | Os casos de busca |
 | `which_street` | Os casos de "que rua é esta?" |
+| `postal_code_query` | O CEP e o resto de cada texto, sem banco. Um conjunto de antes da busca por CEP não tem esta seção nem a seguinte |
+| `postal_code` | Os casos de busca com um CEP no texto, no formato de `search` |
 
 ### `unit`: as funções puras
 
@@ -116,6 +118,19 @@ Anhanguera", "cls": "street", "kind": "highway=trunk", "municipality": "Goiânia
 do registro é o da rua (o `item`), e `distance_m` a distância do ponto até o traçado; `expected` `null` quando não há
 rua a até 75 m.
 
+### `postal_code_query` e `postal_code`: a busca por CEP
+
+Em seções próprias, e não em `unit` e `search`, para um verificador que não conhece o CEP continuar valendo: ele não as
+lê, e o `conformance_version` não muda.
+
+- `postal_code_query`: `{"id": "cep-16", "query": "Rua 10, 152 - Setor Oeste, Goiânia - GO, 74120-020, Brasil",
+  "expected": {"cep": 74120020, "words": ["rua", "10", "152", "setor", "oeste", "goiania"], "head": ["rua", "10"]}}`:
+  o CEP do texto, o resto dele e a primeira parte ([`CEP.md`](CEP.md), passo 1). `expected` `null`: não há CEP
+  (telefone, CPF, coordenada, CEP pela metade).
+- `postal_code`: como em `search`, sem o `trace`. O resultado que é o lugar do CEP tem `cls` `postal_code`, `kind`
+  `postal_code=street` (ou `area`, `city`, `nearby`, `municipality`) e dois campos a mais, `postal_code` (o número) e
+  `radius_m` (metros, ou `null`), e não tem os critérios da ordem; os outros são de uma busca comum.
+
 ## Como comparar
 
 O que um verificador faz, para cada caso (é `conformance.compare_search`, `compare_which_street` e `compare_unit`):
@@ -127,8 +142,9 @@ O que um verificador faz, para cada caso (é `conformance.compare_search`, `comp
    2. nas `order_exact` primeiras posições (3, ou menos se houver menos resultados), o mesmo registro na mesma
       posição;
    3. nas `same_set` primeiras (todas as esperadas), os mesmos registros, em qualquer ordem;
-   4. em cada registro casado: `hits`, `house`, `elsewhere`, `kind_match`, `district` e `house_number` iguais, a nota a
-      até `score_tol` (10⁻⁶) e `distance_m` a até `distance_tol_m` (0,5 m).
+   4. em cada registro casado: `hits`, `house`, `elsewhere`, `kind_match`, `district`, `house_number`, `postal_code` e
+      `radius_m` iguais, a nota a até `score_tol` (10⁻⁶) e `distance_m` a até `distance_tol_m` (0,5 m). As buscas com
+      CEP comparam do mesmo jeito; `postal_code_query`, valores iguais.
 3. **"Que rua é esta?":** `null` se e só se esperado `null`; senão o mesmo registro e `distance_m` a até 0,5 m.
 4. **Funções puras:** valores JSON iguais, com os números com vírgula a até `tol`; booleano não é número.
 5. Um caso `informative` ou `known_gap` que difere é **aviso**; os outros, **falha**. O porte passa quando não há
@@ -168,6 +184,12 @@ Os casos de busca vêm de duas fontes, nesta ordem (uma busca repetida, mesmo ba
 | `numero_casa` | Na rua da capital com escada do CNEFE mais importante em que a referência acha o número (das 30 primeiras): um par entre os dois degraus do meio do primeiro pedaço do lado par (interpolado) com a capital ("avenida castelo branco 202 goiania"), e o degrau do meio do lado ímpar com "n" antes ("avenida castelo branco n 669") |
 | `rodovia` | A BR do município mais importante da UF que tem uma, com o município ("br-101 joinville") |
 | `lacuna` | As [lacunas conhecidas](#lacunas-conhecidas) (em GO) |
+| `cep_rua` | O CEP de uma rua da capital: a mais importante com CEP e números em que a referência acha pelo CEP um número do meio da escada. Escrito de um jeito em rodízio: "74120-020", "74120020", "CEP 74120-020", "74120 020", "74.120-020" |
+| `cep_numero`, `cep_endereco`, `cep_e_busca` | O mesmo CEP com o número da casa; no fim do endereço inteiro ("Alameda das Sibipirunas, 3096 - Aldeia do Vale, Goiânia - GO, 74680-510, Brasil"); e com "farmacia" na frente, da sede da capital |
+| `cep_so_nome`, `cep_area`, `cep_cidade` | O primeiro CEP da UF de uma rua que o mapa não tem, o primeiro só de bairro e o primeiro geral de uma cidade |
+| `cep_cidade_e_rua` | O CEP geral dessa cidade com a rua mais importante dela, que tem de vir na frente |
+| `cep_fora_da_lista` | O número seguinte a um CEP da capital, quando não está na lista: os vizinhos respondem |
+| `cep_base` | Na base, em cada UF: um CEP com o primeiro começo da capital |
 | `base` | Na base: em cada UF, o segundo município mais importante (no DF, o único) com a sigla ("joinville sc"); e "br 101", "BR-116", "br 153 goias" |
 
 "Que rua é esta?" (`which_street`), em cada UF: um ponto 8 m ao lado do meio do primeiro segmento do traçado da
@@ -186,7 +208,7 @@ posto a até 3 km em 1º), "hospital <capital>" (um hospital da capital até o 3
 casa (a rua com o número até o 3º). Só entra o que a trava aceita na geração atual: no MA, "sao lius" não é corrigido
 ("Lius" existe no pacote, na Vila São Lius), e o caso ficou de fora. Com eles, o `buscas.json` passou de 168 para 267
 casos, 6 ou mais por UF (GO 72, DF 21, MA 6, as outras 7), e todos passam na geração 2026-11-10-c17dff60, também no
-SQLite 3.22.
+SQLite 3.22. Depois entraram os 31 com CEP: um de rua por UF, da amostra conferida em [`CEP.md`](CEP.md), e 4 de Goiás.
 
 ## O conjunto da geração 2026-11-10-c17dff60
 
@@ -229,15 +251,16 @@ da referência de hoje (mudou o código da busca, regenere o exemplo).
    `catalogo.json` (ou o exemplo do repositório, para começar sem rede), confira o sha256 com o
    `sabia-conformidade.json.zst.sha256` e descompacte (zstd). Recuse `conformance_version` maior que a conhecida.
 2. **Abra os bancos** de `packages` e confira `meta.build_id`: de outra geração, pule os casos dele (e diga).
-3. **Escreva o adaptador**, as quatro chamadas da classe `Reference` de
+3. **Escreva o adaptador**, as cinco chamadas da classe `Reference` de
    [`sabia/conformance.py`](../gerador/sabia/conformance.py), que devolvem os mesmos campos que a referência:
    - `unit(fn, args)`: chama a função do porte; as que precisam de regras (`options`, `name_*`, `parse`, `correct`)
      montam as regras a partir de `rules` e `unit_fixtures` do arquivo, não do banco;
    - `search(db, query, near, limit)`: a busca do porte, cada resultado com `name`, `cls`, `kind`, `municipality`,
      `district`, `lat`, `lng` (em graus; o do número da casa, interpolado), `house_number`, `distance_m` (com `near`) e,
      se o porte os expõe, os critérios `hits`, `house`, `elsewhere`, `kind_match` e `score` (sem eles, só não são
-     comparados);
+     comparados); o do CEP, com `postal_code` e `radius_m`;
    - `which_street(db, lat, lng)`: a rua, com `distance_m`, ou nada;
+   - `postal_code_query(query)`: `{"cep", "words", "head"}`, ou nada;
    - `trace(...)`, opcional, as etapas da análise.
 4. **Compare** como em [Como comparar](#como-comparar) e falhe o teste se houver falha.
 
@@ -285,30 +308,27 @@ Os casos das funções puras cobrem estes pontos:
 
 ## Lacunas conhecidas
 
-`-16.68, -49.25` (coordenada digitada), `74115-030` e `cep 74115030` (CEP) não acham nada: a busca por coordenada
-digitada não existe e o CEP não é exportado nos pacotes. Os três ficam no conjunto (`type: "lacuna"`, `known_gap:
-true`) com o resultado vazio da referência; um porte que já os resolva recebe aviso, não falha.
+`-16.68, -49.25` (coordenada digitada) não acha nada: a referência não faz essa busca. Fica no conjunto (`type:
+"lacuna"`, `known_gap: true`) com o resultado vazio; um porte que já a resolva recebe aviso, não falha.
 
 ## O que fica de fora
 
-- **Juntar vários bancos:** [`CONSUMO.md`](CONSUMO.md) manda rodar a busca em cada estado instalado e juntar pela
-  mesma ordem, mas a referência busca um banco por vez; cada caso tem um banco só.
+- **Juntar vários bancos:** [`CONSUMO.md`](CONSUMO.md) e [`CEP.md`](CEP.md) mandam rodar a busca em cada estado
+  instalado e juntar, mas a referência busca um banco por vez; cada caso tem um banco só.
 - **O bairro de um ponto** (os polígonos de `district`) e o "mais perto" fora da busca por categoria não estão em
   `search.py` e não têm casos.
 
 ## O catálogo
 
-O `catalogo.json` não tem (ainda) a chave do conjunto: o formato comum do catálogo está sendo definido à parte. Quando
-entrar, a proposta é uma chave de topo, ao lado de `base` e `states`:
+O conjunto está no `catalogo.json`, numa chave de topo ao lado de `base` e `states`:
 
 ```
 "conformance": {
   "file": "sabia-conformidade.json.zst",   o arquivo na release (release_url + file)
-  "bytes": 134029,                         o tamanho do .zst
+  "bytes": 132575,                         o tamanho do .zst
   "sha256": "...",                         o mesmo do .sha256 ao lado
+  "bytes_unpacked": 1870246,               o tamanho do JSON
   "conformance_version": 1,                a versão do formato do conjunto
-  "cases": {"unit": 241, "search": 640, "which_street": 54}
+  "cases": {"unit": 241, "search": 640, "which_street": 54}      os casos de cada seção
 }
 ```
-
-Até lá, o `.sha256` ao lado do arquivo na release faz o papel do `sha256`.

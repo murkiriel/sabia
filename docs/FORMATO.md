@@ -35,6 +35,7 @@ coluna renomeada ou removida, valor que muda de significado); tabelas e colunas 
 | `category` | `word`, `kinds` | Palavras e frases de categoria: "posto" → `amenity=fuel`; "posto de saude" → `amenity=clinic,...` |
 | `brand` | `word`, `kinds` | Marcas: "ipiranga" → `amenity=fuel` (a palavra fica no texto). Pacote anterior: sem a tabela |
 | `house_number` | `street`, `rungs` | O número das casas pelo CNEFE do IBGE: a escada de números de cada rua (veja abaixo). Pacote anterior: sem a tabela |
+| `postal_code` | `cep`, `kind`, `municipality`, `district`, `street`, `name`, `place`, `lat`, `lng`, `radius` | De que rua, bairro ou cidade é cada CEP do estado, e onde fica (veja abaixo). Pacote anterior: sem a tabela |
 | `vocab` | `word`, `n` | As palavras do índice (`item_text`, nome e área) só de letras, com 3 letras ou mais, e em quantos registros cada uma aparece: o dicionário da correção de erros de digitação ([`CONSUMO.md`](CONSUMO.md)). Pacote anterior: sem a tabela |
 | `item_source` | `item`, `source` | A origem dos registros cuja posição não foi conferida no mapa: `anp` (posto que só a ANP tem). Só os marcados; o registro que não está aqui veio do mapa. Pacote anterior: sem a tabela |
 
@@ -107,6 +108,14 @@ juntos (dois números seguidos a mais de 300 m abrem outro pedaço: a mesma "Rua
 interpola entre os dois degraus pelo número. Fora de todos os pedaços, a rua. Degrau a cada 20 números; medido em
 Goiás: erro de 12 m na mediana e 92 m no p90 ([ENDERECOS.md](ENDERECOS.md)).
 
+### `postal_code`
+
+Uma linha por CEP com endereço no estado, pelo CNEFE do Censo 2022 e pelo OpenStreetMap. `cep` é o número de 8 dígitos
+sem os zeros da frente (01310-100 é 1310100), a chave da tabela. `kind`: 0 uma rua, 1 só o bairro, 2 a cidade toda (o
+CEP geral: o ponto é a sede). A rua é `street` (um `item.id`) ou, se o mapa não a tem, o texto em `name`; o bairro,
+`district` ou o texto em `place`. `radius`, em metros, cobre 90% dos endereços do CEP em volta do ponto. As colunas uma
+a uma, a consulta e o que mostrar em cada caso: [`CEP.md`](CEP.md).
+
 ### `district.polygon`
 
 Os anéis do polígono (externos e buracos), simplificados a 10 m. Cada anel é int32 little-endian: o número de
@@ -136,6 +145,7 @@ Tudo dobrado. Ver as regras de uso em [`CONSUMO.md`](CONSUMO.md).
 | `item_text` | Como no estado; `area` é o nome do estado e a sigla (`goias go`) |
 | `vocab` | Como no estado |
 | `road_state` | `item`, `uf`: os estados de cada rodovia federal |
+| `postal_area` | `prefix`, `municipality`: o município de cada começo de CEP (os 5 primeiros dígitos, como número), para dizer que estado baixar ([`CEP.md`](CEP.md)). Pacote anterior: sem a tabela |
 | `word_form`, `category`, `brand` | Como no estado |
 
 Com a base, "Pirenópolis" é achada sem nenhum estado instalado, e a UF diz qual pacote baixar.
