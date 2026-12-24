@@ -89,6 +89,14 @@ PRF_COPY_DATE = "2026-11-10"
 # Menos que isso na malha ou na lista é resposta quebrada da API, não o Brasil.
 MIN_MUNICIPALITIES = 5570
 
+# A última cópia boa das fontes pequenas baixadas na hora (sabia/last_good.py): os arquivos ficam numa release fixa, o
+# índice (arquivo, sha256, data), no repositório. Se a fonte não responde, a geração usa a cópia por até
+# LAST_GOOD_MAX_AGE_DAYS dias desde o download, com aviso: três gerações seguidas, uma a cada 29 dias. Depois disso, a
+# falha é de verdade.
+LAST_GOOD_TAG = "fontes-ultima"
+LAST_GOOD_INDEX = GENERATOR_DIR / "fontes-ultima.json"
+LAST_GOOD_MAX_AGE_DAYS = 90
+
 # Base de Localidades do IBGE (2022): povoados, vilas, aldeias, quilombos e outras localidades, com ponto (HS1).
 IBGE_LOCALITIES_URL = ("https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/localidades/"
                        "Localidades_do_Brasil/2022/Localidades_Brasil_gpkg.zip")

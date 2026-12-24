@@ -76,6 +76,13 @@ def problem(path: Path) -> Optional[str]:
     return None
 
 
+def essential(path: Path) -> bytes:
+    """O arquivo só com os campos que o gerador lê, na mesma ordem: é o que fica na última cópia boa (last_good.py), que
+    é pública. O CNPJ, o endereço e a inadimplência do posto, que a API também traz, não entram."""
+    rows = [{field: row.get(field) for field in (*FIELDS, "statusSIGAF")} for row in _rows(path)]
+    return json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
 def _number(text: object) -> Optional[float]:
     try:
         return float(str(text).strip().replace(",", "."))

@@ -4,7 +4,8 @@
     python scripts/preflight.py --states DF,GO   # o CNEFE é o do primeiro estado
     python scripts/preflight.py --osm-file x.osm.pbf   # extrato local: não sonda o OpenStreetMap
 
-Sai com código 1 e a lista do que não respondeu. A lógica fica em sabia/preflight.py.
+Sai com código 1 e a lista do que não respondeu. Uma fonte fora do ar que tem a última cópia boa em dia
+(sabia/last_good.py) só dá aviso: a geração segue com a cópia. A lógica fica em sabia/preflight.py.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import List, Optional, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia import config, preflight  # noqa: E402
+from sabia import config, last_good, preflight  # noqa: E402
 
 
 def _states(text: str) -> List[str]:
@@ -38,9 +39,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     found = preflight.sources(args.states, osm_local=args.osm_file is not None)
     lines, failed = preflight.check(found)
     print("\n".join(lines))
-    if failed:
-        sys.exit(f"{len(failed)} de {len(found)} fontes não responderam: {'; '.join(failed)}")
-    print(f"{len(found)} fontes responderam.")
+    stopped = []
+    for source, reason in failed:
+        ok, why = preflight.backup(source, last_good.today_utc())
+        if ok:
+            print(f"::warning::{source.name} não respondeu ({reason}); a geração segue: {why}")
+        else:
+            stopped.append(f"{source.name} ({reason}{'; ' + why if why else ''})")
+    if stopped:
+        sys.exit(f"{len(stopped)} de {len(found)} fontes não responderam: {'; '.join(stopped)}")
+    print(f"{len(found) - len(failed)} fontes responderam"
+          + (f"; {len(failed)} pela última cópia boa." if failed else "."))
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ import ast
 import contextlib
 import importlib.util
 import io
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -83,7 +84,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(2, len(lines))
         self.assertTrue(lines[0].startswith("ok   Bom: HTTP 206"))
         self.assertTrue(lines[1].startswith("FALHA Ruim: HTTP 404"))
-        self.assertEqual(["Ruim (HTTP 404 (1 tentativas))"], failed)
+        self.assertEqual([(found[1], "HTTP 404 (1 tentativas)")], failed)
 
     def test_all_fine_has_no_failures(self):
         with FakeServer() as server:
@@ -129,17 +130,29 @@ class SourcesTest(unittest.TestCase):
         self.assertNotIn("wdt", preflight.WIKIDATA_PROBE)
 
     def test_only_the_stdlib_and_the_config(self):
-        """O passo roda no python3 da máquina, antes de instalar as dependências."""
-        tree = ast.parse((GENERATOR / "sabia" / "preflight.py").read_text(encoding="utf-8"))
-        modules = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                modules |= {a.name.split(".")[0] for a in node.names}
-            elif isinstance(node, ast.ImportFrom) and node.level == 0:
-                modules.add((node.module or "").split(".")[0])
-            elif isinstance(node, ast.ImportFrom):
-                self.assertEqual("config", node.names[0].name)
-        self.assertLessEqual(modules, set(sys.stdlib_module_names))
+        """O passo roda no python3 da máquina, antes de instalar as dependências: no topo do preflight e do last_good,
+        só a stdlib e módulos do gerador que também só a usam."""
+        for name, allowed in (("preflight", {"config", "last_good"}), ("last_good", {"config"})):
+            tree = ast.parse((GENERATOR / "sabia" / f"{name}.py").read_text(encoding="utf-8"))
+            modules = set()
+            for node in tree.body:
+                if isinstance(node, ast.Import):
+                    modules |= {a.name.split(".")[0] for a in node.names}
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    modules.add((node.module or "").split(".")[0])
+                elif isinstance(node, ast.ImportFrom):
+                    self.assertLessEqual({a.name for a in node.names}, allowed, name)
+            self.assertLessEqual(modules, set(sys.stdlib_module_names), name)
+
+    def test_the_script_runs_without_the_dependencies_of_the_generator(self):
+        code = ("import runpy, sys\n"
+                "for name in ('osmium', 'shapely', 'zstandard', 'pyarrow', 'numpy'):\n"
+                "    sys.modules[name] = None\n"  # importar qualquer um vira ImportError
+                "sys.argv = ['preflight.py', '--help']\n"
+                f"runpy.run_path({str(GENERATOR / 'scripts' / 'preflight.py')!r}, run_name='__main__')\n")
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn("--osm-file", r.stdout)
 
 
 class FailingDownloadTimeTest(unittest.TestCase):
@@ -192,8 +205,9 @@ class ScriptTest(unittest.TestCase):
         self.assertIn("10 fontes responderam.", out)
 
     def test_failure_exits_listing_what_did_not_answer(self):
+        failed = [(preflight.Source("A", "http://a"), "HTTP 403"), (preflight.Source("B", "http://b"), "timed out")]
         with self.assertRaises(SystemExit) as cm:
-            self.run_script(result=(["FALHA A", "FALHA B"], ["A (HTTP 403)", "B (timed out)"]))
+            self.run_script(result=(["FALHA A", "FALHA B"], failed))
         self.assertEqual("2 de 10 fontes não responderam: A (HTTP 403); B (timed out)", str(cm.exception))
 
     def test_unknown_state_is_refused(self):

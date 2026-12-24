@@ -139,6 +139,15 @@ pelo GitHub não avisa ninguém), geração extra por data marcada e as 3 geraç
 Brasil inteiro publicado pelo openstreetmap.fr, o mesmo usado por tiles de rota feitos do OpenStreetMap: com o mesmo
 extrato, uma rota nunca aponta para uma rua que a busca não conhece.
 
+**Fonte fora do ar (2026-12-24).** De 2026-11-04 a 2026-11-10, 12 gerações caíram por fontes que passaram a não
+responder ao Actions, e as que ainda respondem podem fazer o mesmo. As pequenas (localidades do IBGE, GeoNames, Wikidata,
+ANP) ganharam a **última cópia boa**: sem a fonte, a geração usa a da última geração publicada, com aviso no log, nas
+notas da release e numa issue, por até 90 dias desde o download (três gerações); depois, falha de verdade. As grandes
+(OpenStreetMap, CNEFE, Overture, CNES) ficam de fora: sem elas a geração falha, e a issue "Geração falhando" avisa.
+Os arquivos (~18 MB) ficam numa release fixa, `fontes-ultima`, e não no git, que cresceria ~220 MB por ano; no
+repositório vai só o índice, com o sha256 e a data. Não pede permissão nem segredo a mais: o workflow já escreve
+releases. Código em `gerador/sabia/last_good.py`.
+
 ## D13: coordenadas (2026-11-11)
 
 As coordenadas são WGS84 e vêm sempre com a latitude primeiro: `lat, lng` no banco (inteiros, graus × 100.000) e

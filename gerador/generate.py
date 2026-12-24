@@ -27,8 +27,8 @@ sys.path.insert(0, str(HERE))
 if (HERE / ".pylib").exists():
     sys.path.insert(0, str(HERE / ".pylib"))
 
-from sabia import (build, catalog, config, conformance, copies, run_record, sources, sqlite_old,  # noqa: E402
-                   validation)
+from sabia import (build, catalog, config, conformance, copies, last_good, run_record, sources,  # noqa: E402
+                   sqlite_old, validation)
 
 STAGES = ["sources", "build", "validate", "conformance", "catalog"]
 
@@ -92,7 +92,8 @@ def build_stage(states: List[str], osm: Dict[str, object], today: Optional[str] 
 def validate_stage(states: List[str], packages: Dict[str, object], today: Optional[str] = None) -> List[str]:
     """As travas (sabia/validation.py) sobre os bancos de data/build/; grava data/dist/relatorio.json. Devolve os
     problemas (vazio = pode montar o catálogo). As cópias versionadas velhas (copies.stale, em `today`, padrão hoje
-    em UTC) não travam: vão para o relatório e viram aviso no log do Actions."""
+    em UTC) e as fontes que não responderam, lidas da última cópia boa (last_good.used), não travam: vão para o
+    relatório e viram aviso no log do Actions (o das fontes já saiu na etapa sources)."""
     municipalities = sources.load_municipalities(config.RAW / sources.MESH_FILE, config.RAW / sources.NAMES_FILE)
     cases = validation.load_cases(config.SEARCH_CASES, states)
     lib = sqlite_old.library_path()
@@ -116,7 +117,8 @@ def validate_stage(states: List[str], packages: Dict[str, object], today: Option
     suspects = json.loads(suspects_file.read_text(encoding="utf-8")) if suspects_file.exists() else []
     problems = list(dict.fromkeys(problems))
     old_copies = copies.stale(today or datetime.now(timezone.utc).strftime("%Y-%m-%d"))
-    validation.write_report(config.DIST / "relatorio.json", suspects, searches, problems, version, old_copies)
+    validation.write_report(config.DIST / "relatorio.json", suspects, searches, problems, version, old_copies,
+                            last_good.used(sources_record()))
     for warning in old_copies:
         print(f"::warning::{warning}")
     passed = sum(1 for s in searches if s["rank"] is not None and s["rank"] <= s["top"])

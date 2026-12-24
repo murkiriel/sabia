@@ -266,6 +266,18 @@ class NotifyJobTest(unittest.TestCase):
         self.assertEqual(config.GENERATION_INTERVAL_DAYS + 6, alert.STALE_DAYS)
         self.assertIn("35 dias", self.text)
 
+    def test_the_limits_of_the_copies_are_the_ones_of_the_code(self):
+        from sabia import config, copies
+        self.assertIn(f"mais de {copies.STALE_DAYS} dias", self.text)
+        self.assertIn(f"em dia ({config.LAST_GOOD_MAX_AGE_DAYS} dias)", self.text)
+        # três gerações seguidas ainda usam a cópia; a quarta falha
+        self.assertEqual(3, config.LAST_GOOD_MAX_AGE_DAYS // config.GENERATION_INTERVAL_DAYS)
+
+    def test_every_notice_is_described_in_the_workflow(self):
+        from sabia import alert
+        for notice in (alert.GENERATION, alert.STALE, alert.COPIES, alert.SOURCES):
+            self.assertIn(f'"{notice.title}"', self.notify)
+
 
 GENERATOR = Path(__file__).resolve().parent.parent
 COMPILE = "uv pip compile requirements.in --generate-hashes --python-version 3.12 -o requirements.txt"

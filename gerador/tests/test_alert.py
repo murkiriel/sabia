@@ -188,7 +188,7 @@ class SyncTest(unittest.TestCase):
         self.assertIn("403", str(cm.exception))
 
     def test_texts_are_anonymous_and_fill_every_placeholder(self):
-        for notice in (alert.GENERATION, alert.STALE, alert.COPIES):
+        for notice in (alert.GENERATION, alert.STALE, alert.COPIES, alert.SOURCES):
             for text in (notice.opening, notice.again, notice.closing):
                 self.assertNotIn("{", text.format(when="a", run_url="b", detail="c"))
 
@@ -246,6 +246,20 @@ class ScriptTest(unittest.TestCase):
         self.assertEqual(["Cópias para renovar"], list(gh.issues.values()))
         self.run_script(gh, built_at="2026-12-19T07:10:00Z", copies_day="2026-12-20")  # renovadas
         self.assertEqual({}, gh.issues)
+
+    def test_a_source_read_from_the_last_good_copy_opens_its_issue(self):
+        """O índice das últimas cópias boas diz que a geração publicada não leu a fonte; a geração seguinte leu."""
+        index = Path(self._tmp.name) / "fontes-ultima.json"
+        entry = {"asset": "x", "sha256": "0", "url": "u", "date": "2026-11-10", "downloaded_at": "2026-11-10T07:00:00Z"}
+        gh = FakeGh()
+        with mock.patch.object(config, "LAST_GOOD_INDEX", index):
+            for used, expected in (({"used_by": "2026-12-09-abcdef12"}, ["Fonte fora do ar"]), ({}, [])):
+                index.write_text(json.dumps({"files": {"anp_postos.json": {**entry, **used}}}), encoding="utf-8")
+                self.run_script(gh, built_at="2026-12-19T07:10:00Z")
+                self.assertEqual(expected, list(gh.issues.values()))
+        body = next(c for c in gh.calls if c[:2] == ["issue", "create"])
+        self.assertIn("os postos da ANP: a geração publicada 2026-12-09-abcdef12 usou a cópia de 2026-11-10",
+                      body[body.index("--body") + 1])
 
     def test_runs_without_the_dependencies_of_the_generator(self):
         """O job notify roda no python3 da máquina, sem instalar nada: importar o script não pode pedir osmium,

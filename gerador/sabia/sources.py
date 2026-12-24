@@ -13,6 +13,8 @@ guardados em data/raw/ e são conferidos sempre, no cache e no download: uma API
 responder 200 com uma página de erro, e sem a conferência ela quebraria todas as gerações seguintes. Uma resposta
 ruim é tentada de novo, com espera, e registrada no log (status, tipo, tamanho, começo do corpo); o corpo fica em
 data/raw/ como `.invalido`, para o artefato do workflow. As fontes novas são baixadas e conferidas do mesmo jeito.
+Se uma das pequenas (localidades do IBGE, GeoNames, Wikidata, ANP) falha em todas as tentativas, vale a última cópia
+boa dela, com aviso (`_or_last_good`, sabia/last_good.py).
 
 A data de cada fonte conferida (o Last-Modified do site; sem ele, o dia do download) fica ao lado do arquivo, em
 `<arquivo>.fonte.json`, e vai para o registro da geração (data/build/fontes.json, depois o geracao.json).
@@ -33,7 +35,7 @@ import osmium
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
-from . import config, net
+from . import config, last_good, net
 from .util import file_hash
 
 # Espera base entre tentativas, em segundos (multiplicada pelo número da tentativa). Os testes zeram.
@@ -246,6 +248,15 @@ def _checked_download(url: str, name: str, problem: Callable[[Path], Optional[st
     raise RuntimeError(f"{label} {origin} veio inválida nas {IBGE_ATTEMPTS} tentativas ({failure}): {url}")
 
 
+def _or_last_good(name: str, problem: Callable[[Path], Optional[str]], fetch: Callable[[], Path]) -> Path:
+    """data/raw/<name> pela fonte (`fetch`) ou, se ela falha (rede, bloqueio, resposta que não passa na conferência),
+    pela última cópia boa, com aviso no log. Sem cópia que sirva, vale a falha da fonte."""
+    try:
+        return fetch()
+    except (RuntimeError, OSError) as e:
+        return last_good.restore(name, problem, e)
+
+
 def _versioned_copy(copy: Path, sha256: str, sha256_name: str, name: str, url: str,
                     problem: Callable[[Path], Optional[str]], label: str, day: str = "",
                     extra: Optional[Dict[str, str]] = None) -> Path:
@@ -288,7 +299,8 @@ def municipality_names() -> Path:
 def ibge_localities() -> Path:
     """data/raw/ibge_localidades.zip: a Base de Localidades do IBGE, conferida (HS1; localities.problem)."""
     from . import localities  # aqui: localities usa records, que usa sources
-    return _checked_download(config.IBGE_LOCALITIES_URL, LOCALITIES_FILE, localities.problem, "as localidades")
+    return _or_last_good(LOCALITIES_FILE, localities.problem, lambda: _checked_download(
+        config.IBGE_LOCALITIES_URL, LOCALITIES_FILE, localities.problem, "as localidades"))
 
 
 def prf_units() -> Path:
@@ -370,18 +382,20 @@ def geonames_files() -> List[Path]:
     """data/raw/geonames_lugares.zip e geonames_nomes.zip: os lugares e os nomes alternativos do Brasil no GeoNames,
     conferidos (HS9; geonames.places_problem e names_problem)."""
     from . import geonames
-    return [_checked_download(config.GEONAMES_PLACES_URL, GEONAMES_PLACES_FILE, geonames.places_problem,
-                              "a lista de lugares do GeoNames", "geonames", "do GeoNames"),
-            _checked_download(config.GEONAMES_NAMES_URL, GEONAMES_NAMES_FILE, geonames.names_problem,
-                              "a lista de nomes do GeoNames", "geonames", "do GeoNames")]
+    return [_or_last_good(GEONAMES_PLACES_FILE, geonames.places_problem, lambda: _checked_download(
+                config.GEONAMES_PLACES_URL, GEONAMES_PLACES_FILE, geonames.places_problem,
+                "a lista de lugares do GeoNames", "geonames", "do GeoNames")),
+            _or_last_good(GEONAMES_NAMES_FILE, geonames.names_problem, lambda: _checked_download(
+                config.GEONAMES_NAMES_URL, GEONAMES_NAMES_FILE, geonames.names_problem,
+                "a lista de nomes do GeoNames", "geonames", "do GeoNames"))]
 
 
 def wikidata_tourism() -> Path:
     """data/raw/wikidata_turismo.json: os pontos turísticos do Brasil no Wikidata, pela consulta SPARQL, conferidos
     (HS9; wikidata.problem)."""
     from . import wikidata
-    return _checked_download(wikidata.url(), WIKIDATA_FILE, wikidata.problem, "a consulta ao Wikidata", "wikidata",
-                             "do Wikidata")
+    return _or_last_good(WIKIDATA_FILE, wikidata.problem, lambda: _checked_download(
+        wikidata.url(), WIKIDATA_FILE, wikidata.problem, "a consulta ao Wikidata", "wikidata", "do Wikidata"))
 
 
 def cnefe_name(uf: str) -> str:
@@ -413,9 +427,15 @@ def cnefe_files(states: Optional[Sequence[str]] = None) -> List[Path]:
 
 
 def anp_stations() -> Path:
-    """data/raw/anp_postos.json: os postos em operação da API de revendedores da ANP, UF por UF e página por página,
-    num arquivo só, conferido (HS10; anp.problem). Um arquivo guardado que passa na conferência é usado de novo; um
-    novo que não passa fica em `.invalido` e para a geração."""
+    """data/raw/anp_postos.json: os postos em operação da API de revendedores da ANP, conferidos (HS10;
+    anp.problem)."""
+    from . import anp
+    return _or_last_good(ANP_FILE, anp.problem, _anp_download)
+
+
+def _anp_download() -> Path:
+    """Os postos da ANP pela API, UF por UF e página por página, num arquivo só. Um arquivo guardado que passa na
+    conferência é usado de novo; um novo que não passa fica em `.invalido` e é uma falha."""
     from . import anp
     config.RAW.mkdir(parents=True, exist_ok=True)
     dest = config.RAW / ANP_FILE

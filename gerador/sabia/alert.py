@@ -1,5 +1,5 @@
-"""Avisos do workflow gerar, em issues fixas do repositório: "Geração falhando", "Publicação parada" e "Cópias para
-renovar".
+"""Avisos do workflow gerar, em issues fixas do repositório: "Geração falhando", "Publicação parada", "Cópias para
+renovar" e "Fonte fora do ar".
 
 De 2026-11-04 a 2026-11-10, 12 gerações agendadas falharam (IBGE, DNIT e ANTT não respondiam ao Actions) sem ninguém
 saber: o GitHub só manda e-mail para quem editou o cron por último, e só com as notificações de Actions ligadas. Uma
@@ -15,6 +15,9 @@ fecha, se estiver aberta; não houve o que conferir, não faz nada, nem consulta
 - "Cópias para renovar": alguma cópia versionada (IBGE, SNV, ANAC, PRF) passou do limite de copies.STALE_DAYS dias.
   Também confere em todo disparo. Nada parou e a renovação é à mão, então ela abre uma vez e fica: com duas
   conferências por dia, um comentário em cada uma seria só barulho. Fecha quando as cópias novas entram no repositório.
+- "Fonte fora do ar": a geração publicada leu alguma fonte da última cópia boa, porque ela não respondeu
+  (last_good.in_use, pelo índice do repositório). Sem isto, uma geração verde esconderia a fonte perdida até a cópia
+  vencer. Também abre uma vez e fica; fecha na primeira geração publicada que lê a fonte de novo.
 
 Só a stdlib e o config: o job roda no python3 da máquina, sem instalar as dependências do gerador.
 """
@@ -26,7 +29,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Optional, Sequence, Tuple
 
-from . import config, copies
+from . import config, copies, last_good
 
 # A geração é de 29 dias: a próxima já devia ter saído, e mais 6 dias de folga cobrem um agendamento atrasado (7 a
 # 8 horas em 2026-11), uma falha que o disparo seguinte conserta e uma fonte que volta depois de alguns dias (a
@@ -95,6 +98,17 @@ COPIES = Notice(
     "",
     "Cópias renovadas, conferido em {when}: {detail} ({run_url})")
 
+SOURCES = Notice(
+    "Fonte fora do ar",
+    "{detail}\n\nNada parou: a geração saiu com a cópia. Mas, depois do último dia dela, a geração falha de verdade. O "
+    "log do passo \"Fontes respondem?\" diz o que a fonte respondeu; se ela passou a recusar o Actions de vez (como o "
+    "IBGE, o DNIT, a ANAC e a ANTT em 2026-11), o caminho é a cópia versionada, renovada à mão (`sabia/copies.py`). "
+    "Execução que conferiu: {run_url}\n\n"
+    "Esta issue não recebe comentário a cada conferência e fecha sozinha na primeira geração publicada que ler a fonte "
+    "de novo.",
+    "",
+    "Conferido em {when}: {detail} ({run_url})")
+
 
 def outcome(interval: str, generate: str) -> str:
     """'falhou', 'ok' ou 'nada', a partir dos resultados dos jobs (success, failure, cancelled, skipped). Pulado
@@ -127,6 +141,17 @@ def copies_outcome(today: str) -> Tuple[str, str]:
     if old:
         return "falhou", "\n".join(f"- {text}" for text in old)
     return "ok", f"nenhuma cópia tem mais de {copies.STALE_DAYS} dias até {copies.renew_by()}"
+
+
+def sources_outcome() -> Tuple[str, str]:
+    """('falhou', 'ok' ou 'nada', detalhe) para as fontes que a geração publicada leu da última cópia boa. Sem o índice
+    das cópias (nenhuma publicação ainda o gravou), 'nada'."""
+    if not last_good.load():
+        return "nada", "ainda não há índice das últimas cópias boas"
+    used = last_good.in_use()
+    if used:
+        return "falhou", "\n".join(f"- {text}" for text in used)
+    return "ok", "a geração publicada leu todas as fontes na hora"
 
 
 def open_issue(gh: Gh, title: str) -> Optional[int]:

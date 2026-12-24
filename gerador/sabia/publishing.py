@@ -63,15 +63,10 @@ def release_state(gh: Gh, tag: str) -> Tuple[str, Dict[str, int]]:
     return ("rascunho" if data.get("isDraft") else "publicada"), assets
 
 
-def publish_release(gh: Gh, tag: str, files: List[Path], title: str, notes: str) -> None:
-    """Cria (ou retoma) o rascunho, sobe o que falta e publica. Levanta ReleaseAlreadyPublished ou GhError."""
-    state, assets = release_state(gh, tag)
-    if state == "publicada":
-        raise ReleaseAlreadyPublished(f"a release {tag} já está publicada; gere de novo (outro build_id) "
-                                      "ou apague-a antes")
-    if state == "inexistente":
-        _run(gh, ["release", "create", tag, "--draft", "--title", title, "--notes", notes])
-        assets = {}
+def upload_missing(gh: Gh, tag: str, files: Sequence[Path]) -> None:
+    """Sobe para a release `tag`, que já existe, os arquivos que não estão lá (ou estão com outro tamanho) e confere
+    que ficaram todos, do tamanho certo. GhError se algum falta."""
+    _, assets = release_state(gh, tag)
     for file in files:
         size = file.stat().st_size
         if assets.get(file.name) == size:
@@ -83,6 +78,17 @@ def publish_release(gh: Gh, tag: str, files: List[Path], title: str, notes: str)
     missing = [a.name for a in files if assets.get(a.name) != a.stat().st_size]
     if missing:
         raise GhError(f"a release {tag} continua sem {', '.join(missing)} (ou com outro tamanho); rode de novo")
+
+
+def publish_release(gh: Gh, tag: str, files: List[Path], title: str, notes: str) -> None:
+    """Cria (ou retoma) o rascunho, sobe o que falta e publica. Levanta ReleaseAlreadyPublished ou GhError."""
+    state, _ = release_state(gh, tag)
+    if state == "publicada":
+        raise ReleaseAlreadyPublished(f"a release {tag} já está publicada; gere de novo (outro build_id) "
+                                      "ou apague-a antes")
+    if state == "inexistente":
+        _run(gh, ["release", "create", tag, "--draft", "--title", title, "--notes", notes])
+    upload_missing(gh, tag, files)
     _run(gh, ["release", "edit", tag, "--draft=false"])
 
 
@@ -257,15 +263,18 @@ def entries(cat: dict) -> dict:
 
 def release_notes(cat: dict, report: dict) -> str:
     """As notas da release: o que ela é, o conjunto de conformidade e, no fim, os avisos do relatorio.json que não
-    travam mas pedem alguém (as cópias versionadas velhas, `old_copies`)."""
+    travam mas pedem alguém: as fontes lidas da última cópia boa (`last_good_copies`) e as cópias versionadas velhas
+    (`old_copies`)."""
     name = conformance.FILE
     notes = (f"Busca de lugares sem internet, um banco por estado (formato {cat['format_version']}), OpenStreetMap "
              f"de {cat['osm']['timestamp']}. Índice: catalogo.json na raiz do repositório. Conjunto de conformidade "
              f"da busca (para conferir um porte da busca de referência): {name}, com o sha256 em "
              f"{name}.sha256 (docs/CONFORMIDADE.md).\n\n{config.ATTRIBUTION}")
-    old_copies = report.get("old_copies") or []
-    if old_copies:
-        notes += "\n\nCópias de fontes para renovar:\n" + "\n".join(f"- {text}" for text in old_copies)
+    for title, key in (("Fontes fora do ar nesta geração", "last_good_copies"),
+                       ("Cópias de fontes para renovar", "old_copies")):
+        warnings = report.get(key) or []
+        if warnings:
+            notes += f"\n\n{title}:\n" + "\n".join(f"- {text}" for text in warnings)
     return notes
 
 
