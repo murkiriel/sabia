@@ -112,13 +112,20 @@ class StaleTest(unittest.TestCase):
         self.assertTrue(any("PRF" in t for t in found))
 
     def test_the_limit_is_inclusive(self):
-        self.assertEqual(180, copies.STALE_DAYS)
+        self.assertEqual(120, copies.STALE_DAYS)
         with mock.patch.multiple(config, IBGE_COPIES_DATE="2026-01-01", SNV_COPY_DATE="2026-11-10",
                                  ANAC_COPIES_DATE="2026-11-10", PRF_COPY_DATE="2026-11-10"):
-            self.assertEqual([], copies.stale("2026-06-30"))  # 180 dias
-            found = copies.stale("2026-07-01")  # 181
+            self.assertEqual("2026-05-01", copies.renew_by())  # a mais velha manda
+            self.assertEqual([], copies.stale("2026-05-01"))  # 120 dias
+            found = copies.stale("2026-05-02")  # 121
         self.assertEqual(1, len(found))
         self.assertIn("IBGE", found[0])
+
+    def test_the_generator_readme_says_when_to_renew(self):
+        """A data da próxima renovação no README do gerador é a das cópias de agora: renovou, o README muda junto."""
+        readme = (config.GENERATOR_DIR / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"Próxima renovação: até {copies.renew_by()}", readme)
+        self.assertIn(f"mais de {copies.STALE_DAYS} dias", readme)
 
     def test_config_lines_bring_the_dates(self):
         lines = copies.config_lines({"SNV_COPY_SHA256": "abc"}, "2027-01-05")

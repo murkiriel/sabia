@@ -3,16 +3,18 @@ GitHub nem o programa gh."""
 import importlib.util
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 GENERATOR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(GENERATOR))
-from sabia import alert  # noqa: E402
+from sabia import alert, config, copies  # noqa: E402
 
 RUN = "https://github.com/x/y/actions/runs/1"
 WHEN = "2026-12-09 14:50 UTC"
@@ -88,6 +90,28 @@ class StaleTest(unittest.TestCase):
             self.assertEqual("nada", alert.stale_outcome(built_at, utc(BUILT))[0], built_at)
 
 
+def copies_of(day):
+    """As cópias versionadas todas do dia `day`: os testes não mudam quando elas são renovadas."""
+    return mock.patch.multiple(config, **{constant: day for constant, _ in copies.DATES})
+
+
+class CopiesOutcomeTest(unittest.TestCase):
+    def test_up_to_the_limit_is_ok_and_says_until_when(self):
+        with copies_of("2026-11-10"):
+            result, detail = alert.copies_outcome("2027-03-10")  # 120 dias
+        self.assertEqual("ok", result)
+        self.assertIn("2027-03-10", detail)
+
+    def test_over_the_limit_lists_every_old_copy(self):
+        with copies_of("2026-11-10"):
+            result, detail = alert.copies_outcome("2027-03-11")
+        self.assertEqual("falhou", result)
+        self.assertEqual(len(copies.DATES), len(detail.splitlines()))
+        for line in detail.splitlines():
+            self.assertTrue(line.startswith("- a cópia "), line)
+            self.assertIn("121 dias", line)
+
+
 class SyncTest(unittest.TestCase):
     def sync(self, gh, result, notice=alert.GENERATION, detail=""):
         return alert.sync(gh, result, RUN, WHEN, notice, detail)
@@ -145,6 +169,18 @@ class SyncTest(unittest.TestCase):
         self.sync(gh, "falhou", alert.STALE, "a geração publicada é de X (40,0 dias)")
         self.assertIn("a geração publicada é de X (40,0 dias)", gh.calls[-1][gh.calls[-1].index("--body") + 1])
 
+    def test_old_copies_open_once_and_never_comment(self):
+        """Duas conferências por dia, por semanas, até alguém renovar: comentar em cada uma seria só barulho."""
+        gh = FakeGh()
+        self.assertEqual("aberta", self.sync(gh, "falhou", alert.COPIES, "- a cópia X é de 2026-11-10"))
+        body = gh.calls[-1][gh.calls[-1].index("--body") + 1]
+        self.assertIn("- a cópia X é de 2026-11-10", body)
+        self.assertIn(RUN, body)
+        self.assertEqual("já aberta", self.sync(gh, "falhou", alert.COPIES, "- a cópia X é de 2026-11-10"))
+        self.assertNotIn("issue comment", gh.verbs())
+        self.assertEqual("fechada", self.sync(gh, "ok", alert.COPIES, "nenhuma cópia tem mais de 120 dias"))
+        self.assertEqual({}, gh.issues)
+
     def test_gh_error_names_the_command_and_what_it_said(self):
         with self.assertRaises(alert.AlertError) as cm:
             self.sync(FakeGh(fail_on=["issue", "list"]), "falhou")
@@ -152,7 +188,7 @@ class SyncTest(unittest.TestCase):
         self.assertIn("403", str(cm.exception))
 
     def test_texts_are_anonymous_and_fill_every_placeholder(self):
-        for notice in (alert.GENERATION, alert.STALE):
+        for notice in (alert.GENERATION, alert.STALE, alert.COPIES):
             for text in (notice.opening, notice.again, notice.closing):
                 self.assertNotIn("{", text.format(when="a", run_url="b", detail="c"))
 
@@ -174,11 +210,11 @@ class ScriptTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def run_script(self, gh, interval="success", generate="skipped", built_at=BUILT):
+    def run_script(self, gh, interval="success", generate="skipped", built_at=BUILT, copies_day=BUILT[:10]):
         self.catalog.write_text(json.dumps({"built_at": built_at}), encoding="utf-8")
         argv = ["--interval", interval, "--generate", generate, "--run-url", RUN, "--catalog", str(self.catalog)]
         out = io.StringIO()
-        with redirect_stdout(out):
+        with redirect_stdout(out), copies_of(copies_day):
             self.script.main(argv, gh=gh, now=self.now)
         return out.getvalue()
 
@@ -203,6 +239,25 @@ class ScriptTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_script(gh, generate="failure")
         self.assertEqual({"Geração falhando", "Publicação parada"}, set(gh.issues.values()))
+
+    def test_old_copies_open_their_issue_even_without_a_generation(self):
+        gh = FakeGh()
+        self.run_script(gh, built_at="2026-12-19T07:10:00Z", copies_day="2026-08-21")  # 121 dias em 2026-12-20
+        self.assertEqual(["Cópias para renovar"], list(gh.issues.values()))
+        self.run_script(gh, built_at="2026-12-19T07:10:00Z", copies_day="2026-12-20")  # renovadas
+        self.assertEqual({}, gh.issues)
+
+    def test_runs_without_the_dependencies_of_the_generator(self):
+        """O job notify roda no python3 da máquina, sem instalar nada: importar o script não pode pedir osmium,
+        shapely, zstandard nem pyarrow."""
+        code = ("import runpy, sys\n"
+                "for name in ('osmium', 'shapely', 'zstandard', 'pyarrow', 'numpy'):\n"
+                "    sys.modules[name] = None\n"  # importar qualquer um vira ImportError
+                "sys.argv = ['alert.py', '--help']\n"
+                f"runpy.run_path({str(GENERATOR / 'scripts' / 'alert.py')!r}, run_name='__main__')\n")
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn("--interval", r.stdout)
 
     def test_no_catalog_does_not_open_the_stale_issue(self):
         gh = FakeGh()

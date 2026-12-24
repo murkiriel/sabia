@@ -255,6 +255,20 @@ def entries(cat: dict) -> dict:
     return {"base": cat["base"], **cat["states"]}
 
 
+def release_notes(cat: dict, report: dict) -> str:
+    """As notas da release: o que ela é, o conjunto de conformidade e, no fim, os avisos do relatorio.json que não
+    travam mas pedem alguém (as cópias versionadas velhas, `old_copies`)."""
+    name = conformance.FILE
+    notes = (f"Busca de lugares sem internet, um banco por estado (formato {cat['format_version']}), OpenStreetMap "
+             f"de {cat['osm']['timestamp']}. Índice: catalogo.json na raiz do repositório. Conjunto de conformidade "
+             f"da busca (para conferir um porte da busca de referência): {name}, com o sha256 em "
+             f"{name}.sha256 (docs/CONFORMIDADE.md).\n\n{config.ATTRIBUTION}")
+    old_copies = report.get("old_copies") or []
+    if old_copies:
+        notes += "\n\nCópias de fontes para renovar:\n" + "\n".join(f"- {text}" for text in old_copies)
+    return notes
+
+
 def package_files(cat: dict) -> List[str]:
     """Os pacotes da geração: a base e os estados, nessa ordem."""
     return [cat["base"]["file"]] + [cat["states"][uf]["file"] for uf in sorted(cat["states"])]

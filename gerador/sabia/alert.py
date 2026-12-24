@@ -1,4 +1,5 @@
-"""Avisos do workflow gerar, em issues fixas do repositório: "Geração falhando" e "Publicação parada".
+"""Avisos do workflow gerar, em issues fixas do repositório: "Geração falhando", "Publicação parada" e "Cópias para
+renovar".
 
 De 2026-11-04 a 2026-11-10, 12 gerações agendadas falharam (IBGE, DNIT e ANTT não respondiam ao Actions) sem ninguém
 saber: o GitHub só manda e-mail para quem editou o cron por último, e só com as notificações de Actions ligadas. Uma
@@ -11,6 +12,9 @@ fecha, se estiver aberta; não houve o que conferir, não faz nada, nem consulta
 - "Publicação parada": a geração publicada (`built_at` do catalogo.json) tem mais de `STALE_DAYS` dias. Cobre o que a
   outra não vê: o agendamento do GitHub que não dispara, o interval que diz "ainda não" por engano, uma release que não
   sobe. Confere em todo disparo agendado, mesmo quando o build é pulado.
+- "Cópias para renovar": alguma cópia versionada (IBGE, SNV, ANAC, PRF) passou do limite de copies.STALE_DAYS dias.
+  Também confere em todo disparo. Nada parou e a renovação é à mão, então ela abre uma vez e fica: com duas
+  conferências por dia, um comentário em cada uma seria só barulho. Fecha quando as cópias novas entram no repositório.
 
 Só a stdlib e o config: o job roda no python3 da máquina, sem instalar as dependências do gerador.
 """
@@ -22,14 +26,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Optional, Sequence, Tuple
 
-from . import config
+from . import config, copies
 
 # A geração é de 29 dias: a próxima já devia ter saído, e mais 6 dias de folga cobrem um agendamento atrasado (7 a
 # 8 horas em 2026-11), uma falha que o disparo seguinte conserta e uma fonte que volta depois de alguns dias (a
 # geração de 2026-11 saiu com 6 dias de atraso e só avisaria no 7º).
 STALE_DAYS = 35
 
-# O rótulo das duas issues; criado na primeira vez que uma abre.
+# O rótulo das issues; criado na primeira vez que uma abre.
 LABEL = "alerta-geracao"
 LABEL_DESCRIPTION = "Aviso automático do workflow gerar"
 
@@ -55,7 +59,8 @@ def _run(gh: Gh, args: Sequence[str]) -> str:
 
 @dataclass(frozen=True)
 class Notice:
-    """Uma issue fixa: o título e os textos de abrir, comentar e fechar. `{when}`, `{run_url}` e `{detail}` entram."""
+    """Uma issue fixa: o título e os textos de abrir, comentar e fechar. `{when}`, `{run_url}` e `{detail}` entram. Sem
+    o texto de comentar (`again` vazio), a issue já aberta fica como está."""
     title: str
     opening: str
     again: str
@@ -79,6 +84,16 @@ STALE = Notice(
     "recente.",
     "Segue parada em {when}: {detail} ({run_url})",
     "A geração publicada voltou a ser recente em {when}: {detail} ({run_url})")
+
+COPIES = Notice(
+    "Cópias para renovar",
+    "{detail}\n\nNada parou: a geração segue com elas, mas os dados envelhecem. O script (na pasta `gerador/`) renova "
+    "todas de uma vez e imprime as linhas que mudam no `sabia/config.py` e no `README.md` do gerador; depois, os "
+    "testes e uma geração local. Execução que conferiu: {run_url}\n\n"
+    "Esta issue não recebe comentário a cada conferência e fecha sozinha quando as cópias novas entrarem no "
+    "repositório.",
+    "",
+    "Cópias renovadas, conferido em {when}: {detail} ({run_url})")
 
 
 def outcome(interval: str, generate: str) -> str:
@@ -105,6 +120,15 @@ def stale_outcome(built_at: Optional[str], now: datetime) -> Tuple[str, str]:
     return "ok", detail
 
 
+def copies_outcome(today: str) -> Tuple[str, str]:
+    """('falhou' ou 'ok', detalhe) para a idade das cópias versionadas em `today` (AAAA-MM-DD): cada cópia velha numa
+    linha da lista; em dia, até quando elas valem."""
+    old = copies.stale(today)
+    if old:
+        return "falhou", "\n".join(f"- {text}" for text in old)
+    return "ok", f"nenhuma cópia tem mais de {copies.STALE_DAYS} dias até {copies.renew_by()}"
+
+
 def open_issue(gh: Gh, title: str) -> Optional[int]:
     """O número da issue aberta com o título exato, ou None. A lista, e não a busca, que demora a ver issue nova."""
     issues = json.loads(_run(gh, ["issue", "list", "--state", "open", "--limit", "200", "--json", "number,title"]))
@@ -120,7 +144,8 @@ def _ensure_label(gh: Gh) -> bool:
 
 
 def sync(gh: Gh, result: str, run_url: str, when: str, notice: Notice = GENERATION, detail: str = "") -> str:
-    """Põe a issue de `notice` de acordo com o resultado. Devolve o que fez: aberta, comentada, fechada ou nada."""
+    """Põe a issue de `notice` de acordo com o resultado. Devolve o que fez: aberta, comentada, já aberta (a que não
+    recebe comentário), fechada ou nada."""
     if result not in ("falhou", "ok"):
         return "nada"
     text = dict(when=when, run_url=run_url, detail=detail)
@@ -132,6 +157,8 @@ def sync(gh: Gh, result: str, run_url: str, when: str, notice: Notice = GENERATI
                 create += ["--label", LABEL]
             _run(gh, create)
             return "aberta"
+        if not notice.again:
+            return "já aberta"
         _run(gh, ["issue", "comment", str(number), "--body", notice.again.format(**text)])
         return "comentada"
     if number is None:

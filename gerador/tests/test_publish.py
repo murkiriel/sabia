@@ -235,6 +235,25 @@ class CommitAndPushTest(unittest.TestCase):
             publishing.commit_and_push(self.git(self.job), "x", ["nao-existe.json"], False)
 
 
+class ReleaseNotesTest(unittest.TestCase):
+    """As notas da release: o que ela é, e os avisos que não travam mas pedem alguém."""
+
+    def notes(self, **report):
+        return publishing.release_notes(sample_catalog(), {"problems": [], **report})
+
+    def test_the_generation_and_the_credits(self):
+        notes = self.notes(old_copies=[])
+        self.assertIn("OpenStreetMap de 2026-10-05T00:58:57Z", notes)
+        self.assertIn("sabia-conformidade.json.zst.sha256", notes)
+        self.assertTrue(notes.endswith(config.ATTRIBUTION))  # sem aviso, nada depois dos créditos
+        self.assertEqual(notes, self.notes())  # relatório de antes da chave
+
+    def test_old_copies_are_listed(self):
+        notes = self.notes(old_copies=["a cópia A é de 2026-11-10 (121 dias)", "a cópia B é de 2026-11-10 (121 dias)"])
+        self.assertTrue(notes.endswith("Cópias de fontes para renovar:\n- a cópia A é de 2026-11-10 (121 dias)\n"
+                                       "- a cópia B é de 2026-11-10 (121 dias)"))
+
+
 def sample_catalog():
     def package(file, size):
         return {"file": file, "bytes": size, "sha256": "a" * 64, "bytes_db": size * 4, "bbox": [0, 0, 1, 1],

@@ -71,8 +71,11 @@ outras fontes responderam), e na tarde do mesmo dia a ANTT passou a recusar tamb
 os marcos de km já calculados. Para renovar as cópias (município novo, versão nova do SNV, aeródromos novos):
 `python scripts/update_copies.py` de uma conexão que alcance as fontes, que confere cada uma e imprime os sha256 e as
 datas para o `config.py`; depois, testes e uma geração local. As fontes mudam pouco (a malha uma vez por ano, o SNV
-algumas vezes por ano), então 2 a 4 renovações por ano bastam; uma cópia com mais de 180 dias não trava a geração,
-mas vira aviso no log do Actions e no `relatorio.json` (`old_copies`).
+algumas vezes por ano), então 3 renovações por ano bastam. Uma cópia com mais de 120 dias (`copies.STALE_DAYS`) não
+trava a geração, mas vira aviso no log do Actions, no `relatorio.json` (`old_copies`), nas notas da release e na issue
+"Cópias para renovar" (abaixo).
+
+**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10).
 
 As outras fontes são conferidas no cache e no download: uma API pode responder 200 com uma página de erro. Com
 resposta ruim (status de erro ou conteúdo que não passa), são até 3 tentativas, com 30 s e depois 60 s de espera, e
@@ -201,8 +204,8 @@ E registra no `relatorio.json`:
 
 - **(d) ruas locais longas:** as ruas só de vias locais juntadas com mais de 3 km de ponta a ponta, suspeitas de
   junção errada (não travam; confira as que mudarem de uma geração para outra);
-- **cópias velhas:** cada cópia versionada com mais de 180 dias (`old_copies`, `copies.stale`; não trava, e também
-  sai como aviso no log do Actions);
+- **cópias velhas:** cada cópia versionada com mais de 120 dias (`old_copies`, `copies.stale`; não trava, e também
+  sai como aviso no log do Actions e nas notas da release);
 - o resultado de cada busca e os problemas.
 
 A **(c) queda de registros** em relação à geração publicada (mais de 5% no total de um estado, ou numa classe com pelo
@@ -255,10 +258,15 @@ Antes de instalar as dependências, o passo "Fontes respondem?" roda `scripts/pr
 executor, a geração falha ali, em ~1 min, e o erro lista o que não respondeu e por quê; as de cópia versionada não
 entram.
 
-No fim de todo disparo agendado, o job `notify` (`scripts/alert.py`, lógica em `sabia/alert.py`) mexe em duas issues
-fixas, com o rótulo `alerta-geracao`: "Geração falhando" (abre ou comenta quando o `interval` ou o `generate` falha, e
-fecha quando uma geração publica) e "Publicação parada" (abre quando a geração publicada tem mais de 35 dias: os 29 do
-ciclo e 6 de folga). A permissão `issues: write` é só desse job.
+No fim de todo disparo agendado, o job `notify` (`scripts/alert.py`, lógica em `sabia/alert.py`) mexe em três issues
+fixas, com o rótulo `alerta-geracao`:
+
+- "Geração falhando": abre ou comenta quando o `interval` ou o `generate` falha, e fecha quando uma geração publica;
+- "Publicação parada": abre quando a geração publicada tem mais de 35 dias (os 29 do ciclo e 6 de folga);
+- "Cópias para renovar": abre quando uma cópia versionada passa de 120 dias, não recebe comentário a cada conferência
+  (são duas por dia) e fecha quando as cópias novas entram no repositório.
+
+A permissão `issues: write` é só desse job.
 
 Para uma geração fora do intervalo sem disparar à mão, a variável `GENERATE_FROM` do job `interval` marca um dia
 (`AAAA-MM-DD`, UTC): a partir dele, o agendamento gera se a geração publicada for de antes desse dia.

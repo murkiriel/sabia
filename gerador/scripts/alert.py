@@ -2,9 +2,10 @@
 
     python scripts/alert.py --interval failure --generate skipped --run-url https://github.com/.../runs/123
 
-`--interval` e `--generate` são os resultados dos jobs (success, failure, cancelled, skipped). Duas issues: "Geração
-falhando" e "Publicação parada" (a idade da geração publicada, lida de `--catalog`). A lógica fica em sabia/alert.py;
-o gh precisa de GH_TOKEN com permissão de escrever issues.
+`--interval` e `--generate` são os resultados dos jobs (success, failure, cancelled, skipped). Três issues: "Geração
+falhando", "Publicação parada" (a idade da geração publicada, lida de `--catalog`) e "Cópias para renovar" (a idade das
+cópias versionadas, do sabia/config.py). A lógica fica em sabia/alert.py; o gh precisa de GH_TOKEN com permissão de
+escrever issues.
 """
 from __future__ import annotations
 
@@ -36,12 +37,14 @@ def main(argv: Optional[Sequence[str]] = None, gh: alert.Gh = alert.gh_real,
     moment = now or datetime.now(timezone.utc)
     when = moment.strftime("%Y-%m-%d %H:%M UTC")
     stale, stale_detail = alert.stale_outcome(schedule.catalog_built_at(args.catalog), moment)
+    copies, copies_detail = alert.copies_outcome(moment.strftime("%Y-%m-%d"))
     checks = [
         (alert.GENERATION, alert.outcome(args.interval, args.generate), "",
          f"interval {args.interval}, generate {args.generate}"),
         (alert.STALE, stale, stale_detail, stale_detail),
+        (alert.COPIES, copies, copies_detail, copies_detail),
     ]
-    # Uma issue que o gh não conseguiu mexer não impede a outra: as duas rodam, e o erro derruba o job no fim.
+    # Uma issue que o gh não conseguiu mexer não impede as outras: todas rodam, e o erro derruba o job no fim.
     errors = []
     for notice, result, detail, shown in checks:
         try:

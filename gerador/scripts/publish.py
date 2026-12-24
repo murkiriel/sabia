@@ -48,7 +48,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia import config, conformance, publishing  # noqa: E402
+from sabia import config, publishing  # noqa: E402
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
@@ -121,12 +121,9 @@ def main() -> None:
         return
 
     tag = cat["build_id"]
-    conformance_name = conformance.FILE
     files = [config.DIST / name for name in publishing.release_files(cat)]
-    notes = (f"Busca de lugares sem internet, um banco por estado (formato {cat['format_version']}), OpenStreetMap "
-             f"de {cat['osm']['timestamp']}. Índice: catalogo.json na raiz do repositório. Conjunto de conformidade "
-             f"da busca (para conferir um porte da busca de referência): {conformance_name}, com o sha256 em "
-             f"{conformance_name}.sha256 (docs/CONFORMIDADE.md).\n\n{config.ATTRIBUTION}")
+    report = json.loads((config.DIST / "relatorio.json").read_text(encoding="utf-8"))  # publishing.check já o leu
+    notes = publishing.release_notes(cat, report)
     try:
         publishing.publish_release(publishing.gh_real, tag, files, f"Sabiá {tag}", notes)
     except (publishing.GhError, publishing.ReleaseAlreadyPublished) as e:
