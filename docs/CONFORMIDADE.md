@@ -224,6 +224,11 @@ SQLite 3.22. Depois entraram os 31 com CEP: um de rua por UF, da amostra conferi
   `index_text` 10, `closeness` 9, `cell` 7, `dist_m` 4, `distance_to_line` 4, `score` 4, `label` 4, `cells_around` 2.
 - Medido aqui, as 27 UFs e a base: pouco mais de 1 min para fazer o conjunto e a referência conferir.
 
+Com os CEPs entram mais 333 casos, nas duas seções deles: 35 de `postal_code_query` e 298 de `postal_code` (31 travas, 27
+da base e 240 da receita: 9 por UF, 7 no DF, que não tem CEP geral de cidade, e 8 em GO, em que esse já é uma trava).
+Contados nos bancos da geração 2026-12-08-ce43353d com as tabelas do CEP: o arquivo passa a 149 kB, e fazer o conjunto e
+a referência conferir leva 3 min.
+
 ## Como a geração publica
 
 Depois das travas (etapa `validate`), a etapa `conformance` do `generate.py` faz o conjunto sobre os bancos de
