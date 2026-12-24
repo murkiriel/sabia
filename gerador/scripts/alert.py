@@ -1,12 +1,10 @@
-"""Põe as issues fixas do workflow gerar de acordo com o resultado de uma execução agendada.
+"""Põe a issue fixa "Geração falhando" de acordo com o resultado de uma execução agendada do workflow gerar.
 
     python scripts/alert.py --interval failure --generate skipped --run-url https://github.com/.../runs/123
 
-`--interval` e `--generate` são os resultados dos jobs (success, failure, cancelled, skipped). Quatro issues: "Geração
-falhando", "Publicação parada" (a idade da geração publicada, lida de `--catalog`), "Cópias para renovar" (a idade das
-cópias versionadas, do sabia/config.py) e "Fonte fora do ar" (o índice gerador/fontes-ultima.json diz se a geração
-publicada usou a última cópia boa de alguma fonte). A lógica fica em sabia/alert.py; o gh precisa de GH_TOKEN com
-permissão de escrever issues.
+`--interval` e `--generate` são os resultados dos jobs (success, failure, cancelled, skipped). As outras issues, que
+dependem só do que está no repositório, são do scripts/watch.py. A lógica fica em sabia/alert.py; o gh precisa de
+GH_TOKEN com permissão de escrever issues.
 """
 from __future__ import annotations
 
@@ -17,7 +15,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia import alert, config, schedule  # noqa: E402
+from sabia import alert  # noqa: E402
 
 
 def main(argv: Optional[Sequence[str]] = None, gh: alert.Gh = alert.gh_real,
@@ -31,33 +29,11 @@ def main(argv: Optional[Sequence[str]] = None, gh: alert.Gh = alert.gh_real,
     ap.add_argument("--interval", required=True, help="resultado do job interval")
     ap.add_argument("--generate", required=True, help="resultado do job generate")
     ap.add_argument("--run-url", required=True, help="link da execução")
-    ap.add_argument("--catalog", type=Path, default=config.REPO / "catalogo.json",
-                    help="catálogo publicado, de onde sai a idade da geração (padrão: o da raiz do repositório)")
     args = ap.parse_args(argv)
 
-    moment = now or datetime.now(timezone.utc)
-    when = moment.strftime("%Y-%m-%d %H:%M UTC")
-    stale, stale_detail = alert.stale_outcome(schedule.catalog_built_at(args.catalog), moment)
-    copies, copies_detail = alert.copies_outcome(moment.strftime("%Y-%m-%d"))
-    lost, lost_detail = alert.sources_outcome()
-    checks = [
-        (alert.GENERATION, alert.outcome(args.interval, args.generate), "",
-         f"interval {args.interval}, generate {args.generate}"),
-        (alert.STALE, stale, stale_detail, stale_detail),
-        (alert.COPIES, copies, copies_detail, copies_detail),
-        (alert.SOURCES, lost, lost_detail, lost_detail),
-    ]
-    # Uma issue que o gh não conseguiu mexer não impede as outras: todas rodam, e o erro derruba o job no fim.
-    errors = []
-    for notice, result, detail, shown in checks:
-        try:
-            done = alert.sync(gh, result, args.run_url, when, notice, detail)
-        except alert.AlertError as e:
-            errors.append(str(e))
-            done = f"ERRO ({e})"
-        print(f"{shown} -> {result}; issue \"{notice.title}\": {done}")
-    if errors:
-        raise SystemExit(1)
+    result = alert.outcome(args.interval, args.generate)
+    done = alert.sync(gh, result, args.run_url, now or datetime.now(timezone.utc))
+    print(f"interval {args.interval}, generate {args.generate} -> {result}; issue \"{alert.GENERATION.title}\": {done}")
 
 
 if __name__ == "__main__":

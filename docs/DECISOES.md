@@ -148,6 +148,12 @@ Os arquivos (~18 MB) ficam numa release fixa, `fontes-ultima`, e não no git, qu
 repositório vai só o índice, com o sha256 e a data. Não pede permissão nem segredo a mais: o workflow já escreve
 releases. Código em `gerador/sabia/last_good.py`.
 
+**Quem vigia o agendamento (2026-12-24).** O aviso de publicação parada rodava dentro do próprio `gerar`: se ele fosse
+desligado (o GitHub faz isso depois de 60 dias sem atividade no repositório), tivesse um erro no arquivo ou não
+disparasse, o aviso calava junto. Um segundo workflow, o `vigia`, confere uma vez por dia o que está no repositório (a
+idade da geração publicada, das cópias versionadas e das fontes) e cuida dessas issues; no `gerar` ficou só o aviso que
+depende do resultado dele. Código em `gerador/sabia/alert.py` e `gerador/scripts/watch.py`.
+
 ## D13: coordenadas (2026-11-11)
 
 As coordenadas são WGS84 e vêm sempre com a latitude primeiro: `lat, lng` no banco (inteiros, graus × 100.000) e

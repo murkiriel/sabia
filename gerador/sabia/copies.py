@@ -16,7 +16,7 @@ relatorio.json e no log do Actions, nas notas da release (publishing.release_not
 | `anac_aerodromos_publicos.json.gz`, `..._privados.json.gz` | Dados abertos da ANAC | As listas, como a ANAC publica |
 | `antt_postos_prf.json.gz` | Dados abertos da ANTT | Os postos da PRF, como a ANTT publica |
 
-No topo, só a stdlib e o config: o job `notify` usa `stale` no python3 da máquina, sem as dependências do gerador (os
+No topo, só a stdlib e o config: o workflow vigia usa `stale` no python3 da máquina, sem as dependências do gerador (os
 módulos das fontes são importados dentro de `refresh`).
 """
 from __future__ import annotations

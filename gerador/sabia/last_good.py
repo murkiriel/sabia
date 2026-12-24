@@ -23,8 +23,8 @@ fontes que ainda respondem são lidas na hora e ficam cobertas aqui.
 
 Uma fonte nova e pequena entra com uma linha em FILES e `_or_last_good` na função dela em sources.py.
 
-No topo, só a stdlib e o config: a sonda de pré-voo e o job `notify` rodam no python3 da máquina, sem as dependências do
-gerador.
+No topo, só a stdlib e o config: a sonda de pré-voo e o workflow vigia rodam no python3 da máquina, sem as dependências
+do gerador.
 """
 from __future__ import annotations
 

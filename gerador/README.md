@@ -272,17 +272,26 @@ Antes de instalar as dependências, o passo "Fontes respondem?" roda `scripts/pr
 executor, a geração falha ali, em ~1 min, e o erro lista o que não respondeu e por quê; as de cópia versionada não
 entram. Uma fonte com a última cópia boa em dia (e no ar) só dá aviso, e a geração segue.
 
-No fim de todo disparo agendado, o job `notify` (`scripts/alert.py`, lógica em `sabia/alert.py`) mexe em quatro issues
-fixas, com o rótulo `alerta-geracao`:
+Quem avisa são quatro issues fixas, com o rótulo `alerta-geracao`, que abrem e fecham sozinhas (lógica em
+`sabia/alert.py`). A primeira é do job `notify` do `gerar`, no fim de todo disparo agendado (`scripts/alert.py`; é o único
+job dele com `issues: write`):
 
-- "Geração falhando": abre ou comenta quando o `interval` ou o `generate` falha, e fecha quando uma geração publica;
-- "Publicação parada": abre quando a geração publicada tem mais de 35 dias (os 29 do ciclo e 6 de folga);
-- "Cópias para renovar": abre quando uma cópia versionada passa de 120 dias, não recebe comentário a cada conferência
-  (são duas por dia) e fecha quando as cópias novas entram no repositório;
+- "Geração falhando": abre ou comenta quando o `interval` ou o `generate` falha, e fecha quando uma geração publica.
+
+As outras dependem só do que está no repositório e são de outro workflow, o `vigia` (`.github/workflows/vigia.yml`,
+`scripts/watch.py`), todo dia às 18:23 de Brasília. Fica separado porque um aviso dentro do `gerar` cala junto quando ele
+está desligado, com erro no arquivo ou sem disparar:
+
+- "Publicação parada": abre quando a geração publicada tem mais de 35 dias (os 29 do ciclo e 6 de folga), ou quando o
+  `catalogo.json` não existe ou não se lê; ganha um comentário por semana e fecha quando sai uma geração nova;
+- "Cópias para renovar": abre quando uma cópia versionada passa de 120 dias, sem comentários, e fecha quando as cópias
+  novas entram no repositório;
 - "Fonte fora do ar": abre quando a geração publicada leu uma fonte da última cópia boa, também sem comentários, e fecha
   na primeira geração publicada que lê a fonte de novo.
 
-A permissão `issues: write` é só desse job.
+Num repositório público, o GitHub desliga todos os agendamentos depois de 60 dias sem atividade, o do `vigia` também.
+Cada geração publicada é um commit, então isso só acontece com a publicação parada há mais de um mês: a issue, aberta
+desde o 36º dia, diz a data. Para religar: Actions, o workflow, "Enable workflow".
 
 Para uma geração fora do intervalo sem disparar à mão, a variável `GENERATE_FROM` do job `interval` marca um dia
 (`AAAA-MM-DD`, UTC): a partir dele, o agendamento gera se a geração publicada for de antes desse dia.

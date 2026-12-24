@@ -1,44 +1,53 @@
-"""Avisos do workflow gerar, em issues fixas do repositório: "Geração falhando", "Publicação parada", "Cópias para
-renovar" e "Fonte fora do ar".
+"""Avisos em issues fixas do repositório: "Geração falhando", "Publicação parada", "Cópias para renovar" e "Fonte fora
+do ar".
 
 De 2026-11-04 a 2026-11-10, 12 gerações agendadas falharam (IBGE, DNIT e ANTT não respondiam ao Actions) sem ninguém
 saber: o GitHub só manda e-mail para quem editou o cron por último, e só com as notificações de Actions ligadas. Uma
 issue notifica quem acompanha o repositório e fica visível na página dele.
 
-O job `notify` do workflow gerar chama scripts/alert.py no fim de toda execução agendada. Para cada issue, o mesmo
-desenho: falhou, abre a issue (ou comenta nela, se já estiver aberta) com o link da execução; deu certo, comenta e
-fecha, se estiver aberta; não houve o que conferir, não faz nada, nem consulta o GitHub.
+O mesmo desenho para todas: falhou, abre a issue (ou comenta nela, se já estiver aberta) com o link da execução; deu
+certo, comenta e fecha, se estiver aberta; não houve o que conferir, não faz nada, nem consulta o GitHub.
+
+O job `notify` do workflow gerar chama scripts/alert.py no fim de toda execução agendada:
 - "Geração falhando": o interval ou o generate falhou; passou quando o generate gerou e publicou.
-- "Publicação parada": a geração publicada (`built_at` do catalogo.json) tem mais de `STALE_DAYS` dias. Cobre o que a
-  outra não vê: o agendamento do GitHub que não dispara, o interval que diz "ainda não" por engano, uma release que não
-  sobe. Confere em todo disparo agendado, mesmo quando o build é pulado.
-- "Cópias para renovar": alguma cópia versionada (IBGE, SNV, ANAC, PRF) passou do limite de copies.STALE_DAYS dias.
-  Também confere em todo disparo. Nada parou e a renovação é à mão, então ela abre uma vez e fica: com duas
-  conferências por dia, um comentário em cada uma seria só barulho. Fecha quando as cópias novas entram no repositório.
+
+O workflow vigia, separado, chama scripts/watch.py uma vez por dia, para o que depende só do que está no repositório:
+- "Publicação parada": a geração publicada (`built_at` do catalogo.json) tem mais de `STALE_DAYS` dias. Pega o silêncio,
+  que a outra não vê: o gerar desligado, com erro no arquivo ou sem disparar, o interval que diz "ainda não" por engano.
+  Fica fora do gerar porque um aviso que roda dentro dele cala junto com ele. Lembra uma vez por semana.
+- "Cópias para renovar": alguma cópia versionada (IBGE, SNV, ANAC, PRF) passou do limite de copies.STALE_DAYS dias. Nada
+  parou e a renovação é à mão, então ela abre uma vez e fica, sem comentários. Fecha quando as cópias novas entram no
+  repositório.
 - "Fonte fora do ar": a geração publicada leu alguma fonte da última cópia boa, porque ela não respondeu
   (last_good.in_use, pelo índice do repositório). Sem isto, uma geração verde esconderia a fonte perdida até a cópia
   vencer. Também abre uma vez e fica; fecha na primeira geração publicada que lê a fonte de novo.
 
-Só a stdlib e o config: o job roda no python3 da máquina, sem instalar as dependências do gerador.
+Só a stdlib e módulos do gerador que também só usam ela no topo: os dois rodam no python3 da máquina, sem instalar as
+dependências.
 """
 from __future__ import annotations
 
 import json
 import subprocess
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Callable, Optional, Sequence, Tuple
+from datetime import datetime, timedelta
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
-from . import config, copies, last_good
+from . import config, copies, last_good, schedule
 
 # A geração é de 29 dias: a próxima já devia ter saído, e mais 6 dias de folga cobrem um agendamento atrasado (7 a
 # 8 horas em 2026-11), uma falha que o disparo seguinte conserta e uma fonte que volta depois de alguns dias (a
-# geração de 2026-11 saiu com 6 dias de atraso e só avisaria no 7º).
+# geração de 2026-11 saiu com 6 dias de atraso e só avisaria no 7º). Conferido todo dia, o silêncio aparece entre o 35º
+# e o 36º dia.
 STALE_DAYS = 35
+
+# "In a public repository, scheduled workflows are automatically disabled when no repository activity has occurred in
+# 60 days" (docs.github.com, Events that trigger workflows, `schedule`; lido em 2026-12-24): o vigia também.
+IDLE_DAYS = 60
 
 # O rótulo das issues; criado na primeira vez que uma abre.
 LABEL = "alerta-geracao"
-LABEL_DESCRIPTION = "Aviso automático do workflow gerar"
+LABEL_DESCRIPTION = "Aviso automático dos workflows gerar e vigia"
 
 Gh = Callable[[Sequence[str]], Tuple[int, str, str]]
 
@@ -63,11 +72,13 @@ def _run(gh: Gh, args: Sequence[str]) -> str:
 @dataclass(frozen=True)
 class Notice:
     """Uma issue fixa: o título e os textos de abrir, comentar e fechar. `{when}`, `{run_url}` e `{detail}` entram. Sem
-    o texto de comentar (`again` vazio), a issue já aberta fica como está."""
+    o texto de comentar (`again` vazio), a issue já aberta fica como está. `quiet` é o silêncio mínimo antes de um novo
+    comentário; zero comenta a cada falha."""
     title: str
     opening: str
     again: str
     closing: str
+    quiet: timedelta = timedelta(0)
 
 
 GENERATION = Notice(
@@ -81,12 +92,21 @@ GENERATION = Notice(
 
 STALE = Notice(
     "Publicação parada",
-    "{detail}\n\nA geração já devia ter saído: o agendamento pode não ter disparado, o job interval pode ter dito "
-    "\"ainda não\" por engano ou a release pode não ter subido. Execução que conferiu: {run_url}\n\n"
-    "Cada conferência seguinte comenta aqui, e esta issue fecha sozinha quando a geração publicada voltar a ser "
-    "recente.",
+    "Conferido em {when}: {detail}.\n\n"
+    f"A geração sai a cada {config.GENERATION_INTERVAL_DAYS} dias, e a última já devia ter saído. O que conferir, "
+    "nesta ordem:\n\n"
+    f"1. O workflow [gerar]({config.REPOSITORY_URL}/actions/workflows/gerar.yml). Se ele estiver desligado, o botão "
+    "\"Enable workflow\" religa o agendamento.\n"
+    "2. A última execução agendada dele. Se falhou, o motivo está nela e na issue \"Geração falhando\"; se passou sem "
+    "gerar, o job interval diz por quê.\n"
+    "3. Se não há execução nos últimos dias, o agendamento do GitHub não disparou. O botão \"Run workflow\", com "
+    "\"publish\" marcado, gera e publica na hora.\n\n"
+    "Execução que conferiu: {run_url}\n\n"
+    "A conferência é diária: enquanto a publicação seguir parada, comenta aqui uma vez por semana, e fecha esta issue "
+    "sozinha quando sair uma geração nova.",
     "Segue parada em {when}: {detail} ({run_url})",
-    "A geração publicada voltou a ser recente em {when}: {detail} ({run_url})")
+    "A geração publicada voltou a ser recente em {when}: {detail} ({run_url})",
+    quiet=timedelta(days=6, hours=12))  # uma vez por semana, com folga para o agendamento que atrasa
 
 COPIES = Notice(
     "Cópias para renovar",
@@ -120,18 +140,24 @@ def outcome(interval: str, generate: str) -> str:
     return "nada"
 
 
-def stale_outcome(built_at: Optional[str], now: datetime) -> Tuple[str, str]:
-    """('falhou', 'ok' ou 'nada', detalhe) para a idade da geração publicada. Sem a data não dá para dizer: 'nada'
-    (o job interval já manda gerar quando o catálogo não tem `built_at`)."""
+def stale_outcome(built_at: Optional[str], now: datetime, last_commit: Optional[datetime] = None) -> Tuple[str, str]:
+    """('falhou' ou 'ok', detalhe) para a idade da geração publicada. Sem a data (sem catálogo, ou com um que não dá
+    para ler) também é 'falhou': quem baixa os pacotes lê o mesmo arquivo. Com a data do último commit, o detalhe de uma
+    publicação parada diz quando o GitHub desliga os agendamentos."""
     try:
-        built = datetime.strptime(built_at or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        days = (now - schedule.parse_utc(built_at)) / timedelta(days=1)
     except ValueError:
-        return "nada", "o catálogo publicado não tem a data da geração"
-    age = now - built
-    detail = f"a geração publicada é de {built_at} ({age.total_seconds() / 86400:.1f} dias)"
-    if age > timedelta(days=STALE_DAYS):
-        return "falhou", f"{detail}, mais velha que o limite de {STALE_DAYS} dias"
-    return "ok", detail
+        problem = "o `catalogo.json` publicado não existe ou não tem a data da geração"
+    else:
+        age = f"a geração publicada é de {built_at} (" + f"{days:.1f}".replace(".", ",") + " dias)"
+        if days <= STALE_DAYS:
+            return "ok", age
+        problem = f"{age}, mais velha que o limite de {STALE_DAYS} dias"
+    if last_commit is not None:
+        off = (last_commit + timedelta(days=IDLE_DAYS)).strftime("%Y-%m-%d")
+        problem += (f". Sem nenhum commit no repositório até {off} ({IDLE_DAYS} dias depois do último), o GitHub "
+                    "desliga todos os agendamentos, o desta conferência também, e nada mais avisa")
+    return "falhou", problem
 
 
 def copies_outcome(today: str) -> Tuple[str, str]:
@@ -154,11 +180,13 @@ def sources_outcome() -> Tuple[str, str]:
     return "ok", "a geração publicada leu todas as fontes na hora"
 
 
-def open_issue(gh: Gh, title: str) -> Optional[int]:
-    """O número da issue aberta com o título exato, ou None. A lista, e não a busca, que demora a ver issue nova."""
-    issues = json.loads(_run(gh, ["issue", "list", "--state", "open", "--limit", "200", "--json", "number,title"]))
-    numbers = [i["number"] for i in issues if i.get("title") == title]
-    return min(numbers) if numbers else None
+def open_issue(gh: Gh, title: str) -> Optional[Dict[str, Any]]:
+    """A issue aberta com o título exato (`number` e `updatedAt`), ou None. A lista, e não a busca, que demora a ver
+    issue nova."""
+    issues = json.loads(_run(gh, ["issue", "list", "--state", "open", "--limit", "200",
+                                  "--json", "number,title,updatedAt"]))
+    found = [i for i in issues if i.get("title") == title]
+    return min(found, key=lambda i: i["number"]) if found else None
 
 
 def _ensure_label(gh: Gh) -> bool:
@@ -168,15 +196,15 @@ def _ensure_label(gh: Gh) -> bool:
     return code == 0
 
 
-def sync(gh: Gh, result: str, run_url: str, when: str, notice: Notice = GENERATION, detail: str = "") -> str:
+def sync(gh: Gh, result: str, run_url: str, now: datetime, notice: Notice = GENERATION, detail: str = "") -> str:
     """Põe a issue de `notice` de acordo com o resultado. Devolve o que fez: aberta, comentada, já aberta (a que não
-    recebe comentário), fechada ou nada."""
+    recebe comentário), avisada há pouco (dentro do silêncio dela), fechada ou nada."""
     if result not in ("falhou", "ok"):
         return "nada"
-    text = dict(when=when, run_url=run_url, detail=detail)
-    number = open_issue(gh, notice.title)
+    text = dict(when=now.strftime("%Y-%m-%d %H:%M UTC"), run_url=run_url, detail=detail)
+    issue = open_issue(gh, notice.title)
     if result == "falhou":
-        if number is None:
+        if issue is None:
             create = ["issue", "create", "--title", notice.title, "--body", notice.opening.format(**text)]
             if _ensure_label(gh):
                 create += ["--label", LABEL]
@@ -184,9 +212,11 @@ def sync(gh: Gh, result: str, run_url: str, when: str, notice: Notice = GENERATI
             return "aberta"
         if not notice.again:
             return "já aberta"
-        _run(gh, ["issue", "comment", str(number), "--body", notice.again.format(**text)])
+        if notice.quiet and now - schedule.parse_utc(issue["updatedAt"]) < notice.quiet:
+            return "avisada há pouco"
+        _run(gh, ["issue", "comment", str(issue["number"]), "--body", notice.again.format(**text)])
         return "comentada"
-    if number is None:
+    if issue is None:
         return "nada"
-    _run(gh, ["issue", "close", str(number), "--comment", notice.closing.format(**text)])
+    _run(gh, ["issue", "close", str(issue["number"]), "--comment", notice.closing.format(**text)])
     return "fechada"
