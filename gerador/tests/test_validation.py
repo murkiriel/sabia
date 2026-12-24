@@ -207,9 +207,11 @@ class ReportTest(unittest.TestCase):
     def test_report_lists_old_copies(self):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "relatorio.json"
-            validation.write_report(dest, [], [], [], "3.22.0", old_copies=["a cópia do IBGE é velha"])
+            validation.write_report(dest, [], [], [], "3.22.0", old_copies=["a cópia do IBGE é velha"],
+                                    last_good_copies=["a ANP não respondeu"])
             data = json.loads(dest.read_text(encoding="utf-8"))
         self.assertEqual(["a cópia do IBGE é velha"], data["old_copies"])
+        self.assertEqual(["a ANP não respondeu"], data["last_good_copies"])
         self.assertEqual([], data["problems"])  # não trava
 
 

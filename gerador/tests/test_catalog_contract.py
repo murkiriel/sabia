@@ -92,6 +92,9 @@ class ContractShapeTest(ContractTestCase):
                     "antt-postos-prf": config.PRF_COPY_SHA256}
         for source_id, sha in expected.items():
             self.assertEqual({"sha256": sha}, sources[source_id]["checksums"], source_id)
+        self.assertEqual({"openstreetmap": "ODbL-1.0", "ibge-malha-municipios": "CC-BY-4.0"},
+                         {name: s["license"] for name, s in sources.items() if s["license"]})  # só as conferidas
+        self.assertIn(config.IBGE_MESH_LICENSE_URL, (REPO / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(config.IBGE_COPIES_DATE, sources["ibge-malha-municipios"]["date"])
         self.assertEqual(config.ANAC_PUBLIC_URL, sources["anac-aerodromos-publicos"]["url"])
 
@@ -242,7 +245,8 @@ class RecatalogTest(unittest.TestCase):
         self.assertEqual({k: v for k, v in published.items() if k != "contract"},
                          {k: v for k, v in out.items() if k != "contract"})
         self.assertEqual([], contract_check.problems(out, DOCS))
-        self.assertEqual(len(published["states"]) + 1, len(out["contract"]["files"]))
+        # a base, as UFs e, desde a geração de 2026-12-08, o conjunto de conformidade
+        self.assertEqual(1 + len(published["states"]) + ("conformance" in published), len(out["contract"]["files"]))
 
     def test_constants_are_read_without_running_the_file(self):
         import recatalog  # noqa: E402

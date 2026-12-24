@@ -56,6 +56,12 @@ OSM_MD5_URL = "https://download.openstreetmap.fr/extracts/south-america/brazil.o
 # Malha municipal do Brasil (API de malhas do IBGE, v3, qualidade intermediária, ~12 MB): o município de cada registro.
 IBGE_MESH_URL = ("https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR"
                  "?formato=application/vnd.geo%2Bjson&intrarregiao=municipio&qualidade=intermediaria")
+# A licença da malha, em SPDX. Na nota abaixo (Malha Municipal Digital e Áreas Territoriais 2024, notas metodológicas
+# 01/2025, p. 8; lida em 2026-12-24), o IBGE põe a Malha Municipal Digital "e todos produtos e informações dela
+# derivados" sob licença compatível com a Creative Commons BY 4.0. A documentação da API de malhas não abre fora de um
+# navegador: que a malha da API sai da Malha Municipal Digital é inferência, pelos mesmos polígonos municipais.
+IBGE_MESH_LICENSE = "CC-BY-4.0"
+IBGE_MESH_LICENSE_URL = "https://biblioteca.ibge.gov.br/visualizacao/livros/liv102169.pdf"
 # Nomes oficiais e UF de cada município (API de localidades do IBGE). É a lista dos municípios: em 2026-10-05 tinha
 # 5.571, um a mais que a malha (Boa Esperança do Norte, MT, criado em 2025, ainda sem polígono).
 IBGE_NAMES_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado"
@@ -88,6 +94,14 @@ PRF_COPY_SHA256 = "26af25105c79348e16b84c33d464aaad84d8756348b41a88cf0600a0f7338
 PRF_COPY_DATE = "2026-11-10"
 # Menos que isso na malha ou na lista é resposta quebrada da API, não o Brasil.
 MIN_MUNICIPALITIES = 5570
+
+# A última cópia boa das fontes pequenas baixadas na hora (sabia/last_good.py): os arquivos ficam numa release fixa, o
+# índice (arquivo, sha256, data), no repositório. Se a fonte não responde, a geração usa a cópia por até
+# LAST_GOOD_MAX_AGE_DAYS dias desde o download, com aviso: três gerações seguidas, uma a cada 29 dias. Depois disso, a
+# falha é de verdade.
+LAST_GOOD_TAG = "fontes-ultima"
+LAST_GOOD_INDEX = GENERATOR_DIR / "fontes-ultima.json"
+LAST_GOOD_MAX_AGE_DAYS = 90
 
 # Base de Localidades do IBGE (2022): povoados, vilas, aldeias, quilombos e outras localidades, com ponto (HS1).
 IBGE_LOCALITIES_URL = ("https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/localidades/"

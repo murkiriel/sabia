@@ -71,14 +71,26 @@ outras fontes responderam), e na tarde do mesmo dia a ANTT passou a recusar tamb
 os marcos de km já calculados. Para renovar as cópias (município novo, versão nova do SNV, aeródromos novos):
 `python scripts/update_copies.py` de uma conexão que alcance as fontes, que confere cada uma e imprime os sha256 e as
 datas para o `config.py`; depois, testes e uma geração local. As fontes mudam pouco (a malha uma vez por ano, o SNV
-algumas vezes por ano), então 2 a 4 renovações por ano bastam; uma cópia com mais de 180 dias não trava a geração,
-mas vira aviso no log do Actions e no `relatorio.json` (`old_copies`).
+algumas vezes por ano), então 3 renovações por ano bastam. Uma cópia com mais de 120 dias (`copies.STALE_DAYS`) não
+trava a geração, mas vira aviso no log do Actions, no `relatorio.json` (`old_copies`), nas notas da release e na issue
+"Cópias para renovar" (abaixo).
+
+**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10).
 
 As outras fontes são conferidas no cache e no download: uma API pode responder 200 com uma página de erro. Com
 resposta ruim (status de erro ou conteúdo que não passa), são até 3 tentativas, com 30 s e depois 60 s de espera, e
 cada tentativa faz até 3 conexões de 45 s sem resposta (~10 min no pior caso por arquivo, antes ~40);
 cada uma vai para o log com o status, o `Content-Type`, o tamanho e o começo do corpo, e o corpo fica em
 `data/raw/<arquivo>.<tentativa>.invalido` (o workflow leva esses arquivos para o artefato).
+
+**Última cópia boa** (`sabia/last_good.py`): se as localidades do IBGE, o GeoNames, o Wikidata ou a ANP não respondem
+(rede, bloqueio, página de erro), a geração usa a cópia da última geração publicada, com `::warning::` e a data no log,
+em vez de cair. Os arquivos (~18 MB em gzip; da ANP, só os campos que o gerador lê) ficam na release fixa
+[`fontes-ultima`](https://github.com/Murkiriel/sabia/releases/tag/fontes-ultima), e o índice, com o sha256 e a data de
+cada um, em `gerador/fontes-ultima.json`. A publicação os guarda, depois de a geração passar nas travas; a primeira
+publicação com este código cria a release e o índice. Uma cópia com mais de 90 dias não serve: a geração falha de
+verdade. O extrato do OpenStreetMap, o CNEFE, a Overture e o CNES ficam fora pelo tamanho: sem eles a geração falha,
+como sempre. O registro da geração (`geracao.json`) marca com `last_good_copy` a fonte lida da cópia, com a data dela.
 
 As fontes novas (Parte 9 da pesquisa) são baixadas e conferidas desse jeito, cada uma com
 a sua regra (formato, colunas, um mínimo de registros). A data de cada fonte conferida (o `Last-Modified` do site;
@@ -201,8 +213,10 @@ E registra no `relatorio.json`:
 
 - **(d) ruas locais longas:** as ruas só de vias locais juntadas com mais de 3 km de ponta a ponta, suspeitas de
   junção errada (não travam; confira as que mudarem de uma geração para outra);
-- **cópias velhas:** cada cópia versionada com mais de 180 dias (`old_copies`, `copies.stale`; não trava, e também
-  sai como aviso no log do Actions);
+- **cópias velhas:** cada cópia versionada com mais de 120 dias (`old_copies`, `copies.stale`; não trava, e também
+  sai como aviso no log do Actions e nas notas da release);
+- **fontes fora do ar:** cada fonte lida da última cópia boa, com a data dela (`last_good_copies`; não trava, e também
+  vai para as notas da release);
 - o resultado de cada busca e os problemas.
 
 A **(c) queda de registros** em relação à geração publicada (mais de 5% no total de um estado, ou numa classe com pelo
@@ -233,11 +247,14 @@ publica se:
 A release sobe como rascunho, sem arquivos; cada pacote (e, depois deles, o conjunto de conformidade e o `.sha256`
 dele) que ainda não está lá (ou está com outro tamanho) sobe; só
 com todos presentes e do tamanho certo ela é publicada. Se a subida cair no meio, rodar o mesmo comando retoma do que
-falta. Só depois o `catalogo.json` e a tabela "Baixar por estado" do README da raiz mudam, no mesmo commit; com
+falta. Em seguida, as fontes pequenas que a geração leu na hora vão para a release fixa `fontes-ultima` (a última cópia
+boa, acima); se isso falhar, vira aviso e vale a cópia de antes. Só depois o `catalogo.json`, a tabela "Baixar por
+estado" do README da raiz e o índice das cópias (`gerador/fontes-ultima.json`) mudam, no mesmo commit; com
 `--push`, o commit é refeito sobre o ramo de agora (`git pull --rebase`) e o push é tentado duas vezes (a geração
 dura ~90 min e alguém pode ter empurrado nesse intervalo; um conflito no `catalogo.json` ou no README para com
 aviso, com a release já publicada), e as releases antigas são apagadas no fim (ficam 3 gerações, `SABIA_KEEP_GENERATIONS` muda;
-`python scripts/publish.py --prune --dry-run` mostra o que seria apagado). O repositório das releases é `SABIA_REPO`,
+`python scripts/publish.py --prune --dry-run` mostra o que seria apagado; a `fontes-ultima` nunca entra, só perde os
+arquivos que o índice não cita mais). O repositório das releases é `SABIA_REPO`,
 senão o do Actions (`GITHUB_REPOSITORY`), senão `Murkiriel/sabia`.
 
 ## Agendamento (G9)
@@ -253,12 +270,28 @@ Antes de instalar as dependências, o passo "Fontes respondem?" roda `scripts/pr
 `sabia/preflight.py`): um GET de 1 byte (`Range: bytes=0-0`), com 3 tentativas de 20 s, em cada fonte baixada na hora
 (OpenStreetMap, localidades e CNEFE do IBGE, CNES, Overture, GeoNames, Wikidata, ANP). Se alguma não responde ao
 executor, a geração falha ali, em ~1 min, e o erro lista o que não respondeu e por quê; as de cópia versionada não
-entram.
+entram. Uma fonte com a última cópia boa em dia (e no ar) só dá aviso, e a geração segue.
 
-No fim de todo disparo agendado, o job `notify` (`scripts/alert.py`, lógica em `sabia/alert.py`) mexe em duas issues
-fixas, com o rótulo `alerta-geracao`: "Geração falhando" (abre ou comenta quando o `interval` ou o `generate` falha, e
-fecha quando uma geração publica) e "Publicação parada" (abre quando a geração publicada tem mais de 35 dias: os 29 do
-ciclo e 6 de folga). A permissão `issues: write` é só desse job.
+Quem avisa são quatro issues fixas, com o rótulo `alerta-geracao`, que abrem e fecham sozinhas (lógica em
+`sabia/alert.py`). A primeira é do job `notify` do `gerar`, no fim de todo disparo agendado (`scripts/alert.py`; é o único
+job dele com `issues: write`):
+
+- "Geração falhando": abre ou comenta quando o `interval` ou o `generate` falha, e fecha quando uma geração publica.
+
+As outras dependem só do que está no repositório e são de outro workflow, o `vigia` (`.github/workflows/vigia.yml`,
+`scripts/watch.py`), todo dia às 18:23 de Brasília. Fica separado porque um aviso dentro do `gerar` cala junto quando ele
+está desligado, com erro no arquivo ou sem disparar:
+
+- "Publicação parada": abre quando a geração publicada tem mais de 35 dias (os 29 do ciclo e 6 de folga), ou quando o
+  `catalogo.json` não existe ou não se lê; ganha um comentário por semana e fecha quando sai uma geração nova;
+- "Cópias para renovar": abre quando uma cópia versionada passa de 120 dias, sem comentários, e fecha quando as cópias
+  novas entram no repositório;
+- "Fonte fora do ar": abre quando a geração publicada leu uma fonte da última cópia boa, também sem comentários, e fecha
+  na primeira geração publicada que lê a fonte de novo.
+
+Num repositório público, o GitHub desliga todos os agendamentos depois de 60 dias sem atividade, o do `vigia` também.
+Cada geração publicada é um commit, então isso só acontece com a publicação parada há mais de um mês: a issue, aberta
+desde o 36º dia, diz a data. Para religar: Actions, o workflow, "Enable workflow".
 
 Para uma geração fora do intervalo sem disparar à mão, a variável `GENERATE_FROM` do job `interval` marca um dia
 (`AAAA-MM-DD`, UTC): a partir dele, o agendamento gera se a geração publicada for de antes desse dia.

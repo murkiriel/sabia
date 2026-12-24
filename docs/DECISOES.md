@@ -139,6 +139,21 @@ pelo GitHub não avisa ninguém), geração extra por data marcada e as 3 geraç
 Brasil inteiro publicado pelo openstreetmap.fr, o mesmo usado por tiles de rota feitos do OpenStreetMap: com o mesmo
 extrato, uma rota nunca aponta para uma rua que a busca não conhece.
 
+**Fonte fora do ar (2026-12-24).** De 2026-11-04 a 2026-11-10, 12 gerações caíram por fontes que passaram a não
+responder ao Actions, e as que ainda respondem podem fazer o mesmo. As pequenas (localidades do IBGE, GeoNames, Wikidata,
+ANP) ganharam a **última cópia boa**: sem a fonte, a geração usa a da última geração publicada, com aviso no log, nas
+notas da release e numa issue, por até 90 dias desde o download (três gerações); depois, falha de verdade. As grandes
+(OpenStreetMap, CNEFE, Overture, CNES) ficam de fora: sem elas a geração falha, e a issue "Geração falhando" avisa.
+Os arquivos (~18 MB) ficam numa release fixa, `fontes-ultima`, e não no git, que cresceria ~220 MB por ano; no
+repositório vai só o índice, com o sha256 e a data. Não pede permissão nem segredo a mais: o workflow já escreve
+releases. Código em `gerador/sabia/last_good.py`.
+
+**Quem vigia o agendamento (2026-12-24).** O aviso de publicação parada rodava dentro do próprio `gerar`: se ele fosse
+desligado (o GitHub faz isso depois de 60 dias sem atividade no repositório), tivesse um erro no arquivo ou não
+disparasse, o aviso calava junto. Um segundo workflow, o `vigia`, confere uma vez por dia o que está no repositório (a
+idade da geração publicada, das cópias versionadas e das fontes) e cuida dessas issues; no `gerar` ficou só o aviso que
+depende do resultado dele. Código em `gerador/sabia/alert.py` e `gerador/scripts/watch.py`.
+
 ## D13: coordenadas (2026-11-11)
 
 As coordenadas são WGS84 e vêm sempre com a latitude primeiro: `lat, lng` no banco (inteiros, graus × 100.000) e

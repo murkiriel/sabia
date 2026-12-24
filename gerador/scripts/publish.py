@@ -2,7 +2,7 @@
 
     python scripts/publish.py                  # só confere (nada é publicado)
     python scripts/publish.py --release        # confere, sobe a release <build_id> e grava o catálogo
-    python scripts/publish.py --release --commit --push   # e ainda faz commit e push só do catalogo.json
+    python scripts/publish.py --release --commit --push   # e ainda faz commit e push do catálogo, do README e do índice
     python scripts/publish.py --accept-drop    # passa por cima da trava de queda (publishing.drops)
     python scripts/publish.py --accept-older   # publica uma geração de OSM mais antigo que a publicada
     python scripts/publish.py --prune --dry-run   # só lista as releases antigas que a limpeza apagaria
@@ -31,6 +31,10 @@ Não publica se:
 - já existe uma release PUBLICADA com o mesmo build_id (um rascunho é retomado),
 - com --commit, o git do repositório não está com o e-mail anônimo do GitHub.
 
+Com a release publicada, as fontes pequenas que a geração leu na hora são guardadas na release fixa fontes-ultima, e o
+índice delas (gerador/fontes-ultima.json) vai no mesmo commit do catálogo: é a última cópia boa, que a geração seguinte
+usa se a fonte não responder (sabia/last_good.py). Se guardar falhar, vira aviso e vale a cópia de antes.
+
 Depois do push do catálogo novo, as releases antigas são apagadas: ficam a do catálogo e as anteriores mais recentes,
 config.KEEP_GENERATIONS no total (publishing.releases_to_delete). Só depois do push, porque até ali o catálogo
 publicado ainda aponta para a geração anterior. Se a limpeza falhar, vira aviso: a geração já está publicada, e a
@@ -48,7 +52,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia import config, conformance, publishing  # noqa: E402
+from sabia import config, last_good, publishing  # noqa: E402
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
@@ -121,12 +125,9 @@ def main() -> None:
         return
 
     tag = cat["build_id"]
-    conformance_name = conformance.FILE
     files = [config.DIST / name for name in publishing.release_files(cat)]
-    notes = (f"Busca de lugares sem internet, um banco por estado (formato {cat['format_version']}), OpenStreetMap "
-             f"de {cat['osm']['timestamp']}. Índice: catalogo.json na raiz do repositório. Conjunto de conformidade "
-             f"da busca (para conferir um porte da busca de referência): {conformance_name}, com o sha256 em "
-             f"{conformance_name}.sha256 (docs/CONFORMIDADE.md).\n\n{config.ATTRIBUTION}")
+    report = json.loads((config.DIST / "relatorio.json").read_text(encoding="utf-8"))  # publishing.check já o leu
+    notes = publishing.release_notes(cat, report)
     try:
         publishing.publish_release(publishing.gh_real, tag, files, f"Sabiá {tag}", notes)
     except (publishing.GhError, publishing.ReleaseAlreadyPublished) as e:
@@ -138,17 +139,29 @@ def main() -> None:
     readme.write_text(publishing.update_readme(readme.read_text(encoding="utf-8"), publishing.downloads_table(cat)),
                       encoding="utf-8")
     print(f"catalogo.json e a tabela de downloads do README gravados ({config.REPO})")
+    changed = ["catalogo.json", "README.md"]
+    try:
+        saved = last_good.save(publishing.gh_real, tag)
+        print(f"Última cópia boa das fontes guardada na release {config.LAST_GOOD_TAG}: {', '.join(saved) or 'nada'}.")
+    except (publishing.GhError, OSError, ValueError, KeyError) as e:  # nada disto pode parar a publicação
+        print(f"::warning::a última cópia boa das fontes não foi guardada, vale a de antes: {e}")
+    if config.LAST_GOOD_INDEX.exists():
+        changed.append(config.LAST_GOOD_INDEX.relative_to(config.REPO).as_posix())
     if args.commit:
         try:
-            publishing.commit_and_push(_git, f"Geração {tag}", ["catalogo.json", "README.md"], args.push)
+            publishing.commit_and_push(_git, f"Geração {tag}", changed, args.push)
         except publishing.GitError as e:
             sys.exit(str(e))
-    if args.push:  # só agora o catálogo publicado aponta para a geração nova
+    if args.push:  # só agora o catálogo e o índice das cópias publicados são os novos
         deleted, warning = publishing.prune_after_publish(publishing.gh_real, tag, config.KEEP_GENERATIONS)
         if deleted:
             print(f"Releases antigas apagadas: {', '.join(deleted)}.")
-        if warning:
-            print(f"::warning::{warning}")
+        old_copies, copies_warning = last_good.prune(publishing.gh_real)
+        if old_copies:
+            print(f"Cópias antigas das fontes apagadas: {', '.join(old_copies)}.")
+        for text in (warning, copies_warning):
+            if text:
+                print(f"::warning::{text}")
 
 
 if __name__ == "__main__":

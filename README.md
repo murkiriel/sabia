@@ -183,7 +183,9 @@ O que **não é arquivado**:
   outro extrato que o da geração 2026-11-10-c17dff60); o `catalogo.json` guarda só a data e o md5 dele;
 - as fontes baixadas na hora, sem versão fixa: Overture (a versão mais nova da listagem), CNES (refeito todo dia),
   GeoNames, Wikidata (consulta SPARQL), ANP (API), CNEFE e a Base de Localidades do IBGE. A data de cada uma vai no
-  `geracao.json` do artefato da geração no Actions (guardado por 14 dias), não o conteúdo.
+  `geracao.json` do artefato da geração no Actions (guardado por 14 dias), não o conteúdo. Das pequenas (localidades do
+  IBGE, GeoNames, Wikidata e ANP) fica só a última cópia boa, na release `fontes-ultima`, que não tem pacotes: serve
+  para a geração seguinte sair se a fonte não responder, e as notas da release dizem quando isso aconteceu.
 
 Com as mesmas entradas, o gerador dá os mesmos pacotes, byte a byte.
 
@@ -197,7 +199,9 @@ em [`LICENSE`](LICENSE)).
 
 Outras fontes, citadas no `attribution` do `catalogo.json` e na tabela `meta` de cada banco:
 
-- os municípios, os limites municipais e as localidades (povoados, vilas, aldeias, quilombos): IBGE;
+- os municípios e as localidades (povoados, vilas, aldeias, quilombos): IBGE;
+- os limites municipais: IBGE, que publica a Malha Municipal Digital e os derivados dela sob licença compatível com a
+  CC BY 4.0 ([nota metodológica](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102169.pdf), p. 8);
 - os postos da Polícia Rodoviária Federal nas rodovias concedidas: ANTT, dados abertos (Creative Commons
   Atribuição);
 - os hospitais, UPAs e prontos-socorros abertos 24 horas: CNES, Cadastro Nacional de Estabelecimentos de Saúde

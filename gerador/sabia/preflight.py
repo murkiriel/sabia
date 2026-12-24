@@ -9,7 +9,11 @@ Fontes ao vivo: o extrato do OpenStreetMap, as localidades e o CNEFE do IBGE, o 
 versões), o GeoNames (lugares e nomes), o Wikidata e a ANP. A malha e a lista de municípios, o SNV, a ANAC e a PRF vêm
 de cópias versionadas e não entram.
 
-Só a stdlib e o config: roda no python3 da máquina, antes de instalar as dependências do gerador.
+Uma fonte pequena que não responde mas tem a última cópia boa em dia (`Source.file`, sabia/last_good.py) não para a
+geração: `backup` confere que a cópia também responde, e a falha vira aviso.
+
+Só a stdlib, o config e o last_good (que também só usa os dois): roda no python3 da máquina, antes de instalar as
+dependências do gerador.
 """
 from __future__ import annotations
 
@@ -22,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
-from . import config
+from . import config, last_good
 
 TIMEOUT = 20      # segundos de cada tentativa (conexão e leitura)
 ATTEMPTS = 3      # um 502 solto é comum (o openstreetmap.fr deu um em 2026-11-23): uma tentativa só seria alarme falso
@@ -36,8 +40,10 @@ ANP_PROBE = f"{config.ANP_API_URL}?uf=AC&numeropagina=1"
 
 @dataclass(frozen=True)
 class Source:
+    """Uma fonte ao vivo. `file`: o arquivo dela em data/raw/, nas que têm a última cópia boa (last_good.FILES)."""
     name: str
     url: str
+    file: str = ""
 
 
 def sources(states: Optional[Sequence[str]] = None, osm_local: bool = False) -> List[Source]:
@@ -48,14 +54,14 @@ def sources(states: Optional[Sequence[str]] = None, osm_local: bool = False) -> 
     found = [] if osm_local else [Source("OpenStreetMap, data do extrato", config.OSM_STATE_URL),
                                   Source("OpenStreetMap, extrato do Brasil", config.OSM_PBF_URL)]
     return found + [
-        Source("IBGE, localidades", config.IBGE_LOCALITIES_URL),
+        Source("IBGE, localidades", config.IBGE_LOCALITIES_URL, "ibge_localidades.zip"),
         Source(f"IBGE, CNEFE ({first})", f"{config.CNEFE_UF_URL}{code}_{first}.zip"),
         Source("CNES, estabelecimentos", config.CNES_URL),
         Source("Overture, versões", config.OVERTURE_LISTING_URL),
-        Source("GeoNames, lugares", config.GEONAMES_PLACES_URL),
-        Source("GeoNames, nomes alternativos", config.GEONAMES_NAMES_URL),
-        Source("Wikidata, SPARQL", WIKIDATA_PROBE),
-        Source("ANP, revendedores", ANP_PROBE),
+        Source("GeoNames, lugares", config.GEONAMES_PLACES_URL, "geonames_lugares.zip"),
+        Source("GeoNames, nomes alternativos", config.GEONAMES_NAMES_URL, "geonames_nomes.zip"),
+        Source("Wikidata, SPARQL", WIKIDATA_PROBE, "wikidata_turismo.json"),
+        Source("ANP, revendedores", ANP_PROBE, "anp_postos.json"),
     ]
 
 
@@ -81,11 +87,23 @@ def probe(url: str, timeout: float = TIMEOUT, attempts: int = ATTEMPTS, pause: f
     return False, f"{failure} ({attempts} tentativas)"
 
 
-def check(found: Sequence[Source], **kwargs) -> Tuple[List[str], List[str]]:
-    """Sonda todas ao mesmo tempo. Devolve (linhas do log, na ordem das fontes; nomes com o motivo das que não
-    responderam)."""
+def check(found: Sequence[Source], **kwargs) -> Tuple[List[str], List[Tuple[Source, str]]]:
+    """Sonda todas ao mesmo tempo. Devolve (linhas do log, na ordem das fontes; as que não responderam, cada uma com o
+    motivo)."""
     with ThreadPoolExecutor(max_workers=len(found) or 1) as pool:
         results = list(pool.map(lambda s: probe(s.url, **kwargs), found))
     lines = [f"{'ok  ' if ok else 'FALHA'} {s.name}: {what} <{s.url}>" for s, (ok, what) in zip(found, results)]
-    failed = [f"{s.name} ({what})" for s, (ok, what) in zip(found, results) if not ok]
+    failed = [(s, what) for s, (ok, what) in zip(found, results) if not ok]
     return lines, failed
+
+
+def backup(source: Source, today: str, **kwargs) -> Tuple[bool, str]:
+    """(a geração pode seguir sem a fonte?, por quê): sim se ela tem a última cópia boa, em dia em `today` e no ar. O
+    porquê vem vazio na fonte sem cópia nenhuma."""
+    entry, why = last_good.usable(source.file, today) if source.file else (None, "")
+    if entry is None:
+        return False, why
+    ok, what = probe(last_good.url(entry), **kwargs)
+    if not ok:
+        return False, f"a última cópia boa, de {last_good.day(entry)}, também não respondeu: {what}"
+    return True, f"a última cópia boa, de {last_good.day(entry)}, serve até {last_good.valid_until(entry)}"

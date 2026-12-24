@@ -104,8 +104,8 @@ class ScheduledGenerationTest(unittest.TestCase):
     def crons(self):
         return re.findall(r'(?m)^    - cron: "([^"]+)"', self.text)
 
-    def test_both_workflows_exist(self):
-        self.assertEqual(["gerar.yml", "testes.yml"], list(workflows()))
+    def test_the_three_workflows_exist(self):
+        self.assertEqual(["gerar.yml", "testes.yml", "vigia.yml"], list(workflows()))
 
     def test_runs_twice_a_day(self):
         """Dois disparos por dia: um disparo que o GitHub pula não avisa ninguém, o segundo cobre o primeiro."""
@@ -226,8 +226,8 @@ class ScheduledGenerationTest(unittest.TestCase):
 
 
 class NotifyJobTest(unittest.TestCase):
-    """O aviso por issue quando a geração agendada falha ou a publicada fica velha (as 12 falhas de 2026-11-04 a
-    2026-11-10 passaram sem ninguém saber)."""
+    """O aviso por issue quando a geração agendada falha (as 12 falhas de 2026-11-04 a 2026-11-10 passaram sem ninguém
+    saber)."""
 
     def setUp(self):
         self.text = workflows().get("gerar.yml", "")
@@ -247,11 +247,6 @@ class NotifyJobTest(unittest.TestCase):
         self.assertNotIn("issues:", self.text.replace(self.notify, ""), "issues: write só no job notify")
         self.assertRegex(self.text, r"(?m)^permissions:\n  contents: write\n\nconcurrency:")
 
-    def test_reads_the_catalog_of_the_branch_now(self):
-        """Se este disparo publicou, a idade tem de ser a da geração nova, ou a issue de parada ficaria aberta."""
-        self.assertRegex(self.notify, r"- uses: actions/checkout@[0-9a-f]{40}  # v[\d.]+\n"
-                                      r"\s+with:\n\s+ref: \$\{\{ github\.ref \}\}\n")
-
     def test_needs_no_dependency_install(self):
         """Só a stdlib: o job não instala nada."""
         self.assertNotIn("pip install", self.notify)
@@ -261,10 +256,73 @@ class NotifyJobTest(unittest.TestCase):
         self.assertNotIn("notify", job(self.text, "generate"))
         self.assertNotIn("notify", job(self.text, "interval"))
 
-    def test_stale_limit_is_cycle_plus_six_days(self):
-        from sabia import alert, config
+    def test_only_the_notice_that_needs_the_result_of_the_jobs(self):
+        """Os outros avisos cairiam junto com este workflow: são do vigia."""
+        from sabia import alert
+        self.assertIn(f'"{alert.GENERATION.title}"', self.notify)
+        for notice in (alert.STALE, alert.COPIES, alert.SOURCES):
+            self.assertNotIn(notice.title, self.text)
+
+    def test_the_limit_of_the_last_good_copies_is_the_one_of_the_code(self):
+        from sabia import config
+        self.assertIn(f"em dia ({config.LAST_GOOD_MAX_AGE_DAYS} dias)", self.text)
+        # três gerações seguidas ainda usam a cópia; a quarta falha
+        self.assertEqual(3, config.LAST_GOOD_MAX_AGE_DAYS // config.GENERATION_INTERVAL_DAYS)
+
+
+class WatchWorkflowTest(unittest.TestCase):
+    """O vigia, separado do gerar: um aviso dentro dele cala junto quando ele está desligado ou não dispara."""
+
+    def setUp(self):
+        self.text = workflows().get("vigia.yml", "")
+        self.watch = job(self.text, "watch")
+
+    def crons(self, text):
+        return [c.split() for c in re.findall(r'(?m)^    - cron: "([^"]+)"', text)]
+
+    def test_runs_every_day_after_the_generation(self):
+        """Depois do segundo disparo do gerar, com folga para ele atrasar (7 a 8 horas em 2026-11) e terminar, e nunca
+        na hora cheia, quando o GitHub mais atrasa ou pula."""
+        crons = self.crons(self.text)
+        self.assertEqual(1, len(crons))
+        minute, hour, *days = crons[0]
+        self.assertEqual(["*", "*", "*"], days)
+        self.assertNotEqual("0", minute)
+        self.assertGreaterEqual(int(hour), max(int(c[1]) for c in self.crons(workflows()["gerar.yml"])) + 8)
+
+    def test_can_be_started_by_hand(self):
+        self.assertIn("  workflow_dispatch:\n", self.text)
+
+    def test_depends_on_nothing_of_the_generation(self):
+        commands = "\n".join(line.split("#")[0] for line in self.text.splitlines())
+        for word in ("workflow_run", "needs:", "concurrency:", "gerar.yml"):
+            self.assertNotIn(word, commands)
+
+    def test_reads_the_repository_and_writes_only_issues(self):
+        self.assertRegex(self.text, r"(?m)^permissions:\n  contents: read\n  issues: write\n\njobs:")
+
+    def test_a_fork_is_not_watched(self):
+        self.assertIn("if: github.repository == 'Murkiriel/sabia'\n", self.watch)
+
+    def test_reads_the_main_branch_now(self):
+        """Um disparo atrasado tem de ver a geração que acabou de sair, não o commit de quando foi marcado."""
+        self.assertRegex(self.watch, r"- uses: actions/checkout@[0-9a-f]{40}  # v[\d.]+\n"
+                                     r"\s+with:\n\s+ref: main\n")
+
+    def test_runs_the_script_without_installing_anything(self):
+        self.assertIn('run: python3 gerador/scripts/watch.py --run-url "$RUN_URL"', self.watch)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", self.watch)
+        self.assertNotIn("pip install", self.text)
+        self.assertNotIn("setup-python", self.text)
+
+    def test_every_notice_and_limit_is_described_in_the_workflow(self):
+        from sabia import alert, config, copies
+        for notice in (alert.STALE, alert.COPIES, alert.SOURCES):
+            self.assertIn(f'"{notice.title}"', self.text)
         self.assertEqual(config.GENERATION_INTERVAL_DAYS + 6, alert.STALE_DAYS)
-        self.assertIn("35 dias", self.text)
+        self.assertIn(f"mais de {alert.STALE_DAYS} dias", self.text)
+        self.assertIn(f"mais de {copies.STALE_DAYS} dias", self.text)
+        self.assertIn(f"sem atividade por {alert.IDLE_DAYS} dias", self.text)
 
 
 GENERATOR = Path(__file__).resolve().parent.parent
