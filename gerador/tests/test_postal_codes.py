@@ -63,6 +63,11 @@ def meters(a, b):
     return postal_codes.geo.dist_m(*a, *b)
 
 
+def addresses_of(buckets):
+    return [(a.municipality.tolist(), [a.names[n] for n in a.street], a.number.tolist(), a.lat.tolist(), a.lng.tolist())
+            for a in buckets]
+
+
 class Names(unittest.TestCase):
     def test_the_same_street_written_in_two_ways(self):
         self.assertEqual(postal_codes.street_key("RUA DEZ"), postal_codes.street_key("RUA 10"))
@@ -90,8 +95,8 @@ class Reading(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = write_cnefe(Path(tmp) / "52_GO.zip", lines)
             collector = postal_codes.Collector(Path(tmp))
-            numbers = cnefe.read(path, collector.add)
-            self.assertEqual(cnefe.read(path), numbers, "the ladders do not change")
+            numbers = list(cnefe.read(path, collector.add))
+            self.assertEqual(addresses_of(cnefe.read(path)), addresses_of(numbers), "the addresses do not change")
             collector.close()
             (got,) = list(collector.buckets())
             self.assertEqual([], list(Path(tmp).glob("*.zst")), "each bucket goes away once read")
@@ -106,7 +111,7 @@ class Reading(unittest.TestCase):
                  municipality=ANAPOLIS, place="CENTRO") + along(74115030, "AVENIDA GOIAS", north(LAT, LNG, 500), 4))
         with tempfile.TemporaryDirectory() as tmp:
             collector = postal_codes.Collector(Path(tmp))
-            cnefe.read(write_cnefe(Path(tmp) / "52_GO.zip", lines), collector.add)
+            list(cnefe.read(write_cnefe(Path(tmp) / "52_GO.zip", lines), collector.add))
             got, totals = postal_codes.collect(collector)
         self.assertEqual([74115030, 74120020, 75000010], got.cep.tolist())
         self.assertEqual(["AVENIDA GOIAS", "RUA 10", "RUA 1"], [got.streets[i] for i in got.street])

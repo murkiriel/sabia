@@ -144,9 +144,10 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
         with tempfile.TemporaryDirectory(dir=config.BUILD) as tmp:
             # a mesma leitura entrega as linhas do CEP, que esperam no disco até os números saírem da memória
             collector = postal_codes.Collector(Path(tmp))
-            matched, unmatched = cnefe.add(items, cnefe.read(path, collector.add), uf)
-            _log(f"[build] {uf}: números do CNEFE em {matched} pedaços de ruas do mapa ({unmatched} sem rua de mesmo "
-                 f"nome por perto, de fora)")
+            census = cnefe.add(items, cnefe.read(path, collector.add), data.ways, uf)
+            _log(f"[build] {uf}: números do CNEFE em {census.streets} ruas: de {census.addresses} endereços, "
+                 f"{census.beside} na rua que passa ao lado, {census.beyond} na de mesmo nome mais perto e "
+                 f"{census.left_out} de fora")
             with open(config.BUILD / f"cep-{uf}.pickle", "wb") as f:
                 pickle.dump(postal_codes.collect(collector), f)
     # item 8: o mesmo lugar duas vezes (ponto e área do mapa, o mapa e a Overture com o nome escrito de outro jeito)

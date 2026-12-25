@@ -3,64 +3,105 @@
 - **Fonte.** O Cadastro Nacional de Endereços para Fins Estatísticos, um zip por UF no site do IBGE (GO 121 MB, SP
   1,08 GB), CSV com `;`: município, logradouro (tipo, título, nome), número e a coordenada com o nível
   (`NV_GEO_COORD` 1 e 2: a do próprio endereço; 3 a 6, estimada: não entra). Retrato do Censo: não muda.
-- **A escada.** Por rua e lado (par, ímpar), um degrau a cada STEP números e o último; entre dois degraus quem consome
-  interpola. A mesma "Rua 1" existe em vários bairros: a escada se quebra em pedaços onde dois números seguidos ficam a
-  mais de GAP_M. Medido em Goiás: erro da interpolação de 12 m na mediana e 92 m no p90, ~5 MB brutos.
+- **A rua de cada endereço**, sempre no mesmo município e nesta ordem:
+  1. a que passa a até NEAR_M dele com o mesmo nome e tipo (a mais perto);
+  2. sem ela, a do mesmo nome e tipo mais perto, a até MATCH_M (GENERIC_M se o nome é só número ou letra);
+  3. sem ela, a que passa a até NEAR_M com o mesmo nome e outro tipo e, sem essa, com nome parecido (street_names).
+  O nome sozinho não basta (a mesma "Rua 1" existe em vários bairros) e a rua ao lado sozinha também não (na esquina
+  passam duas). Sem rua, o endereço fica de fora (como registro novo, sem traçado, dobrava o pacote de GO e passava na
+  frente da rodovia na busca "br-153 anapolis").
+- **A escada.** Uma por rua, seja qual for a grafia, por lado (par, ímpar): um degrau a cada STEP números e o último;
+  entre dois degraus quem consome interpola. Ela se quebra em pedaços onde não se pode interpolar: onde dois números
+  seguidos ficam a mais de GAP_M, e onde outro endereço da cidade com o mesmo nome e tipo, de outra rua ou de nenhuma,
+  tem um número entre os dois (a numeração é de outra "Rua 1", e entre os dois o número está lá, não aqui).
 - **Leitura em baldes.** O arquivo não vem agrupado por município: uma passada separa os endereços em baldes no disco
-  pelo código do município, e cada balde vira escada; só os degraus ficam na memória (o de SP tem 3,7 GB descompactado).
-- **Casamento.** Cada pedaço vai para a rua do pacote de mesmo nome no município (nome dobrado, abreviações expandidas,
-  sem o tipo do logradouro: "R. 9" e "Rua 9", "Av. Dep. Jamel" e "Avenida Deputado Jamel") mais perto dele, a até
-  MATCH_M; sem ela, o pedaço fica de fora (como registro novo, sem traçado, dobrava o pacote de GO e passava na frente
-  da rodovia na busca "br-153 anapolis").
+  pelo código do município, e cada balde entra na memória sozinho (o de SP tem 3,7 GB descompactado).
 """
 from __future__ import annotations
 
+import bisect
 import csv
 import io
+import math
+import struct
 import tempfile
 import zipfile
+from array import array
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
 
-from . import geo
-from .records import Item, Ladder, Rung
+import numpy as np
+import shapely
+
+from . import geo, street_names
+from .osm_reader import Way
+from .records import Item, Rung
 from .search_rules import ABBREVIATIONS
-from .text import fold, title_pt
+from .text import fold
 
 STEP = 20
 GAP_M = 300.0
-MATCH_M = 2_000.0
+NEAR_M = 60.0
+# Mais longe que isso, o CEP do endereço já é o de outra rua em boa parte dos casos (docs/ENDERECOS.md).
+GENERIC_M = 150.0
+MATCH_M = 300.0
+# O maior número que a busca aceita (search.MAX_HOUSE_NUMBER). O CNEFE tem números de até 10 dígitos, que não são de
+# casa (no Tocantins, um degrau em cada seis); os maiores mal cabem no inteiro de 32 bits do pacote.
+MAX_NUMBER = 99_999
 BUCKETS = 64
+# Quantos endereços se comparam de cada vez com as ruas (memória).
+CHUNK = 100_000
 
-_TYPES = {"rua", "avenida", "alameda", "travessa", "rodovia", "estrada", "praca", "largo", "viela", "via", "beco",
-          "viaduto", "ponte"}
+_TYPES = street_names.TYPES
+
+# Os números de um nome na cidade, em ordem e sem repetir: os pares e os ímpares.
+Sides = Tuple[Sequence[int], Sequence[int]]
 
 
 def core(name: str) -> str:
-    """O nome para casar: dobrado, abreviações expandidas, sem o tipo do logradouro no começo."""
+    """O nome para casar: dobrado, abreviações expandidas, sem o tipo do logradouro no começo (o CEP agrupa por ele)."""
     words = [ABBREVIATIONS.get(w, w) for w in fold(name).split()]
     while words and words[0] in _TYPES:
         words = words[1:]
     return " ".join(words)
 
 
-def ladder(addrs: Sequence[Tuple[int, float, float]]) -> List[Rung]:
-    """Os degraus de uma rua: por lado, os números em ordem, quebrados em pedaços a GAP_M; em cada pedaço o primeiro, um
-    a cada STEP números e o último. Os pedaços são numerados em cada lado."""
+def _usual(points: Sequence[Tuple[float, float]]) -> Tuple[float, float]:
+    """Onde fica o número que a rua tem em mais de um endereço: no quadrado de 0,001 grau (110 m) com mais deles; no
+    empate, no primeiro do arquivo. Costuma ser um prédio, mas em Goiás o mesmo número volta de quadra em quadra."""
+    if len(points) == 1:
+        return points[0]
+    squares: Dict[Tuple[float, float], List[Tuple[float, float]]] = {}
+    for la, lo in points:
+        squares.setdefault((round(la, 3), round(lo, 3)), []).append((la, lo))
+    return max(squares.values(), key=len)[0]
+
+
+def ladder(addrs: Sequence[Tuple[int, float, float]], elsewhere: Sides = ((), ())) -> List[Rung]:
+    """Os degraus de uma rua: por lado, os números em ordem, quebrados em pedaços; em cada pedaço o primeiro, um a cada
+    STEP números e o último. Os pedaços são numerados em cada lado. Entre dois números seguidos a escada se quebra se
+    eles ficam a mais de GAP_M ou se `elsewhere` (os números do mesmo nome na cidade, de cada lado) tem um entre os
+    dois: esse endereço não é desta rua, e interpolar o poria aqui."""
     out: List[Rung] = []
     for side in (0, 1):
-        seg = 0
-        pts = sorted({n: (n, la, lo) for n, la, lo in addrs if n % 2 == side}.values())
+        points: Dict[int, List[Tuple[float, float]]] = {}
+        for n, la, lo in addrs:
+            if n % 2 == side:
+                points.setdefault(n, []).append((la, lo))
+        pts = [(n, *_usual(points[n])) for n in sorted(points)]
         if not pts:
             continue
+        others = elsewhere[side]
         pieces: List[List[Tuple[int, float, float]]] = [[pts[0]]]
         for p in pts[1:]:
             last = pieces[-1][-1]
-            if geo.dist_m(last[1], last[2], p[1], p[2]) > GAP_M:
+            if (geo.dist_m(last[1], last[2], p[1], p[2]) > GAP_M
+                    or bisect.bisect_right(others, last[0]) < bisect.bisect_left(others, p[0])):
                 pieces.append([p])
             else:
                 pieces[-1].append(p)
-        for piece in pieces:
+        for seg, piece in enumerate(pieces):
             kept = [piece[0]]
             for p in piece[1:]:
                 if p[0] - kept[-1][0] >= STEP:
@@ -68,7 +109,6 @@ def ladder(addrs: Sequence[Tuple[int, float, float]]) -> List[Rung]:
             if kept[-1] is not piece[-1]:
                 kept.append(piece[-1])
             out += [(side, seg, n, la, lo) for n, la, lo in kept]
-            seg += 1
     return out
 
 
@@ -92,61 +132,200 @@ def _rows(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None
                         lat, lng = float(r["LATITUDE"]), float(r["LONGITUDE"])
                     except (KeyError, TypeError, ValueError):
                         continue
-                    if number <= 0:
+                    if not 0 < number <= MAX_NUMBER:
                         continue
                     parts = (r.get("NOM_TIPO_SEGLOGR"), r.get("NOM_TITULO_SEGLOGR"), r.get("NOM_SEGLOGR"))
                     name = " ".join(x.strip() for x in parts if x and x.strip())
                     yield r["COD_MUNICIPIO"], name, number, lat, lng
 
 
-def read(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None
-         ) -> Dict[Tuple[str, str], Tuple[str, Ladder]]:
-    """{(município, nome dobrado): (nome em caixa de título, degraus)} do arquivo de uma UF. O arquivo não vem agrupado
-    por município (as linhas se intercalam): uma passada as separa em BUCKETS arquivos temporários pelo código do
-    município, e cada um é agrupado na memória e vira escada; só os degraus ficam, compactos (records.Ladder)."""
-    out: Dict[Tuple[str, str], Tuple[str, Ladder]] = {}
+@dataclass
+class Addresses:
+    """Os endereços numerados de um balde, uma posição por endereço em cada coluna, na ordem do arquivo; `street` é o
+    índice do logradouro em `names` (como o CNEFE escreve)."""
+    municipality: np.ndarray
+    street: np.ndarray
+    number: np.ndarray
+    lat: np.ndarray
+    lng: np.ndarray
+    names: List[str]
+
+
+_ROW = struct.Struct("<iiidd")
+_ROW_TYPE = np.dtype([("municipality", "<i4"), ("street", "<i4"), ("number", "<i4"), ("lat", "<f8"), ("lng", "<f8")])
+
+
+def read(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None) -> Iterator[Addresses]:
+    """Os endereços numerados do arquivo de uma UF, balde por balde. O arquivo não vem agrupado por município (as linhas
+    se intercalam): uma passada as separa em BUCKETS arquivos temporários pelo código do município, e cada um é lido
+    sozinho. A passada acontece quando se pede o primeiro balde: só então `each` recebe as linhas, todas."""
+    names: Dict[str, int] = {}
     with tempfile.TemporaryDirectory() as tmp:
-        files = [open(Path(tmp) / f"{n}.tsv", "w", encoding="utf-8", newline="") for n in range(BUCKETS)]
+        files = [open(Path(tmp) / f"{n}.bin", "wb") for n in range(BUCKETS)]
         try:
             for mun, name, number, lat, lng in _rows(path, each):
-                files[int(mun) % BUCKETS].write(f"{mun}\t{name}\t{number}\t{lat}\t{lng}\n")
+                code = int(mun)
+                files[code % BUCKETS].write(_ROW.pack(code, names.setdefault(name, len(names)), number, lat, lng))
         finally:
             for f in files:
                 f.close()
+        listed = list(names)
         for n in range(BUCKETS):
-            streets: Dict[Tuple[str, str], Tuple[str, List[Tuple[int, float, float]]]] = {}
-            with open(Path(tmp) / f"{n}.tsv", encoding="utf-8") as f:
-                for line in f:
-                    m, nm, num, la, lo = line.rstrip("\n").split("\t")
-                    streets.setdefault((m, fold(nm)), (nm, []))[1].append((int(num), float(la), float(lo)))
-            for key, (name, addrs) in streets.items():
-                out[key] = (title_pt(name), Ladder(ladder(addrs)))
-    return out
+            rows = np.fromfile(Path(tmp) / f"{n}.bin", _ROW_TYPE)
+            if len(rows):
+                yield Addresses(rows["municipality"], rows["street"], rows["number"], rows["lat"], rows["lng"], listed)
 
 
-def add(items: Dict[str, List[Item]], groups: Mapping[Tuple[str, str], Tuple[str, Iterable[Rung]]],
-        uf: str) -> Tuple[int, int]:
-    """Põe cada pedaço da escada na rua do pacote de mesmo nome no município mais perto dele (a até MATCH_M); o pedaço
-    sem rua fica de fora. Na rua, o pedaço ganha o próximo número livre do seu lado (duas grafias do CNEFE na mesma rua
-    não colidem). Devolve (pedaços postos, pedaços de fora)."""
-    by_name: Dict[Tuple[str, str], List[Item]] = {}
+@dataclass
+class Count:
+    """O que `add` fez com os endereços numerados de uma UF."""
+    addresses: int = 0      # no arquivo, com a coordenada do próprio endereço
+    beside: int = 0         # na rua que passa ao lado
+    beyond: int = 0         # na do mesmo nome e tipo mais perto, que passa mais longe
+    streets: int = 0        # ruas que ficaram com número
+
+    @property
+    def left_out(self) -> int:
+        return self.addresses - self.beside - self.beyond
+
+
+def _groups(keys: np.ndarray) -> Iterator[Tuple[int, np.ndarray]]:
+    """(chave, posições dela, em ordem) de cada valor de `keys`, em ordem de chave."""
+    order = np.argsort(keys, kind="stable")
+    values, starts = np.unique(keys[order], return_index=True)
+    return zip(values.tolist(), np.split(order, starts[1:]))
+
+
+def _first_of_each(keys: np.ndarray) -> np.ndarray:
+    """As posições em que começa cada valor de `keys`, em ordem e sem negativos."""
+    return np.flatnonzero(np.diff(keys, prepend=-1))
+
+
+def _by_side(numbers: np.ndarray) -> Sides:
+    values = np.unique(numbers)
+    return array("i", values[values % 2 == 0].tolist()), array("i", values[values % 2 == 1].tolist())
+
+
+class _Town:
+    """As ruas de um município, com os nomes e os traçados num plano em metros (na latitude média delas)."""
+
+    def __init__(self, streets: Sequence[Item], ways: Sequence[Way]) -> None:
+        self.names = [[street_names.parse(name) for name in (it.name, *it.aliases)] for it in streets]
+        self.k = geo.M_PER_DEG * math.cos(math.radians(sum(it.lat for it in streets) / len(streets)))
+        lines = [ways[w] for it in streets for w in it.ways]
+        counts = [len(it.ways) for it in streets]
+        self.owner = np.repeat(np.arange(len(streets)), counts)     # a rua de cada traçado
+        self.first = np.cumsum([0, *counts])                        # o primeiro traçado de cada rua
+        self.lines = np.array([], dtype=object)
+        if lines:
+            points = self._plane(np.concatenate([np.asarray(w.lats) for w in lines]),
+                                 np.concatenate([np.asarray(w.lngs) for w in lines]))
+            sizes = [len(w.lats) for w in lines]
+            self.lines = shapely.linestrings(points, indices=np.repeat(np.arange(len(lines)), sizes))
+        self.tree = shapely.STRtree(self.lines)
+        self.same: Dict[street_names.Name, List[int]] = {}
+        for n, names in enumerate(self.names):
+            for name in dict.fromkeys(names):
+                self.same.setdefault(name, []).append(n)
+
+    def _plane(self, lat: np.ndarray, lng: np.ndarray) -> np.ndarray:
+        return np.column_stack([lng * self.k, lat * geo.M_PER_DEG])
+
+    def beside(self, readings: Sequence[Sequence[street_names.Name]], street: np.ndarray, lat: np.ndarray,
+               lng: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """A rua ao lado de cada endereço (-1 sem nenhuma) e se ela tem o mesmo nome e tipo: entre as que passam a até
+        NEAR_M dele, a de melhor nome e, entre iguais, a mais perto. `street` é o logradouro do endereço em
+        `readings`."""
+        out = np.full(len(street), -1, np.int64)
+        exact = np.zeros(len(street), bool)
+        known: Dict[int, int] = {}
+        for start in range(0, len(street), CHUNK):
+            here = slice(start, start + CHUNK)
+            points = shapely.points(self._plane(lat[here], lng[here]))
+            who, line = self.tree.query(points, predicate="dwithin", distance=NEAR_M)
+            found = self.owner[line]
+            pairs, back = np.unique(street[here][who].astype(np.int64) * len(self.names) + found, return_inverse=True)
+            for pair in pairs.tolist():
+                if pair not in known:
+                    a, b = divmod(pair, len(self.names))
+                    known[pair] = street_names.rank(readings[a], self.names[b])
+            rank = np.array([known[pair] for pair in pairs.tolist()], np.int8)[back]
+            fits = np.nonzero(rank < street_names.OTHER)[0]
+            who, line, found, rank = who[fits], line[fits], found[fits], rank[fits]
+            far = shapely.distance(points[who], self.lines[line])
+            best = np.lexsort((found, far, rank, who))
+            best = best[_first_of_each(who[best])]
+            out[start + who[best]] = found[best]
+            exact[start + who[best]] = rank[best] == street_names.SAME
+        return out, exact
+
+    def nearest(self, name: street_names.Name, lat: np.ndarray, lng: np.ndarray) -> np.ndarray:
+        """A rua com esse nome e esse tipo que passa mais perto de cada ponto, a até MATCH_M (GENERIC_M se o nome é só
+        número ou letra); -1 sem nenhuma."""
+        out = np.full(len(lat), -1, np.int64)
+        if name not in self.same:
+            return out
+        line = np.concatenate([np.arange(self.first[n], self.first[n + 1]) for n in self.same[name]])
+        tree = shapely.STRtree(self.lines[line])
+        limit = GENERIC_M if street_names.is_generic(name.words) else MATCH_M
+        for start in range(0, len(lat), CHUNK):
+            here = slice(start, start + CHUNK)
+            who, hit = tree.query_nearest(shapely.points(self._plane(lat[here], lng[here])), max_distance=limit)
+            order = np.lexsort((hit, who))      # no empate (onde duas se encontram), o primeiro traçado
+            first = order[_first_of_each(who[order])]
+            out[start + who[first]] = self.owner[line[hit[first]]]
+        return out
+
+    def elsewhere(self, n: int, numbers: Mapping[street_names.Name, Sides]) -> Sides:
+        """Os números que a cidade tem em endereços com algum dos nomes da rua `n`, de cada lado."""
+        found = [numbers[name] for name in dict.fromkeys(self.names[n]) if name in numbers]
+        if len(found) == 1:
+            return found[0]
+        even, odd = (sorted(set().union(*(sides[side] for sides in found))) for side in (0, 1))
+        return even, odd
+
+
+def _number(streets: Sequence[Item], ways: Sequence[Way], a: Addresses, rows: np.ndarray, count: Count) -> None:
+    """Põe os endereços de um município (as posições `rows` do balde) nas ruas dele."""
+    town = _Town(streets, ways)
+    used, street = np.unique(a.street[rows], return_inverse=True)
+    readings = [street_names.readings(a.names[n]) for n in used.tolist()]
+    names: Dict[street_names.Name, int] = {}
+    # o nome e o tipo de cada endereço (a primeira leitura), como número
+    key = np.array([names.setdefault(r[0], len(names)) for r in readings], np.int64)[street]
+    listed = list(names)
+    number, lat, lng = a.number[rows], a.lat[rows], a.lng[rows]
+
+    owner, exact = town.beside(readings, street, lat, lng)
+    rest = np.nonzero(~exact)[0]
+    beyond = 0
+    for k, at in _groups(key[rest]):
+        at = rest[at]
+        far = town.nearest(listed[k], lat[at], lng[at])
+        owner[at[far >= 0]] = far[far >= 0]
+        beyond += int((far >= 0).sum())
+    count.beyond += beyond
+    count.beside += int((owner >= 0).sum()) - beyond
+
+    numbers = {listed[k]: _by_side(number[at]) for k, at in _groups(key) if listed[k] in town.same}
+    for n, at in _groups(owner):
+        if n >= 0:
+            streets[n].numbers.extend(ladder(list(zip(number[at].tolist(), lat[at].tolist(), lng[at].tolist())),
+                                             town.elsewhere(n, numbers)))
+
+
+def add(items: Dict[str, List[Item]], buckets: Iterable[Addresses], ways: Sequence[Way], uf: str) -> Count:
+    """Põe nas ruas de uma UF a escada de números dos endereços de `buckets` (`read`). `ways` são as vias do extrato, em
+    que `Item.ways` aponta o traçado de cada rua."""
+    by_town: Dict[int, List[Item]] = {}
     for it in items.get(uf, []):
         if it.cls == "street":
-            by_name.setdefault((it.municipality, core(it.name)), []).append(it)
-    matched = unmatched = 0
-    for (mun, key), (_name, compact) in sorted(groups.items()):
-        rungs = list(compact)
-        candidates = by_name.get((mun, core(key)), [])
-        for side, seg in sorted({(r[0], r[1]) for r in rungs}):
-            piece = [r for r in rungs if (r[0], r[1]) == (side, seg)]
-            mid = piece[len(piece) // 2]
-            near = [(geo.dist_m(it.lat, it.lng, mid[3], mid[4]), n, it) for n, it in enumerate(candidates)]
-            near = [x for x in near if x[0] <= MATCH_M]
-            if not near:
-                unmatched += 1
-                continue
-            street = min(near, key=lambda x: (x[0], x[1]))[2]
-            free = 1 + max((r[1] for r in street.numbers if r[0] == side), default=-1)
-            street.numbers.extend((s, free, n, la, lo) for s, _, n, la, lo in piece)
-            matched += 1
-    return matched, unmatched
+            by_town.setdefault(int(it.municipality), []).append(it)
+    count = Count()
+    for a in buckets:
+        count.addresses += len(a.number)
+        for code, rows in _groups(a.municipality):
+            if code in by_town:
+                _number(by_town[code], ways, a, rows, count)
+    count.streets = sum(1 for streets in by_town.values() for it in streets if len(it.numbers))
+    return count
