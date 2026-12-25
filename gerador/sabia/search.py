@@ -65,6 +65,9 @@ ROAD_WORDS = {"br", *(uf.lower() for uf in config.STATES)}
 
 # Num endereço com CEP o número da casa é o primeiro, e estas palavras levam o do complemento ("apto 302").
 UNIT_WORDS = {"apartamento", "apto", "apt", "ap", "sala", "sl", "loja", "lj", "andar", "torre", "box", "unidade", "un"}
+# O lote e a quadra de um endereço ("rua 14 quadra 5 lote 3"): quando a busca inteira não acha nada, saem dela (looser).
+LOT_WORDS = {"lote", "lt", "casa"}
+BLOCK_WORDS = {"quadra", "qd"}
 # O texto que vem com um CEP é procurado a até isto do ponto dele (ou o raio do CEP, se maior), entre os primeiros
 # POSTAL_TEXT_ROWS da busca comum: o que está longe sai depois.
 POSTAL_TEXT_M = 1_000.0
@@ -346,6 +349,37 @@ def house_number_in(words: Sequence[str]) -> Optional[Tuple[int, List[str]]]:
     return None
 
 
+def _without_pairs(words: Sequence[str], heads: Set[str], instead: str = "") -> List[str]:
+    """As palavras sem cada uma de `heads` que leva um número ou uma letra, e sem o que ela leva; com `instead`, só o
+    lugar dela muda ("lote 14" -> "n 14"), se é número."""
+    out: List[str] = []
+    n = 0
+    while n < len(words):
+        value = words[n + 1] if n + 1 < len(words) else ""
+        if words[n] not in heads or not (value[:1].isdigit() or len(value) == 1):
+            out.append(words[n])
+            n += 1
+            continue
+        if instead and value.isdigit():
+            out += [instead, value]
+        n += 2
+    return out
+
+
+def looser(words: Sequence[str]) -> List[List[str]]:
+    """O que procurar, em ordem, quando a busca inteira não acha nada e traz lote, quadra ou apartamento: sem o
+    apartamento e com o lote como número da casa ("qr 425 conjunto 1 lote 14" -> "... n 14"); sem o lote; sem a
+    quadra."""
+    whole = _without_pairs(words, UNIT_WORDS)
+    without_lot = _without_pairs(whole, LOT_WORDS)
+    steps = [_without_pairs(whole, LOT_WORDS, "n"), without_lot, _without_pairs(without_lot, BLOCK_WORDS)]
+    out: List[List[str]] = []
+    for step in steps:
+        if step and step != list(words) and step not in out:
+            out.append(step)
+    return out
+
+
 def asked_km(words: Sequence[str]) -> Optional[Tuple[Optional[Tuple[str, int]], int]]:
     """((sigla, número) da rodovia, ou None se a busca não a diz; o km) quando a busca traz "km N", ou None."""
     pairs = [(a, int(b)) for a, b in zip(words, words[1:]) if b.isdecimal()]
@@ -479,6 +513,10 @@ def search(db, query: str, near: Optional[Tuple[float, float]] = None, limit: in
         forced = " ".join(rules.correct_words(words, force=True))
         if forced != folded:
             found = _search(db, rules, forced, near, limit)
+    for simpler in looser(folded.split()) if not found else ():
+        found = _search(db, rules, " ".join(simpler), near, limit)
+        if found:
+            break
     return found
 
 
@@ -563,6 +601,7 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
             found[row[0]] = row
     # O número da casa ("rua 10 152"): as ruas com as outras palavras; as palavras da rua já estão completas quando o
     # número fecha a busca. Quem tem o número na escada vem antes, no ponto dele.
+    complete = list(found)
     house_number = house_number_in(text)
     prefix_last = True
     if house_number is not None:
@@ -626,15 +665,19 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
         # a categoria conta uma vez: pelo tipo ou pela palavra (ou a outra forma dela) no nome ("Posto Cerrado" de
         # outro tipo); o "Posto Ipiranga" não passa o posto chamado só "Ipiranga", mais perto, por ter "posto" no nome
         in_name = bool(category_words) and _name_hits(rules, category_words, name) > 0
-        return hits + int(kind in kinds or in_name)
+        return hits + int(kind in kinds or in_name) + int(row[0] in whole)
 
+    # "sqn 305 bloco c", "qng 42": o que parece o número da casa é do nome de um lugar que tem a busca toda. Ele vem
+    # antes da "SQN 102 Bloco C", e o 42 não é uma porta dele
+    whole = {rid for rid in complete if house_number is not None and found[rid][1] != "poi"
+             and str(house_number[0]) in fold(found[rid][3]).split()}
     hits = {rid: hits_of(row) for rid, row in found.items()}
     houses: Dict[int, Tuple[float, float]] = {}
     if house_number is not None:
         # a escada só das ruas com mais palavras casadas (as outras não passariam na frente por causa do número)
         best = max((hits[rid] for rid, row in found.items() if row[1] == "street"), default=None)
         for rid, row in found.items():
-            if row[1] == "street" and hits[rid] == best:
+            if row[1] == "street" and hits[rid] == best and rid not in whole:
                 point = house_position(db, rid, house_number[0])
                 if point is not None:
                     houses[rid] = point

@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterator, List, Mapping, Optional, Sequence
 
-from . import (anac, anp, cnefe, cnes, config, database, dedup, districts, geonames, localities, memory, osm_postal,
-               osm_reader, overture, postal_codes, postal_table, prf, records, schools, snv, sources, street_lines,
-               wikidata)
+from . import (anac, anp, blocks, cnefe, cnes, config, database, dedup, districts, geonames, localities, memory,
+               osm_postal, osm_reader, overture, postal_codes, postal_table, prf, records, schools, snv, sources,
+               street_lines, wikidata)
 from .municipalities import MunicipalityIndex
 
 
@@ -150,6 +150,12 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
                  f"{census.left_out} de fora")
             with open(config.BUILD / f"cep-{uf}.pickle", "wb") as f:
                 pickle.dump(postal_codes.collect(collector), f)
+        # D19: no DF o endereço é a quadra, o conjunto e o lote
+        if uf in blocks.STATES:
+            done = blocks.Count()
+            blocks.add(items[uf], blocks.read(path, done), done)
+            _log(f"[build] {uf}: {done.added} quadras, conjuntos e blocos do CNEFE juntados ({done.known} já estavam "
+                 f"no mapa, {done.scattered} nomes espalhados demais, de fora)")
     # item 8: o mesmo lugar duas vezes (ponto e área do mapa, o mapa e a Overture com o nome escrito de outro jeito)
     removed = dedup.collapse(items)
     _log(f"[build] {removed} registros repetidos juntados (o mesmo lugar, tipo e nome a até "

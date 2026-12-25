@@ -68,6 +68,9 @@ PHRASE_ROTATION = ("posto de saude", "pronto socorro", "caixa eletronico", "lava
 # Buscas que hoje não acham nada porque a busca não faz isso (coordenada digitada): ficam no conjunto como lacunas
 # conhecidas (um porte que as resolva não falha, só avisa).
 KNOWN_GAPS = {"GO": ("-16.68, -49.25",)}
+# Endereços por quadra (D19): o número que é do nome da quadra, o lote, e a rua com quadra e lote.
+BLOCK_ADDRESSES = {"DF": ("sqn 305 bloco c", "qr 425 conjunto 1 lote 14", "sqs 111 bloco d apto 302 brasilia"),
+                   "GO": ("rua 14 quadra 5 lote 3 goiania", "avenida t 63 qd 142 lt 10 goiania")}
 # Os jeitos de escrever um CEP, em rodízio pela posição da UF.
 POSTAL_STYLES = ("{0}-{1}", "{0}{1}", "CEP {0}-{1}", "{0} {1}", "{2}.{3}-{1}")
 # A busca na base: além do município de cada UF, as rodovias federais.
@@ -702,6 +705,7 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
                     "'municipality' WHERE i.cls = 'road' AND i.name LIKE 'BR-%' ORDER BY m.rank DESC, i.id LIMIT 1")
     if road:
         out.append({"type": "rodovia", "query": f"{road[0].lower()} {fold(road[1])}"})
+    out += [{"type": "quadra_lote", "query": query} for query in BLOCK_ADDRESSES.get(uf, ())]
     for query in KNOWN_GAPS.get(uf, ()):
         out.append({"type": "lacuna", "query": query, "known_gap": True})
     return out

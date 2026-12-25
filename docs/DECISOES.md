@@ -298,6 +298,24 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   gerações até 2026-12-08-ce43353d ainda tem a ordem antiga. Nas 967 buscas dele, feitas
   em GO e no DF, nenhuma resposta muda.
 
+## D19: o endereço por quadra e lote (2026-12-25)
+
+- **O que acontecia.** No DF, 97% das portas do Censo não têm número de casa: o endereço é "SQS 111 Bloco D" ou "QR 425
+  Conjunto 1, Lote 14", e o OpenStreetMap só tem uma parte. Em Goiás, metade é "Rua 14, Quadra 5, Lote 3", e a busca
+  com a quadra e o lote não achava nada, porque pede todas as palavras.
+- **No pacote (só DF).** `blocks.py` junta 22 mil quadras, conjuntos e blocos do CNEFE, com os lotes na escada de números;
+  o que o mapa já tem só ganha os lotes. O banco vai de 11,1 para 18,3 MB. O pacote antigo e o app antigo seguem lendo.
+- **Na busca.** (1) Sem resultado, o endereço com lote, quadra ou apartamento é procurado de novo sem eles, o lote antes
+  como número da casa (`search.looser`). (2) O número que é do nome não é o da casa: "sqn 305 bloco c" trazia o bloco C
+  das outras quadras, e "qng 42", a QNG 8 no lote 42.
+- **Medido**, em endereços sorteados do Censo. DF, 200 com a posição por perto: o primeiro resultado a até 150 m foi de 48
+  para 150, e a até 50 m, de 18 para 123; com o nome da localidade no lugar da posição, a até 150 m, de 13 para 113. GO,
+  100 com quadra e lote e a cidade: sem nenhum resultado, de 100 para 17; o primeiro a até 1 km, de 0 para 55 (é a
+  rua: a quadra dentro dela não está no pacote). Nos 300 com número de GO e nos 300 de SE, os acertos não mudaram.
+- **Para quem porta.** As duas regras da busca são novas, no [`CONSUMO.md`](CONSUMO.md), passos 7 e 9.
+- **O que falta.** O ponto da quadra e do lote em Goiás e em Palmas: 1,6 milhão de lotes só em GO, que pedem uma tabela
+  própria.
+
 ## Medições (2026-10-01 a 2026-10-05)
 
 | Medição | Resultado |

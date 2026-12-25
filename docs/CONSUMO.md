@@ -78,6 +78,10 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    (par 0, ímpar 1), o pedaço com um degrau igual a ele ou com dois degraus seguidos que o cercam, e a posição
    interpolada entre os dois. Nunca de um pedaço para outro. A rua com o número vem antes das outras com as mesmas
    palavras, no ponto do número; sem pedaço que o cerque, a rua continua no resultado, no ponto dela e sem número.
+   Se nada foi achado e a busca traz um lote, uma quadra ou um apartamento seguido de número ou letra, procure de novo,
+   até achar (`search.looser`): sem o apartamento (`UNIT_WORDS`) e com "lote N", "lt N" ou "casa N" trocado por "n N"
+   ("qr 425 conjunto 1 lote 14" → "qr 425 conjunto 1 n 14"); sem o lote; sem a quadra. Com vários pacotes, só passe ao
+   passo seguinte quando nenhum deles achou nada.
 8. **As consultas:** uma `MATCH` por combinação de alternativas (o gerador limita a 16), cada uma só com termos
    separados por espaço, que o FTS junta com AND. **Não use `OR` nem parênteses dentro de uma `MATCH`**: a precedência
    do OR muda entre a sintaxe padrão e a estendida do FTS, e o SQLite do aparelho pode ter qualquer uma das duas.
@@ -107,7 +111,9 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
       pelo `kind` ou pela palavra dela no nome, menos na busca só pela categoria com a posição conhecida).
       As palavras do município citado não contam aqui, a não ser que a busca seja só o nome dele; o número da casa
       também não. Se as palavras do município também estão antes dele ("avenida itapemirim 30 itapemirim"), as
-      primeiras são do nome da rua e contam: só a última de cada uma diz a cidade;
+      primeiras são do nome da rua e contam: só a última de cada uma diz a cidade.
+      O registro (menos ponto de interesse) que casou a busca **inteira**, com o número, e tem esse número como palavra
+      do nome ganha uma palavra a mais, e o número não é uma porta dele: "qng 42" é a QNG 42, e não a QNG 8 no 42;
    2. registros do município citado primeiro (ou cujo nome tem as palavras dele: "avenida anapolis" é também a
       Avenida Anápolis de Goiânia; com o nome repetido, "avenida anapolis 30 anapolis", só os do município);
    3. a rua que tem o número da casa na escada;

@@ -500,6 +500,20 @@ class CitedCityTest(unittest.TestCase):
         self.assertEqual(("Avenida Anápolis", "Goiânia", 102), self.first("avenida anapolis 102 goiania"))
 
 
+class LooserTest(unittest.TestCase):
+    def test_lot_block_and_unit_leave_in_order(self):
+        def steps(query):
+            return [" ".join(s) for s in search.looser(query.split())]
+        self.assertEqual(["qr 425 conjunto 1 n 14", "qr 425 conjunto 1"], steps("qr 425 conjunto 1 lote 14"))
+        self.assertEqual(["rua 14 quadra 5 n 3 centro", "rua 14 quadra 5 centro", "rua 14 centro"],
+                         steps("rua 14 quadra 5 lote 3 centro"))
+        self.assertEqual(["sqs 111 bloco d"], steps("sqs 111 bloco d apto 302"))
+        self.assertEqual(["quadra 5 conjunto b", "conjunto b"], steps("quadra 5 conjunto b casa 22a"))
+        self.assertEqual([], steps("rua das flores 120"))
+        self.assertEqual([], steps("casa das flores"))
+        self.assertEqual([], steps("lote"))
+
+
 class TypoTest(unittest.TestCase):
     """Erros de digitação (tabela `vocab`): a palavra que não está no pacote é trocada pela mais parecida, com até 1
     erro de 4 a 7 letras e 2 a partir de 8 (letra a mais, a menos, trocada ou duas trocadas de lugar), a primeira letra
