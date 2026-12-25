@@ -16,6 +16,7 @@ G7e). Passos:
    dele. Uma MATCH por combinação de alternativas, só com AND implícito (nunca OR: a precedência dele muda
    entre a sintaxe padrão e a estendida do FTS), juntadas por UNION. Toda palavra é prefixo (`termo*`), menos número e
    letra solta, que valem inteiros, exceto a última (quem digita ainda não terminou).
+   Numa busca de km ("sp 330 km 50"), dos marcos só fica o pedido (asked_km).
 6. Sem nenhum resultado, de novo com cada palavra trocada pela vizinha mais comum ("goiana" -> "goiania").
 7. Ordem: mais palavras no nome; a rua com o número da casa; do município citado; do tipo da categoria; e então uma
    nota que soma, com pesos, o casamento das palavras em ordem com o nome, o município no nome, quanto do nome a
@@ -31,7 +32,7 @@ import struct
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from . import database, geo, postal_search, ranks, street_lines
+from . import config, database, geo, postal_search, ranks, street_lines
 from .records import Item
 from .text import fold
 
@@ -55,6 +56,12 @@ NAME_NUMBER_WORDS = {
 }
 HOUSE_NUMBER_CONNECTORS = {"n", "no", "nr", "num", "numero"}
 MAX_HOUSE_NUMBER = 99999
+
+# O km de uma rodovia ("sp 330 km 50", "quilometro 120 da br 060"): dos marcos, só serve o que se pediu. As palavras
+# casam soltas e a última pela metade, e sem isto o km que o pacote não tem virava outro, mostrado como se fosse o
+# pedido ("sp 323 km 2" trazia o km 323 da SP-225; "sp 251 km 6", o km 60).
+KM_WORDS = {"km", "quilometro"}
+ROAD_WORDS = {"br", *(uf.lower() for uf in config.STATES)}
 
 # Num endereço com CEP o número da casa é o primeiro, e estas palavras levam o do complemento ("apto 302").
 UNIT_WORDS = {"apartamento", "apto", "apt", "ap", "sala", "sl", "loja", "lj", "andar", "torre", "box", "unidade", "un"}
@@ -325,6 +332,20 @@ def house_number_in(words: Sequence[str]) -> Optional[Tuple[int, List[str]]]:
     return None
 
 
+def asked_km(words: Sequence[str]) -> Optional[Tuple[Optional[Tuple[str, int]], int]]:
+    """((sigla, número) da rodovia, ou None se a busca não a diz; o km) quando a busca traz "km N", ou None."""
+    pairs = [(a, int(b)) for a, b in zip(words, words[1:]) if b.isdecimal()]
+    km = next((n for word, n in pairs if word in KM_WORDS), None)
+    return None if km is None else (next((p for p in pairs if p[0] in ROAD_WORDS), None), km)
+
+
+def other_marker(name: str, asked: Tuple[Optional[Tuple[str, int]], int]) -> bool:
+    """O marco ("SP-330 km 50") não é o que a busca pediu (asked_km): outro km ou outra rodovia."""
+    road, km = asked
+    words = fold(name).split()
+    return words[-1] != str(km) or (road is not None and (words[0], int(words[1])) != road)
+
+
 def _combinations(rules: _Rules, words: Sequence[str], prefix_last: bool = True) -> List[str]:
     options = []
     for n, w in enumerate(words):
@@ -564,6 +585,11 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
                         found[row[0]] = row
                     if len(found) >= limit:
                         break
+
+    asked = asked_km(folded.split())
+    if asked:
+        found = {rid: row for rid, row in found.items()
+                 if row[2] != "highway=milestone" or not other_marker(row[3], asked)}
 
     # Só a categoria ("posto") com a posição: a busca é por perto; o nome não conta (o posto sem nome ao lado vem
     # antes do "Posto Central" a 1 km)

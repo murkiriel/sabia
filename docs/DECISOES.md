@@ -265,9 +265,13 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   ([Decreto 10.176/2022](https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/106381/pdf), art. 5º). O DER-SP
   responde mal de fora do Brasil, e a conta lê 27 MB de placas: a geração usa uma cópia dos marcos prontos (0,2 MB),
   refeita com `scripts/update_copies.py --state-roads`.
-- **O km que não está no pacote.** Em 400 km de Goiás sem marco, 383 buscas não acham nada e 16 mostram um marco federal
-  com as mesmas palavras ("GO-465 km 46" traz "BR-153 km 465, Goianápolis"), com o nome dele à vista, como já acontecia.
-  O conserto é uma regra na busca, que quem a porta também tem de aplicar: fica para depois.
+- **O km que não está no pacote não vira outro.** As palavras casam soltas e a última pela metade: nos 254 km de São
+  Paulo sem marco, 33 buscas traziam um marco que não era o pedido, sem dizer nada ("SP-323 km 2", o km 323 da SP-225;
+  "SP-251 km 6", o km 60 dela). Numa busca de km, a busca de referência agora só deixa o marco da rodovia e do km
+  pedidos ([`CONSUMO.md`](CONSUMO.md), passo 8), e quem a porta tem de fazer o mesmo: sem o marco, não acha nada. Com a
+  regra, 253 das 254 não acham nada; a outra ("SP-250 km 250") traz um posto policial que tem "SP-330/5 - km 250" no
+  nome, à vista. Em 1.500 km que existem, o pedido segue em primeiro nos 1.500, e os outros marcos, que apareciam na
+  lista em 173 deles, saem: "sp 330 km 5" não sugere mais o km 50 antes de o 0 ser digitado.
 - **"Quilômetro" por extenso.** `word_form` ganhou `km` e `quilometro` como a mesma palavra: "br 060 quilômetro 120"
   acha o que "br 060 km 120" acha, sem mudar quem lê os pacotes.
 - **Quanto custa.** São Paulo, +3,0 MB compactado (+3,3%), medido pondo os marcos no banco de 2026-12-08; Goiás, +1 kB.

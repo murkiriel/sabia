@@ -85,6 +85,19 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    SELECT i.* FROM item_text JOIN item i ON i.id = item_text.docid WHERE item_text MATCH 'rua* 10 setor* oeste*'
    ```
 
+   **O km de uma rodovia** ("sp 330 km 50", "quilometro 120 da br 060"). Depois de juntar os registros das consultas
+   e antes de ordenar, tire os marcos (`kind = 'highway=milestone'`) que não são o pedido. Vale sobre as palavras já
+   dobradas e corrigidas (passo 1), todas, antes de tirar as vazias:
+   - o **km pedido** é o número logo depois da primeira palavra `km` ou `quilometro` que tem um número em seguida; sem
+     essa dupla, a regra não vale (quem digitou "br 060 km" ainda vê os marcos);
+   - a **rodovia pedida**, se houver, é a primeira dupla de sigla (`br` ou a sigla de um estado) e número;
+   - um marco fica só se o nome dele dobrado ("sp 330 km 50") termina no km pedido e, havendo rodovia pedida, começa
+     por essa sigla e esse número. Compare os números como números ("060" é 60).
+
+   Os outros registros não mudam. Sem a regra, o km que o pacote não tem vira outro, mostrado como se fosse o pedido,
+   porque as palavras casam soltas e a última pela metade: "sp 323 km 2" traz o km 323 da SP-225, e "sp 251 km 6", o
+   km 60. Sem o marco pedido, o certo é não achar nada.
+
 9. **Ordenar**, nesta ordem de critérios:
    1. quantas palavras da busca casam com uma palavra do **nome** (com as alternativas; a categoria conta uma vez,
       pelo `kind` ou pela palavra dela no nome, menos na busca só pela categoria com a posição conhecida).
@@ -121,6 +134,8 @@ da sede, "hospital" com a capital e uma rua da capital com o número da casa) pa
 2026-11-10-c17dff60, pelo critério das travas: o resultado certo é o primeiro em 263, o segundo em 3 e o quarto em 1,
 um MRR (a média de 1/posição do resultado certo) de 0,992. Antes das regras, só 37 das 50 de Goiás traziam o certo em
 primeiro. As 31 com CEP ([`CEP.md`](CEP.md)) passam nos bancos da geração 2026-12-08-ce43353d com as tabelas de CEP.
+As 3 de km de rodovia passam em 2026-12-25: as duas de Goiás numa geração de DF e GO, e a de São Paulo no banco de
+2026-12-08 com os marcos.
 
 Quem porta a busca para outra linguagem confere o porte com o conjunto de conformidade de cada release (as funções
 puras, centenas de buscas nas 27 UFs e o "que rua é esta?", com a saída da referência): [`CONFORMIDADE.md`](CONFORMIDADE.md).
