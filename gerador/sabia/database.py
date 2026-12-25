@@ -44,6 +44,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+import numpy as np
 import shapely.affinity
 import zstandard
 from shapely.geometry import MultiPolygon, Polygon
@@ -52,7 +53,7 @@ from shapely.geometry.base import BaseGeometry
 from . import config, geo, ranks, search_rules
 from .districts import District
 from .postal_table import Row
-from .records import Item
+from .records import Item, Ladder
 from .sources import Municipality
 from .street_lines import StreetLine
 from .text import fold
@@ -210,6 +211,12 @@ def _finish(db: sqlite3.Connection, indexes: str) -> None:
     db.close()
 
 
+def _rungs(ladder: Ladder) -> np.ndarray:
+    """Os degraus de uma rua como o banco guarda, uma linha de 5 inteiros por degrau (lado, pedaço, número, lat, lng),
+    em ordem. Em tuplas, os 5 milhões de São Paulo ocupavam 1 GB na hora em que a geração mais usa memória."""
+    return np.array(sorted((side, seg, number, _i(lat), _i(lng)) for side, seg, number, lat, lng in ladder), "<i4")
+
+
 def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[District],
                 lines: Sequence[StreetLine], municipalities: Sequence[Municipality],
                 meta: Dict[str, str], postal: Iterable[Row] = ()) -> Dict[str, int]:
@@ -243,11 +250,8 @@ def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[
     db.executemany("INSERT INTO street_line VALUES(?,?,?)", ((new_id[x.item], x.cell, x.coords) for x in lines))
     db.executemany("INSERT INTO item_source VALUES(?,?)",
                    sorted((new_id[k], i.source) for k, i in enumerate(items) if i.source))
-    ladders = sorted((new_id[k], sorted((side, seg, number, _i(lat), _i(lng)) for side, seg, number, lat, lng in
-                                        i.numbers))
-                     for k, i in enumerate(items) if i.numbers)
-    db.executemany("INSERT INTO house_number VALUES(?,?)",
-                   ((n, struct.pack(f"<{5 * len(r)}i", *(v for rung in r for v in rung))) for n, r in ladders))
+    ladders = sorted(((new_id[k], _rungs(i.numbers)) for k, i in enumerate(items) if i.numbers), key=lambda x: x[0])
+    db.executemany("INSERT INTO house_number VALUES(?,?)", ((n, r.tobytes()) for n, r in ladders))
     _search_tables(db)
     _meta(db, uf, meta)
     _finish(db, STATE_INDEXES)
