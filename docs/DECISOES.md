@@ -284,6 +284,20 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   acha o que "br 060 km 120" acha, sem mudar quem lê os pacotes.
 - **Quanto custa.** São Paulo, +3,0 MB compactado (+3,3%), medido pondo os marcos no banco de 2026-12-08; Goiás, +1 kB.
 
+## D18: a cidade digitada vem antes do número (2026-12-25)
+
+- **O que acontecia.** "rua central 102 anapolis" trazia a Rua Central de Goiânia, porque ela tem o 102 e a de Anápolis
+  não tem números. E em "avenida itapemirim 30 itapemirim" o nome da cidade, repetido, deixava de contar para a rua.
+- **A regra.** Na ordem, o município citado passa à frente da rua com o número na escada; e, com o nome da cidade
+  repetido, só a última vez diz a cidade ([`CONSUMO.md`](CONSUMO.md), passo 9). Quem não digita a cidade não vê
+  diferença: a rua com o número continua primeiro.
+- **Medido** em endereços do Censo de ES e GO. Nos 500 comuns de cada estado, nada mudou (certos na cidade: 395 e 366).
+  Nos 125 em que a rua tem o nome da cidade, a cidade certa foi de 69 a 83 no ES e de 29 a 35 em GO; a até 100 m do
+  número, de 40 a 51 e de 14 a 27.
+- **Para quem porta.** Muda a ordem dos critérios (`elsewhere` antes de `house`): o conjunto de conformidade das
+  gerações até 2026-12-08-ce43353d ainda tem a ordem antiga. Nas 967 buscas dele, feitas
+  em GO e no DF, nenhuma resposta muda.
+
 ## Medições (2026-10-01 a 2026-10-05)
 
 | Medição | Resultado |

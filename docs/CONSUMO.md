@@ -106,10 +106,11 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    1. quantas palavras da busca casam com uma palavra do **nome** (com as alternativas; a categoria conta uma vez,
       pelo `kind` ou pela palavra dela no nome, menos na busca só pela categoria com a posição conhecida).
       As palavras do município citado não contam aqui, a não ser que a busca seja só o nome dele; o número da casa
-      também não;
-   2. a rua que tem o número da casa na escada;
-   3. registros do município citado primeiro (ou cujo nome tem as palavras dele: "avenida anapolis" é também a
-      Avenida Anápolis de Goiânia);
+      também não. Se as palavras do município também estão antes dele ("avenida itapemirim 30 itapemirim"), as
+      primeiras são do nome da rua e contam: só a última de cada uma diz a cidade;
+   2. registros do município citado primeiro (ou cujo nome tem as palavras dele: "avenida anapolis" é também a
+      Avenida Anápolis de Goiânia; com o nome repetido, "avenida anapolis 30 anapolis", só os do município);
+   3. a rua que tem o número da casa na escada;
    4. com categoria, os do tipo dela primeiro;
    5. a **nota** (maior primeiro), uma soma com pesos de notas de 0 a 1, calibrada nas buscas de verdade do gerador
       (os pesos estão no começo de `gerador/sabia/search.py`):

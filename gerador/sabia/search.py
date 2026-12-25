@@ -137,8 +137,8 @@ class Result:
     lng: float
     distance_m: Optional[float] = None
     house_number: Optional[int] = None
-    # Os critérios da ordem, na ordem em que valem (ver key em _search): as palavras casadas no nome (`hits`), a rua
-    # com o número da casa na escada (`house`), fora do município citado (`elsewhere`), do tipo da categoria
+    # Os critérios da ordem, na ordem em que valem (ver key em _search): as palavras casadas no nome (`hits`), fora do
+    # município citado (`elsewhere`), a rua com o número da casa na escada (`house`), do tipo da categoria
     # (`kind_match`) e a nota (`score`, arredondada a 9 casas). Para quem porta a busca conferir cada critério
     # (docs/CONFORMIDADE.md); None no "que rua é esta?".
     criteria: Optional[Dict[str, Any]] = None
@@ -272,6 +272,9 @@ class _Parsed:
     mun_words: Set[str]          # as palavras do nome dele
     words: List[str]             # todas as palavras sem as vazias, na ordem
     category_words: List[str]    # as palavras da categoria (a palavra, ou as da frase); a marca fica no texto
+    # o nome do município também está antes dele ("avenida itapemirim 30 itapemirim"): é do nome da rua, e a cidade é
+    # mesmo a citada
+    repeated: bool = False
 
 
 def _parse(rules: _Rules, folded: str) -> _Parsed:
@@ -291,6 +294,7 @@ def _parse(rules: _Rules, folded: str) -> _Parsed:
             target, mun_words = rules.municipalities[phrase][0], set(words[i:])
             break
     only_municipality = bool(words) and set(words) <= mun_words
+    repeated = bool(mun_words) and not only_municipality and mun_words <= set(words[:i])
     words = [w for w in words if w not in STOPWORDS] or words
     kinds: List[str] = []
     text = list(words)
@@ -314,7 +318,17 @@ def _parse(rules: _Rules, folded: str) -> _Parsed:
                 break
     if not kinds:  # a marca puxa o tipo dela, mas fica no texto ("ipiranga")
         kinds = next((rules.brands[w] for w in text if w in rules.brands), [])
-    return _Parsed(text, kinds, target, mun_words, words, category_words)
+    return _Parsed(text, kinds, target, mun_words, words, category_words, repeated)
+
+
+def _without_municipality(parsed: _Parsed, words: List[str]) -> List[str]:
+    """[words] sem as palavras do município citado; se elas também estão no nome da rua, sai só a última de cada."""
+    if not parsed.repeated:
+        return [w for w in words if w not in parsed.mun_words]
+    out = list(words)
+    for w in parsed.mun_words & set(out):
+        del out[len(out) - 1 - out[::-1].index(w)]
+    return out
 
 
 def house_number_in(words: Sequence[str]) -> Optional[Tuple[int, List[str]]]:
@@ -598,13 +612,13 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
     # O nome do município citado é palavra de área: não conta no nome de um registro ("Farmácia Central Goiânia"
     # não passa na frente do bairro Setor Central), a não ser que a busca seja só ele ("goiania", "rio verde").
     only_municipality = bool(text) and not kinds and all(w in mun_words for w in text)
-    counted = text if only_municipality else [w for w in text if w not in mun_words]
+    counted = text if only_municipality else _without_municipality(parsed, text)
     last_word = text[-1] if text and prefix_last else ""
     # as palavras para o casamento com o nome: as da busca, na ordem, sem o número da casa; sem as do município
     # citado, a não ser que o nome as tenha ("Universidade de Brasília - Campus Planaltina" para "universidade de
     # brasilia")
     full_words = (house_number_in(all_words) or (0, all_words))[1]
-    in_name = [w for w in full_words if only_municipality or w not in mun_words]
+    in_name = full_words if only_municipality else _without_municipality(parsed, full_words)
 
     def hits_of(row: tuple) -> int:
         kind, name = row[2], row[3]
@@ -651,8 +665,10 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
                        None if near is None else geo.dist_m(lat / database.SCALE, lng / database.SCALE, *near))
         # fora do município citado vai para baixo, a não ser que o nome tenha as palavras dele ("avenida anapolis" é
         # também a Avenida Anápolis de Goiânia)
-        elsewhere = bool(target) and mun != target and mun_hits < len(mun_words)
-        return (-hits[rid], rid not in houses, elsewhere, kind not in kinds if kinds else False, -round(weight, 9),
+        elsewhere = bool(target) and mun != target and (parsed.repeated or mun_hits < len(mun_words))
+        # a cidade citada vem antes do número: a rua dela sem o número na escada passa à frente da de mesmo nome, em
+        # outra cidade, que o tem
+        return (-hits[rid], elsewhere, rid not in houses, kind not in kinds if kinds else False, -round(weight, 9),
                 len(name), rid)
 
     keys = {rid: key(row) for rid, row in found.items()}
@@ -660,7 +676,7 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
     out = []
     for rid, cls, kind, name, mun, district, lat, lng, _ in ordered:
         k = keys[rid]
-        criteria = {"hits": -k[0], "house": not k[1], "elsewhere": k[2], "kind_match": bool(kinds) and not k[3],
+        criteria = {"hits": -k[0], "house": not k[2], "elsewhere": k[1], "kind_match": bool(kinds) and not k[3],
                     "score": -k[4]}
         r = Result(rid, cls, kind, name, rules.names.get(mun, str(mun)), rules.districts.get(district),
                    lat / database.SCALE, lng / database.SCALE, criteria=criteria)

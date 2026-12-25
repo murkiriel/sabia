@@ -455,6 +455,51 @@ class HouseNumberTest(unittest.TestCase):
         self.assertLess(geo.dist_m(lat, lng, *RUA_10), 1)
 
 
+class CitedCityTest(unittest.TestCase):
+    """A cidade digitada vence a rua de mesmo nome que tem o número da casa em outra cidade."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        osm = OsmBuilder()
+        osm.street((-16.33, -48.95), 400, "Rua Central")       # Anápolis, sem números
+        osm.street((LAT, LNG), 400, "Rua Central")             # Goiânia, com números
+        osm.street((-16.32, -48.95), 400, "Avenida Anápolis")  # em Anápolis, sem números
+        osm.street((LAT + 0.02, LNG), 400, "Avenida Anápolis")  # em Goiânia, com números
+        data = osm_reader.read(osm.write(Path(cls._tmp.name) / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        for item in items["GO"]:
+            if item.municipality == "5208707":
+                item.numbers = records.Ladder(LADDER)
+        path = Path(cls._tmp.name) / "sabia-GO.sqlite"
+        database.write_state(path, "GO", items["GO"], [], street_lines.build(items["GO"], data), MUNICIPALITIES,
+                             {"build_id": "x", "osm_timestamp": "y"})
+        cls.db = sqlite3.connect(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def first(self, query):
+        r = search.search(self.db, query)[0]
+        return r.name, r.municipality, r.house_number
+
+    def test_the_cited_city_beats_the_number_elsewhere(self):
+        self.assertEqual(("Rua Central", "Anápolis", None), self.first("rua central 102 anapolis"))
+
+    def test_the_number_still_decides_without_a_city(self):
+        self.assertEqual(("Rua Central", "Goiânia", 102), self.first("rua central 102"))
+        self.assertEqual(("Rua Central", "Goiânia", 102), self.first("rua central 102 goiania"))
+
+    def test_the_city_name_repeated_is_the_street_and_the_city(self):
+        """"avenida anapolis 102 anapolis": a primeira é da rua, a última é a cidade; a de Goiânia, que também tem a
+        palavra no nome, não serve."""
+        self.assertEqual(("Avenida Anápolis", "Anápolis", None), self.first("avenida anapolis 102 anapolis"))
+        self.assertEqual(("Avenida Anápolis", "Anápolis", None), self.first("avenida anapolis anapolis"))
+        self.assertEqual(("Avenida Anápolis", "Goiânia", 102), self.first("avenida anapolis 102 goiania"))
+
+
 class TypoTest(unittest.TestCase):
     """Erros de digitação (tabela `vocab`): a palavra que não está no pacote é trocada pela mais parecida, com até 1
     erro de 4 a 7 letras e 2 a partir de 8 (letra a mais, a menos, trocada ou duas trocadas de lugar), a primeira letra
