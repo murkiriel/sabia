@@ -227,6 +227,15 @@ class _Town:
         for n, names in enumerate(self.names):
             for name in dict.fromkeys(names):
                 self.same.setdefault(name, []).append(n)
+        self.lanes: Dict[int, int] = {}     # a pista de uma via ("... (Marginal)") -> a via, a mais perto com o nome
+        for n, it in enumerate(streets):
+            road = street_names.road_of_lane(it.name)
+            if not road:
+                continue
+            found = [m for m in self.same.get(street_names.parse(road), [])
+                     if not street_names.road_of_lane(streets[m].name)]
+            if found:
+                self.lanes[n] = min(found, key=lambda m: geo.dist_m(it.lat, it.lng, streets[m].lat, streets[m].lng))
 
     def _plane(self, lat: np.ndarray, lng: np.ndarray) -> np.ndarray:
         return np.column_stack([lng * self.k, lat * geo.M_PER_DEG])
@@ -306,6 +315,10 @@ def _number(streets: Sequence[Item], ways: Sequence[Way], a: Addresses, rows: np
         beyond += int((far >= 0).sum())
     count.beyond += beyond
     count.beside += int((owner >= 0).sum()) - beyond
+    # o endereço com o nome da via que caiu numa pista dela é da via: é o nome que se procura
+    for lane, road in town.lanes.items():
+        at = np.nonzero(owner == lane)[0]
+        owner[at[np.isin(key[at], [names[name] for name in town.names[road] if name in names])]] = road
 
     numbers = {listed[k]: _by_side(number[at]) for k, at in _groups(key) if listed[k] in town.same}
     for n, at in _groups(owner):

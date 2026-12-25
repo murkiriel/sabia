@@ -118,6 +118,11 @@ Cada endereço, sozinho, procura a rua do município nesta ordem (`sabia/cnefe.p
    **nome parecido**;
 4. sem nenhuma, fica de fora.
 
+O endereço que assim cai numa **pista** ("Rodovia Presidente Dutra (Pista Lateral)", "(Marginal)") vai para a via da
+cidade com o nome que ele traz, sem a pista, que é o nome que se procura: sem isso, a busca "rodovia presidente dutra
+144 rio de janeiro" deixava de achar o número. Nos 27 estados isso muda 18 ruas (12 em São Paulo, 4 no Rio, 2 no
+Paraná). O ponto do número é o do endereço do CNEFE, numa ou noutra.
+
 O **mesmo nome** (`sabia/street_names.py`) é comparado sem acento, com as abreviações expandidas ("km" é
 "quilômetro"), o número por extenso em algarismo, a letra separada do número, sem zero à esquerda e sem preposição, e
 vale o nome alternativo da rua no mapa. **Parecido** é uma letra de diferença por palavra (duas, nas de 7 ou mais),
@@ -189,14 +194,19 @@ isso é da ordem dos resultados, não dos dados.
 | ES | 80,1% | 20.725 → 24.647 | +3,2% |
 | GO | 74,5% | 27.764 → 35.644 | +4,3% |
 | MG | 81,6% | 145.339 → 167.872 | +4,0% |
-| PR | 88,6% | 70.548 → 79.400 | +6,3% |
+| PR | 88,6% | 70.548 → 79.399 | +6,3% |
 | RS | 82,7% | 68.035 → 79.607 | +5,7% |
-| SP | 89,3% | 254.559 → 297.509 | +4,0% (87,6 → 91,2 MB) |
+| SP | 89,3% | 254.559 → 297.504 | +4,0% (87,6 → 91,2 MB) |
 
 O passo do CNEFE em São Paulo, o maior estado, lê o arquivo em fluxo e separa as linhas por município em arquivos
 temporários: a memória que o passo acrescenta caiu de 1,3 GB para cerca de 1 GB, e o tempo subiu de 3 min 45 s para
 4 a 5 minutos. Na gravação, os degraus passaram a ir em `array` do numpy, o que acrescenta 170 MB em vez de 770, com os
 mesmos bytes no banco. O formato do banco não mudou: o app não precisa de versão nova.
+
+### As travas
+
+As 413 buscas de `buscas.json`, nos bancos dos 27 estados com os números da regra: passam as mesmas 379 que passam no
+banco publicado, nenhuma a menos e nenhuma em outro lugar. Nenhuma trava foi trocada ou tirada.
 
 ### Conferência à mão
 

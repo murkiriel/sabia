@@ -35,6 +35,9 @@ _VALUES = {word: n for n, words in NUMBERS.items() for word in words}
 _VALUES["cento"] = 100
 _PREPOSITIONS = {"de", "da", "do", "das", "dos"}
 _ROMAN = re.compile("[ivx]+")
+# A pista de uma via, no fim do nome dela no mapa: "Rodovia Presidente Dutra (Pista Lateral)", "... (Marginal Oeste)".
+_LANE = re.compile(r"\s*\((?:(?:pista|via) )?(?:lateral|marginal|central|expressa|local|interna|externa)"
+                   r"(?: (?:norte|sul|leste|oeste))?\)$", re.IGNORECASE)
 _PARTS = re.compile(r"\d+|[^\W\d_]+")
 # Nomes de loteamento, que se repetem no município como "Rua 1" e "Rua A".
 _PLACEHOLDERS = {"projetada", "projetado", "particular"}
@@ -92,6 +95,12 @@ def readings(name: str) -> List[Name]:
         return [whole]
     parts = [parse(part) for part in fold(name).split(" ou ") if part]
     return [whole] + [part if part.kind else Name(parts[0].kind, part.words) for part in parts]
+
+
+def road_of_lane(name: str) -> str:
+    """O nome da via de que `name` é uma pista ("... (Marginal)"); "" se não é uma."""
+    lane = _LANE.search(name)
+    return name[:lane.start()] if lane else ""
 
 
 def is_generic(words: Words) -> bool:

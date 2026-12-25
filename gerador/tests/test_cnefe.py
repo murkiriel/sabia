@@ -232,6 +232,23 @@ class Add(unittest.TestCase):
         self.assertEqual([2, 22], self.numbers(seven))
         self.assertEqual((3, 0, 4), (count.beside, count.beyond, count.left_out))
 
+    def test_what_falls_on_a_lane_of_the_road_is_the_road(self):
+        """Os endereços da "Rodovia Presidente Dutra" ficam ao lado da pista lateral e a 400 m da principal."""
+        ways = []
+        road = street("Rodovia Presidente Dutra", self.LAT + 400 * self.NORTH, self.LNG, 200.0, ways)
+        lane = street("Rodovia Presidente Dutra (Pista Lateral)", self.LAT, self.LNG, 200.0, ways)
+        self.add([road, lane], ways, *houses("RODOVIA PRESIDENTE DUTRA", (142, 200), self.LAT, self.LNG))
+        self.assertEqual(([142, 200], []), (self.numbers(road), self.numbers(lane)))
+
+    def test_a_lane_keeps_what_names_it_and_what_has_no_road_on_the_map(self):
+        ways = []
+        road = street("Avenida Brasil", self.LAT + 400 * self.NORTH, self.LNG, 200.0, ways)
+        lane = street("Avenida Brasil (Marginal)", self.LAT, self.LNG, 200.0, ways)
+        alone = street("Avenida Goiás (Marginal)", self.LAT - 400 * self.NORTH, self.LNG, 200.0, ways)
+        self.add([road, lane, alone], ways, ("AVENIDA BRASIL MARGINAL", 2, self.LAT, self.LNG),
+                 ("AVENIDA GOIAS", 4, self.LAT - 400 * self.NORTH, self.LNG))
+        self.assertEqual(([], [2], [4]), tuple(self.numbers(s) for s in (road, lane, alone)))
+
     def test_the_same_name_and_kind_farther_wins_over_the_one_beside(self):
         """A "RUA BRASIL" na esquina da "Avenida Brasil", com a Rua Brasil do mapa a 200 m: é da rua. Sem ela ao
         alcance, fica com a avenida ao lado, que é melhor que número nenhum."""

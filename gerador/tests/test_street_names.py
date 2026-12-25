@@ -41,6 +41,16 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(Name("", ()), parse(""))
 
 
+class LaneTest(unittest.TestCase):
+    def test_the_road_of_a_lane(self):
+        for lane in ("(Pista Lateral)", "(Marginal)", "(Marginal Oeste)", "(Via Local)", "(Pista Central)"):
+            self.assertEqual("Rodovia X", street_names.road_of_lane(f"Rodovia X {lane}"), lane)
+
+    def test_what_is_not_a_lane(self):
+        for name in ("Rua do Rodeio (Rodeio)", "Rua A (Norte)", "Rodovia X (RJ-178)", "Avenida Central", "Rua Local"):
+            self.assertEqual("", street_names.road_of_lane(name), name)
+
+
 class RankTest(unittest.TestCase):
     def rank(self, census, *street):
         return rank(readings(census), [parse(name) for name in street])

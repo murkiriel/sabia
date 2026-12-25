@@ -133,10 +133,11 @@ Ficam para depois da etapa A.
   escada só, e cada pedaço ia para a rua do mapa de mesmo nome com o ponto central mais perto, a até 2 km: metade dos
   pedaços ficava sem rua, e o ponto central não diz por onde a rua passa. Agora cada endereço vai para a rua do mesmo
   nome e tipo que passa ao lado (60 m), sem ela para a do mesmo nome e tipo a até 300 m (150 m se o nome é número ou
-  letra) e sem ela para a parecida ao lado; e a escada se quebra onde a cidade tem, no mesmo nome, um número entre os
-  dois. Procurando endereços que estão na escada, acha mais números e erra menos nos nove estados medidos (com 10% dos
-  endereços fora da montagem, o erro sobe até 1 ponto em cinco deles); o formato não muda. Juntar os pedaços vizinhos
-  sem essa quebra dava mais números e errava mais, e ficou de fora ([ENDERECOS.md](ENDERECOS.md)).
+  letra) e sem ela para a parecida ao lado (o que cai numa pista de uma via é da via); e a escada se quebra onde a
+  cidade tem, no mesmo nome, um número entre os dois. Procurando endereços que estão na escada, acha mais números e erra
+  menos nos nove estados medidos (com 10% dos endereços fora da montagem, o erro sobe até 1 ponto em cinco deles); o
+  formato não muda. Juntar os pedaços vizinhos sem essa quebra dava mais números e errava mais, e ficou de fora
+  ([ENDERECOS.md](ENDERECOS.md)).
 - **C:** a API de revendedores da ANP já traz o ponto de cada posto (98% deles; Goiás: 2.019 de 2.069),
   enquanto o endereço pelo CNEFE achava lugar para só 26%. O posto entra no ponto que a ANP dá (o declarado à
   fiscalização ou pelo próprio posto); o que só a ANP tem fica marcado com `anp` na tabela `item_source`, porque essa
