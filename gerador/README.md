@@ -211,11 +211,12 @@ A etapa `validate` não deixa montar o catálogo se:
 - **(a) buscas de verdade:** algum caso de [`buscas.json`](buscas.json) não traz o resultado esperado até a posição
   `top` (nome igual ou contido, município, bairro, tipo, número da casa e/ou um ponto com raio; com `near`, a busca
   é feita dessa posição e `within_m` limita a distância), pela busca de referência (`sabia/search.py`, as regras de
-  [`docs/CONSUMO.md`](../docs/CONSUMO.md)). Hoje, 298 casos: em Goiás, as 50 buscas da medição (menos a PUC, escrita
+  [`docs/CONSUMO.md`](../docs/CONSUMO.md)). Hoje, 301 casos: em Goiás, as 50 buscas da medição (menos a PUC, escrita
   "universidadfe" no OpenStreetMap), número da casa, erro de digitação e 18 buscas com a posição; 21 do DF; em cada
   uma das outras 25 UFs, a capital, uma segunda cidade e uma avenida da capital, e os 4 casos da receita de
   [`docs/CONFORMIDADE.md`](../docs/CONFORMIDADE.md#casos-levados-às-travas) (3 no MA); e 31 com CEP: uma rua em cada UF,
-  com o nome e o ponto conferidos em outra fonte ([`docs/CEP.md`](../docs/CEP.md)), e 4 de Goiás. O `relatorio.json`
+  com o nome e o ponto conferidos em outra fonte ([`docs/CEP.md`](../docs/CEP.md)), e 4 de Goiás; e 3 de km de rodovia
+  (dois de Goiás e um de São Paulo). O `relatorio.json`
   traz também o MRR (a média de 1/posição do resultado certo) e o placar de cada UF;
 - **(b) cobertura:** falta no banco do estado algum município do IBGE com polígono, ou falta ponto na base para um
   município de estado gerado;

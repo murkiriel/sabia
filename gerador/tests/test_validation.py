@@ -86,7 +86,7 @@ class SearchGateTest(unittest.TestCase):
             self.assertGreaterEqual(len([c for c in cases if c["uf"] == uf]), 7, uf)
             self.assertTrue(any(c["uf"] == uf and c.get("kind") == "postal_code=street" for c in cases), uf)
         # os 168 de antes, os 99 da receita (docs/CONFORMIDADE.md) e os 31 com CEP
-        self.assertGreaterEqual(len(cases), 298)
+        self.assertGreaterEqual(len(cases), 301)
         self.assertEqual(len(cases), len({(c["uf"], c["query"], tuple(c.get("near", ()))) for c in cases}))
         self.assertGreaterEqual(len([c for c in cases if "near" in c]), 10)
         for c in cases:

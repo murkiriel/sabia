@@ -174,7 +174,7 @@ uma release nova; o `catalogo.json` da raiz sempre aponta para a mais recente. F
 recentes**: use sempre o `release_url` do `catalogo.json`, não um link fixo de release. Cada estado é independente:
 dá para atualizar um sem mexer nos outros.
 
-Uma geração só é publicada se passar nas travas: 298 buscas de verdade (7 ou mais em cada uma das 27 UFs) com o resultado esperado, todos os municípios do
+Uma geração só é publicada se passar nas travas: 301 buscas de verdade (7 ou mais em cada uma das 27 UFs) com o resultado esperado, todos os municípios do
 IBGE presentes, nenhuma queda grande de registros em relação à geração anterior, e o banco abrindo e respondendo igual
 no SQLite 3.22 (o do Android 10). Como é gerado: [`gerador/README.md`](gerador/README.md).
 

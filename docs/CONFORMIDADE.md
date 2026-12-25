@@ -208,7 +208,8 @@ posto a até 3 km em 1º), "hospital <capital>" (um hospital da capital até o 3
 casa (a rua com o número até o 3º). Só entra o que a trava aceita na geração atual: no MA, "sao lius" não é corrigido
 ("Lius" existe no pacote, na Vila São Lius), e o caso ficou de fora. Com eles, o `buscas.json` passou de 168 para 267
 casos, 6 ou mais por UF (GO 72, DF 21, MA 6, as outras 7), e todos passam na geração 2026-11-10-c17dff60, também no
-SQLite 3.22. Depois entraram os 31 com CEP: um de rua por UF, da amostra conferida em [`CEP.md`](CEP.md), e 4 de Goiás.
+SQLite 3.22. Depois entraram os 31 com CEP: um de rua por UF, da amostra conferida em [`CEP.md`](CEP.md), e 4 de Goiás; e 3 de km de
+rodovia (dois em Goiás e um em São Paulo, [D17](DECISOES.md)).
 
 ## O conjunto da geração 2026-11-10-c17dff60
 
