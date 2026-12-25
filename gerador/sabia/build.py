@@ -111,6 +111,9 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
     # HS6: um marco por km das rodovias federais, pelo SNV do DNIT
     added, repeated = snv.add(items, snv.load_markers(config.RAW / sources.SNV_FILE), index, states)
     _log(f"[build] {added} marcos de km das rodovias federais juntados ({repeated} repetidos)")
+    # os das estaduais de São Paulo e de Goiás que uma segunda fonte confirma (state_roads.py), da mesma forma
+    added, repeated = snv.add(items, snv.load_markers(config.RAW / sources.STATE_ROADS_FILE), index, states)
+    _log(f"[build] {added} marcos de km das rodovias estaduais juntados ({repeated} repetidos)")
     # HS8: os aeródromos públicos e privados da ANAC que o OpenStreetMap não tem
     aerodromes = (anac.load(config.RAW / sources.ANAC_PUBLIC_FILE) + anac.load(config.RAW / sources.ANAC_PRIVATE_FILE))
     added, repeated = anac.add(items, aerodromes, index, states)

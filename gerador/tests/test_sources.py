@@ -616,7 +616,7 @@ class AnacCopyTest(unittest.TestCase):
 
 
 class RealCopiesTest(unittest.TestCase):
-    """As cópias do SNV e da ANAC no repositório: o sha256 do config e o mínimo de cada uma."""
+    """As cópias do SNV, das rodovias estaduais e da ANAC no repositório: o sha256 do config e o mínimo de cada uma."""
 
     def test_the_versioned_copies_pass(self):
         from sabia import snv
@@ -627,6 +627,23 @@ class RealCopiesTest(unittest.TestCase):
             self.assertTrue(public.exists() and private.exists())
             self.assertTrue(sources.prf_units().exists())
         self.assertGreaterEqual(len(markers), snv.MIN_MARKERS)
+
+    def test_the_markers_of_the_state_roads(self):
+        """O km 50 da SP-330 (Anhanguera) fica em Jundiaí, e o km 45 da GO-060, em Avelinópolis; o "GO-222 km 2", dito
+        em dois lugares, e o km de Goiás que nenhum endereço confirma ficam de fora."""
+        from sabia import snv
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(config, "RAW", Path(tmp)):
+            path = sources.state_roads()
+            points = {p.name: (round(p.lat, 2), round(p.lng, 2)) for p in snv.load_markers(path)}
+            record = sources.source_record(sources.STATE_ROADS_FILE)
+        self.assertIn(sources.STATE_ROADS_FILE, sources.CHECKED_FILES)
+        self.assertRegex(record["version"], r"^SP \S+, GO \S+$")
+        self.assertIn(record["date"], record["version"])
+        self.assertEqual((-23.26, -46.87), points["SP-330 km 50"])
+        self.assertEqual((-16.57, -49.73), points["GO-060 km 45"])
+        for absent in ("GO-222 km 2", "GO-060 km 200"):
+            self.assertNotIn(absent, points)
 
 
 class GeonamesDownloadTest(unittest.TestCase):

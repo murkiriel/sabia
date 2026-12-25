@@ -64,6 +64,7 @@ def sources_stage(osm_file: Optional[Path], states: Optional[List[str]] = None) 
     sources.cnes_units()
     sources.overture_places()
     sources.snv_roads()
+    sources.state_roads()
     sources.anac_aerodromes()
     sources.geonames_files()
     sources.wikidata_tourism()
@@ -75,8 +76,8 @@ def sources_stage(osm_file: Optional[Path], states: Optional[List[str]] = None) 
     found = sources.generation_sources(osm)
     (config.BUILD / "fontes.json").write_text(json.dumps(found, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[fontes] OpenStreetMap de {osm['timestamp']} ({osm['url']}), municípios e localidades do IBGE, postos da "
-          f"PRF, CNES, lugares da Overture, SNV, aeródromos da ANAC, GeoNames, Wikidata, postos da ANP e escolas do "
-          f"INEP conferidos")
+          f"PRF, CNES, lugares da Overture, SNV, rodovias estaduais, aeródromos da ANAC, GeoNames, Wikidata, postos "
+          f"da ANP e escolas do INEP conferidos")
     return osm
 
 

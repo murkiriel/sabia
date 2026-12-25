@@ -24,7 +24,7 @@ import re
 import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from . import config, geo, merge
 from .merge import Point
@@ -153,7 +153,7 @@ def markers(segments: Sequence[Segment]) -> List[Point]:
 # desde 2026-11-10 o WFS do DNIT não responde aos executores do GitHub Actions. Menos marcos que isto é cópia
 # quebrada (a versão 202610A dá 81.601).
 MIN_MARKERS = 70000
-_MARKER_NAME = re.compile(r"^BR-\d{3} km \d+$")
+_MARKER_NAME = re.compile(r"^([A-Z]{2})-\d{3} km \d+$")
 
 
 def markers_json(points: Sequence[Point], version: str, day: str) -> bytes:
@@ -183,8 +183,10 @@ def markers_version_of_bytes(body: bytes) -> Tuple[str, str]:
     return str(data.get("version", "")), str(data.get("date", ""))
 
 
-def markers_problem(path: Path) -> Optional[str]:
-    """O que há de errado com a cópia dos marcos, ou None se ela tem a versão e pelo menos MIN_MARKERS marcos."""
+def markers_problem(path: Path, minimum: Optional[Mapping[str, int]] = None) -> Optional[str]:
+    """O que há de errado com uma cópia de marcos, ou None se ela tem a versão e o mínimo de marcos de cada sigla:
+    `minimum`, {"SP": 15000...} nas estaduais (state_roads.py); sem ele, MIN_MARKERS das BR."""
+    minimum = minimum or {"BR": MIN_MARKERS}
     try:
         data = _markers_data(path)
     except (OSError, UnicodeDecodeError) as e:
@@ -194,12 +196,16 @@ def markers_problem(path: Path) -> Optional[str]:
     except ValueError:
         return "não é a cópia dos marcos (sem a lista markers)"
     if not data.get("version") or not data.get("date"):
-        return "sem a versão do SNV"
-    rows = data["markers"]
-    if any(not (isinstance(r, list) and len(r) == 3 and _MARKER_NAME.match(str(r[0]))) for r in rows):
-        return "marco fora do formato [\"BR-060 km 120\", lat, lng]"
-    if len(rows) < MIN_MARKERS:
-        return f"só {len(rows)} marcos (mínimo {MIN_MARKERS})"
+        return "sem a versão"
+    found = {prefix: 0 for prefix in minimum}
+    for row in data["markers"]:
+        name = _MARKER_NAME.match(str(row[0])) if isinstance(row, list) and len(row) == 3 else None
+        if name is None or name[1] not in found:
+            return f"marco fora do formato [\"{next(iter(minimum))}-060 km 120\", lat, lng]"
+        found[name[1]] += 1
+    for prefix, least in minimum.items():
+        if found[prefix] < least:
+            return f"só {found[prefix]} marcos de {prefix} (mínimo {least})"
     return None
 
 

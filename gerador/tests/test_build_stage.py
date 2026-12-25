@@ -19,6 +19,7 @@ from tests.osm_builder import MUNICIPALITIES, OsmBuilder  # noqa: E402
 from tests.test_cli import load_script  # noqa: E402
 from tests.test_localities import write_zip  # noqa: E402
 from sabia import snv  # noqa: E402
+from sabia.merge import Point  # noqa: E402
 from tests import (test_anac, test_anp, test_cnes, test_cnefe, test_geonames, test_overture, test_schools,  # noqa: E402
                    test_snv)
 from tests.test_prf import unit, write_prf  # noqa: E402
@@ -56,6 +57,10 @@ def write_ibge(raw: Path):
                                                 test_snv.segment(br="153", start=0.0, end=3.0, kind="A")])
     (raw / "dnit_snv_marcos.json").write_bytes(
         snv.markers_json(snv.markers(snv.load(raw / "snv_bruto.json")), "202607A", "2026-07-28"))
+    # os marcos das rodovias estaduais, da mesma forma: um em Goiânia (entra) e um em São Paulo (não)
+    (raw / "rodovias_estaduais_marcos.json").write_bytes(snv.markers_json(
+        [Point("GO-060 km 6", snv.KIND, -16.65, -49.35), Point("SP-330 km 50", snv.KIND, -23.05, -47.0)],
+        "SP 2026-12-23, GO 2025-04-04", "2026-12-23"))
     # HS8: um aeródromo público em Goiânia (entra), um interditado (não) e um privado (entra)
     test_anac.write_list(raw / "anac_aerodromos_publicos.json",
                          [test_anac.aerodrome("Aeroporto do Teste", "SBTT", lat="-16.55", lng="-49.45"),
@@ -133,9 +138,9 @@ class BuildStageTest(StageFixture):
         go = packages["states"]["GO"]
         self.assertEqual("sabia-GO.sqlite.zst", go["file"])
         self.assertEqual(1, go["counts"]["street"])
-        # o posto, a PRF do extrato, a PRF da ANTT, o hospital, a loja, os 3 marcos de km, os 2 aeródromos, a
-        # cachoeira, o mirante, o posto da ANP, a escola do INEP e a rodoviária (uma vez só)
-        self.assertEqual(15, go["counts"]["poi"])
+        # o posto, a PRF do extrato, a PRF da ANTT, o hospital, a loja, os 3 marcos da BR e o da GO, os 2 aeródromos,
+        # a cachoeira, o mirante, o posto da ANP, a escola do INEP e a rodoviária (uma vez só)
+        self.assertEqual(16, go["counts"]["poi"])
         self.assertEqual(2, go["counts"]["municipality"])
         self.assertEqual("sabia-base.sqlite.zst", packages["base"]["file"])
         self.assertFalse((self.dist / "sabia-SP.sqlite.zst").exists())  # a saída anterior é limpa
@@ -171,11 +176,13 @@ class BuildStageTest(StageFixture):
                                              "OR name IN ('Duvidosa', 'Posto Cerrado') AND kind <> 'amenity=fuel'")))
             self.assertEqual(1, db.execute("SELECT count(*) FROM item WHERE name = 'Posto Cerrado'").fetchone()[0])
             self.assertIn("Overture", dict(db.execute("SELECT key, value FROM meta"))["attribution"])
-            # HS6: os km do eixo principal entram; o do acesso, não
-            self.assertEqual(["BR-153 km 500", "BR-153 km 501", "BR-153 km 502"],
+            # HS6: os km do eixo principal entram, e o da rodovia estadual; o do acesso, não
+            self.assertEqual(["BR-153 km 500", "BR-153 km 501", "BR-153 km 502", "GO-060 km 6"],
                              [r[0] for r in db.execute("SELECT name FROM item WHERE kind = 'highway=milestone' "
                                                        "ORDER BY name")])
-            self.assertIn("DNIT", dict(db.execute("SELECT key, value FROM meta"))["attribution"])
+            attribution = dict(db.execute("SELECT key, value FROM meta"))["attribution"]
+            for source in ("DNIT", "DER-SP (CC BY 4.0)", "Artesp (CC BY)", "GOINFRA"):
+                self.assertIn(source, attribution)
             # HS8: o aeroporto público e o privado da ANAC entram; o interditado, não
             self.assertEqual([("Aeroporto do Teste (SBTT)",), ("Aeródromo Fazenda do Teste (SWTT)",)],
                              list(db.execute("SELECT name FROM item WHERE kind = 'aeroway=aerodrome' ORDER BY name")))
@@ -254,8 +261,8 @@ class ValidateStageTest(StageFixture):
             problems = self.script.validate_stage(["GO"], packages, today="2027-12-01")
         self.assertEqual(1, len(problems))  # só a busca: cópia velha não trava
         report = json.loads((self.dist / "relatorio.json").read_text(encoding="utf-8"))
-        self.assertEqual(4, len(report["old_copies"]))
-        self.assertEqual(4, out.getvalue().count("::warning::"))
+        self.assertEqual(5, len(report["old_copies"]))
+        self.assertEqual(5, out.getvalue().count("::warning::"))
 
     def test_without_the_old_sqlite_it_blocks(self):
         packages = self.script.build_stage(["GO"], self.osm, today="2026-09-30")

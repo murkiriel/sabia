@@ -1,7 +1,7 @@
 # Decisões
 
 Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
-2026-11-11 (D13 e D14) e em 2026-12-24 e 25 (D15 e D16). Todas as propostas abaixo foram aceitas como estão; onde o que
+2026-11-11 (D13 e D14) e em 2026-12-24 e 25 (D15 a D17). Todas as propostas abaixo foram aceitas como estão; onde o que
 foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
 
 ## Resumo
@@ -24,6 +24,7 @@ foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz co
 | D14 | Reprodutibilidade (2026-11-11) | Só a geração corrente; dependências travadas com hash e actions fixadas pelo SHA |
 | D15 | CEP (2026-12-24) | Tabela própria, `postal_code`, do CNEFE e do OpenStreetMap; o resultado diz se o CEP é da rua, do bairro ou da cidade |
 | D16 | Escolas do INEP (2026-12-25) | Só as ativas, com ponto, que se prova serem outra que as do pacote: repetir uma escola é pior que não ter uma |
+| D17 | Km das rodovias estaduais (2026-12-25) | São Paulo e Goiás, só o km que uma segunda fonte confirma: 16.792 dos 17.046 km e 187 dos 21.415 |
 
 ## D1: repositório público
 
@@ -226,6 +227,50 @@ pacotes de 2026-12-08:
   art. 4º). O arquivo é anual: o endereço em `config.py` muda quando sair o do Censo Escolar seguinte.
 - **Quanto custa.** Goiás passa de 2.138 a 4.191 escolas, com +0,20 MB compactado (+1,7%). No país, que tem 90.339
   hoje, ~5,4 MB (+1,4%), por proporção: a geração inteira com elas ainda não foi rodada.
+
+## D17: os quilômetros das rodovias estaduais (2026-12-25)
+
+"SP-330 km 50" só funcionava nas federais. São Paulo e Goiás entram com a mesma cara dos marcos do SNV (`poi`
+`highway=milestone`), para quem lê os pacotes não precisar de nada novo. A regra: **um km errado manda a pessoa para o
+lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, além da malha do estado, confirma
+(`gerador/sabia/state_roads.py`):
+
+| Estado | Km cheios na malha | Entram | Ficam de fora | A segunda fonte |
+|---|---|---|---|---|
+| São Paulo | 17.046, em 193 rodovias | 16.792, em 189 | 254 | As placas do DER-SP e os marcos da Artesp |
+| Goiás | 21.415, em 238 rodovias | 187, em 6 | 21.228 | Os endereços do CNEFE que dizem o km |
+
+- **O acerto em São Paulo.** Contra 1.066 radares do DER-SP, que a conta não usa, o marco fica a 75 m na mediana, a até
+  1 km em 97% e a mais de 3 km em 2,5%. Contra os 98 postos da ANP com o km no endereço, a até 1 km em 91%. Os marcos
+  federais ficam a 286 m na mediana e a até 1 km em 71%.
+- **Por que tão pouco em Goiás.** Dos 3.182 endereços do Censo que dizem o km de uma rodovia estadual e ficam nela, só
+  30% concordam com a malha a até 3 km, e 64% discordam por mais de 5: conta-se da cidade mais perto, e "GO-222 km 2" é
+  um lugar em Anápolis e outro em Inhumas. Sobram a GO-060 (km 31 a 55, 93 a 96 e 105 a 120), a GO-154 (167 a 196), a
+  GO-164 (489 a 514 e 620 a 628), a GO-426 (0 a 30), a GO-530 (26 a 33) e a GO-568 (0 a 37). Neles, cada endereço tirado
+  da conta é achado pelos outros a até 1 km em 71% dos casos, a até 3 km em 95% e a mais de 5 km em 4%; os 4 postos da
+  ANP, a até 1 km.
+- **A regra de Goiás onde se sabe a resposta.** Em São Paulo, sem olhar as placas, ela aprova 3.198 km: 92% ficam a até
+  1 km do lugar das placas, e 100% a até 3 km. Sem a regra, 8% dos endereços do Censo ficam a mais de 5 km da placa do km
+  que dizem.
+- **Os outros estados.** Pela mesma regra passariam 920 km no RS, 870 em MG, 339 no PR, 52 em MS e 37 no ES. O RS fica
+  de fora pela licença: a malha do DAER é de
+  [uso não comercial](https://iede.rs.gov.br/portal/sharing/rest/content/items/f7ce7d2771e54eec9bcb12dd913d0b2d?f=json),
+  e os pacotes são ODbL. A dos outros quatro ainda não foi conferida. Os acidentes do RENAEST não servem de segunda
+  fonte: no PR eles não têm ponto; no ES, no RS e em Goiás, nunca o km e o ponto juntos; em MS e em MG, só 35% e 58%
+  ficam a até 1 km do km que dizem.
+- **De onde vem.** A [malha](https://dadosabertos.sp.gov.br/dataset/sistema-rodoviario-estadual) e as
+  [placas](https://dadosabertos.sp.gov.br/dataset/sinalizacao-vertical) do DER-SP são CC BY 4.0, e os marcos da
+  [Artesp](https://dadosabertos.artesp.sp.gov.br/dataset/programacao-de-obras), Creative Commons Atribuição. A malha da
+  GOINFRA não declara licença; os dados do Executivo de Goiás são de livre utilização
+  ([Decreto 10.176/2022](https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/106381/pdf), art. 5º). O DER-SP
+  responde mal de fora do Brasil, e a conta lê 27 MB de placas: a geração usa uma cópia dos marcos prontos (0,2 MB),
+  refeita com `scripts/update_copies.py --state-roads`.
+- **O km que não está no pacote.** Em 400 km de Goiás sem marco, 383 buscas não acham nada e 16 mostram um marco federal
+  com as mesmas palavras ("GO-465 km 46" traz "BR-153 km 465, Goianápolis"), com o nome dele à vista, como já acontecia.
+  O conserto é uma regra na busca, que quem a porta também tem de aplicar: fica para depois.
+- **"Quilômetro" por extenso.** `word_form` ganhou `km` e `quilometro` como a mesma palavra: "br 060 quilômetro 120"
+  acha o que "br 060 km 120" acha, sem mudar quem lê os pacotes.
+- **Quanto custa.** São Paulo, +3,0 MB compactado (+3,3%), medido pondo os marcos no banco de 2026-12-08; Goiás, +1 kB.
 
 ## Medições (2026-10-01 a 2026-10-05)
 

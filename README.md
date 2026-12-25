@@ -183,7 +183,7 @@ podem ser refeitas. O que fica no git: o código (`generator_commit` do `catalog
 dependências travadas com versão e hash ([`gerador/requirements.txt`](gerador/requirements.txt), gerado do
 `requirements.in` e instalado com `pip install --require-hashes`; as versões são as que a geração
 2026-11-10-c17dff60 instalou), as actions fixadas pelo SHA do commit e as cópias versionadas do IBGE (malha e
-municípios), do SNV, da ANAC e da PRF, conferidas pelo sha256.
+municípios), do SNV, das rodovias estaduais, da ANAC e da PRF, conferidas pelo sha256.
 
 O que **não é arquivado**:
 
@@ -218,6 +218,12 @@ Outras fontes, citadas no `attribution` do `catalogo.json` e na tabela `meta` de
 - lojas, restaurantes, oficinas e outros lugares de comércio e serviço: Overture Maps Foundation, sob a CDLA
   Permissive 2.0 (<https://cdla.dev/permissive-2-0/>);
 - os quilômetros das rodovias federais ("BR-060 km 120"): Sistema Nacional de Viação do DNIT, dados abertos;
+- os das rodovias estaduais ("SP-330 km 50"), calculados de: em São Paulo, a
+  [malha](https://dadosabertos.sp.gov.br/dataset/sistema-rodoviario-estadual) e as
+  [placas](https://dadosabertos.sp.gov.br/dataset/sinalizacao-vertical) do DER-SP
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) e os marcos das concessões da
+  [Artesp](https://dadosabertos.artesp.sp.gov.br/dataset/programacao-de-obras) (Creative Commons Atribuição); em Goiás,
+  a malha da GOINFRA (Sistema Rodoviário do Estado de Goiás);
 - os aeródromos públicos e privados: ANAC, dados abertos;
 - nomes alternativos e pontos turísticos: GeoNames (<https://www.geonames.org/>, CC BY 4.0) e Wikidata (CC0);
 - os postos de combustível em operação: ANP, cadastro de revendedores;

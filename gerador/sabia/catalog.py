@@ -179,6 +179,8 @@ COPIES = (
     ("ibge-malha-municipios", "IBGE, malha municipal", "IBGE_MESH_COPY_SHA256", "IBGE_COPIES_DATE", "IBGE_MESH_URL"),
     ("ibge-municipios", "IBGE, lista de municípios", "IBGE_NAMES_COPY_SHA256", "IBGE_COPIES_DATE", "IBGE_NAMES_URL"),
     ("dnit-snv-marcos", "DNIT, marcos de quilômetro do SNV", "SNV_COPY_SHA256", "SNV_COPY_DATE", "SNV_WFS_URL"),
+    ("rodovias-estaduais-marcos", "DER-SP, Artesp e GOINFRA, marcos de quilômetro das rodovias estaduais",
+     "STATE_ROADS_COPY_SHA256", "STATE_ROADS_COPY_DATE", "STATE_ROADS_SP_URL"),
     ("anac-aerodromos-publicos", "ANAC, aeródromos públicos", "ANAC_PUBLIC_COPY_SHA256", "ANAC_COPIES_DATE",
      "ANAC_PUBLIC_URL"),
     ("anac-aerodromos-privados", "ANAC, aeródromos privados", "ANAC_PRIVATE_COPY_SHA256", "ANAC_COPIES_DATE",

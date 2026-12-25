@@ -112,7 +112,8 @@ class SourcesTest(unittest.TestCase):
     def test_versioned_copies_are_not_probed(self):
         urls = self.urls()
         for url in (config.IBGE_MESH_URL, config.IBGE_NAMES_URL, config.PRF_URL, config.SNV_WFS_URL,
-                    config.ANAC_PUBLIC_URL, config.ANAC_PRIVATE_URL):
+                    config.ANAC_PUBLIC_URL, config.ANAC_PRIVATE_URL, config.STATE_ROADS_SP_URL,
+                    config.STATE_ROADS_GO_URL):
             self.assertNotIn(url, urls)
 
     def test_local_extract_drops_the_osm(self):

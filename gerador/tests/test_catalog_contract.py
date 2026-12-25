@@ -87,6 +87,7 @@ class ContractShapeTest(ContractTestCase):
         self.assertEqual({"date": OSM["timestamp"], "md5": OSM["md5"]}, self.block["osm_snapshot"])
         expected = {"ibge-malha-municipios": config.IBGE_MESH_COPY_SHA256,
                     "ibge-municipios": config.IBGE_NAMES_COPY_SHA256, "dnit-snv-marcos": config.SNV_COPY_SHA256,
+                    "rodovias-estaduais-marcos": config.STATE_ROADS_COPY_SHA256,
                     "anac-aerodromos-publicos": config.ANAC_PUBLIC_COPY_SHA256,
                     "anac-aerodromos-privados": config.ANAC_PRIVATE_COPY_SHA256,
                     "antt-postos-prf": config.PRF_COPY_SHA256}

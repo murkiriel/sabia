@@ -459,7 +459,7 @@ class GenerationTest(LiveCase):
         extract = {"path": "x", "url": "https://exemplo/brazil", "timestamp": "2026-12-08T00:00:00Z", "md5": "ab"}
         for name, value in (("osm_extract", extract), ("municipal_mesh", None), ("municipality_names", None),
                             ("prf_units", None), ("cnes_units", None), ("overture_places", None), ("snv_roads", None),
-                            ("anac_aerodromes", None), ("cnefe_files", None)):
+                            ("state_roads", None), ("anac_aerodromes", None), ("cnefe_files", None)):
             p = mock.patch.object(sources, name, lambda *args, value=value: value)
             p.start()
             self.addCleanup(p.stop)

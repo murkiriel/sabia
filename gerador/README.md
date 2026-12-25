@@ -37,6 +37,7 @@ python scripts/publish.py --release     # sobe os pacotes numa release e grava o
 python scripts/preflight.py             # as fontes baixadas na hora respondem? (GET de 1 byte em cada, ~1 min)
 python scripts/due.py                   # está na hora de gerar de novo? (só responde; não gera)
 python scripts/update_copies.py         # renova as cópias do IBGE, do SNV, da ANAC e da PRF (de uma conexão no Brasil)
+python scripts/update_copies.py --state-roads   # renova a dos marcos das rodovias estaduais
 python -m unittest discover -s tests -t .
 python -m ruff check .
 python -m mypy .
@@ -57,27 +58,33 @@ cabeçalho do arquivo, e o catálogo sai com `osm.url` = `local` (não serve par
 | CNES (Ministério da Saúde, CSV nacional num zip, ~56 MB, refeito todo dia) | `cnes_estabelecimentos.zip` | Hospitais, UPAs e prontos-socorros abertos 24 horas (HS3) |
 | Overture Maps, lugares (versão mais nova pela listagem do S3 público; recorte do Brasil, ~190 MB, ~6 min daqui) | `overture_lugares.parquet` | Comércio e serviços que faltam no OpenStreetMap (HS4) |
 | SNV do DNIT (WFS do DNITGeo, a versão em vigor, só eixo principal construído; **cópia versionada** dos marcos já calculados, `gerador/dnit_snv_marcos.json.gz`, 0,9 MB) | `dnit_snv_marcos.json` | Os quilômetros das rodovias federais (HS6) |
+| Rodovias estaduais: a malha e as placas do DER-SP, os marcos da Artesp e a malha da GOINFRA (~60 MB; **cópia versionada** dos marcos já calculados, `gerador/rodovias_estaduais_marcos.json.gz`, 0,2 MB) | `rodovias_estaduais_marcos.json` | Os quilômetros das rodovias estaduais de São Paulo e de Goiás |
 | Aeródromos públicos e privados da ANAC (dados abertos, JSON, ~0,3 e ~2,5 MB; **cópias versionadas** `gerador/anac_aerodromos_*.json.gz`) | `anac_aerodromos_publicos.json`, `anac_aerodromos_privados.json` | Aeroportos e pistas (HS8) |
 | GeoNames, o Brasil e os nomes alternativos do Brasil (CC BY 4.0, ~7 e ~3 MB) | `geonames_lugares.zip`, `geonames_nomes.zip` | Nomes alternativos em português e pontos turísticos (HS9) |
 | Wikidata, consulta SPARQL dos pontos turísticos do Brasil (CC0, JSON) | `wikidata_turismo.json` | Pontos turísticos e os apelidos deles (HS9) |
 | API de revendedores da ANP (sem conta; UF por UF, com 5 s entre pedidos por causa do limite do Cloudflare; ~46 mil postos, ~3 min) | `anp_postos.json` | Postos de combustível em operação, com a posição geográfica (HS10) |
 | Catálogo de Escolas do INEP com ponto, no parquet do pacote geobr (GitHub do Ipea, ~18 MB, um arquivo por ano) | `inep_escolas.parquet` | Escolas ativas que faltam no mapa, e o nome oficial das que ele tem |
 
-A malha municipal, a lista de municípios, o SNV, as listas da ANAC e a da PRF **não são baixadas**: a geração usa
-as cópias versionadas no repositório (gzip), conferidas pelo sha256 do conteúdo (`config.*_COPY_SHA256`) e pela regra
-de cada uma (o país inteiro; o mínimo de marcos e de aeródromos; a lista da PRF); só então vão para `data/raw/`. De
-2026-11-04 a 2026-11-09 todas as gerações agendadas caíram no download da malha: a API do IBGE não respondia aos
-executores do GitHub Actions; uma sonda de 2026-11-10 mostrou o mesmo no WFS do DNIT e nos dados abertos da ANAC (as
-outras fontes responderam), e na tarde do mesmo dia a ANTT passou a recusar também. Do SNV (128 MB) a cópia guarda só
-os marcos de km já calculados. Para renovar as cópias (município novo, versão nova do SNV, aeródromos novos):
-`python scripts/update_copies.py` de uma conexão que alcance as fontes, que confere cada uma e imprime os sha256 e as
-datas para o `config.py`; depois, testes e uma geração local. As fontes mudam pouco (a malha uma vez por ano, o SNV
-algumas vezes por ano), então 3 renovações por ano bastam. Uma cópia com mais de 120 dias (`copies.STALE_DAYS`) não
-trava a geração, mas vira aviso no log do Actions, no `relatorio.json` (`old_copies`), nas notas da release e na issue
-"Cópias para renovar" (abaixo).
+A malha municipal, a lista de municípios, o SNV, as rodovias estaduais, as listas da ANAC e a da PRF **não são
+baixadas**: a geração usa as cópias versionadas no repositório (gzip), conferidas pelo sha256 do conteúdo
+(`config.*_COPY_SHA256`) e pela regra de cada uma (o país inteiro; o mínimo de marcos e de aeródromos; a lista da PRF);
+só então vão para `data/raw/`. De 2026-11-04 a 2026-11-09 todas as gerações agendadas caíram no download da malha: a API
+do IBGE não respondia aos executores do GitHub Actions; uma sonda de 2026-11-10 mostrou o mesmo no WFS do DNIT e nos
+dados abertos da ANAC (as outras fontes responderam), e na tarde do mesmo dia a ANTT passou a recusar também. Do SNV
+(128 MB) a cópia guarda só os marcos de km já calculados.
 
-**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10). Na mesma hora, ver se o Ipea já publicou
-as escolas do Censo Escolar seguinte (`config.SCHOOLS_URL`, hoje as de 2025): o endereço é de um ano e não muda sozinho.
+Para renovar as cópias (município novo, versão nova do SNV, aeródromos novos): `python scripts/update_copies.py` de uma
+conexão que alcance as fontes, que confere cada uma e imprime os sha256 e as datas para o `config.py`; depois, testes e
+uma geração local. As fontes mudam pouco (a malha uma vez por ano, o SNV algumas vezes por ano), então 3 renovações por
+ano bastam. Uma cópia com mais de 120 dias (`copies.STALE_DAYS`) não trava a geração, mas vira aviso no log do Actions,
+no `relatorio.json` (`old_copies`), nas notas da release e na issue "Cópias para renovar" (abaixo). A dos marcos das
+rodovias estaduais se renova à parte, com `--state-roads`: baixa os quatro arquivos, usa o CNEFE de Goiás, refaz a conta
+(`sabia/state_roads.py`) e diz quantos km entram (~1 min).
+
+**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10; a das rodovias estaduais, de 2026-12-25).
+Na mesma hora, ver se o Ipea já publicou as escolas do Censo Escolar seguinte (`config.SCHOOLS_URL`, hoje as de 2025) e
+a GOINFRA, a malha de outro ano (`config.STATE_ROADS_GO_URL`, hoje a de 2025): são endereços de um ano, que não mudam
+sozinhos.
 
 As outras fontes são conferidas no cache e no download: uma API pode responder 200 com uma página de erro. Com
 resposta ruim (status de erro ou conteúdo que não passa), são até 3 tentativas, com 30 s e depois 60 s de espera, e
@@ -152,6 +159,7 @@ OpenStreetMap e antes dos bairros (ganha bairro como os outros). O município é
 | Postos da PRF (ANTT) | `sabia/prf.py` | `poi` `amenity=police`, "PRF - Polícia Rodoviária Federal, BR-060 km 182", só os ativos | Posto de polícia da PRF (pelo nome) ou sem nome a até 250 m: em GO e no DF, 14 das 16 unidades já estão no OpenStreetMap, a 4 a 202 m |
 | Overture Maps | `sabia/overture.py` | `poi` com o `kind` do OpenStreetMap quando a categoria tem um que a busca usa (posto, hospital, farmácia, hotel, restaurante, oficina, borracharia...), senão `overture=<categoria>`; só confiança de 0,6 ou mais, com categoria, sem lugares naturais e marcos (ficam com o OpenStreetMap) e sem o que vem da Foursquare | Lugar ou ponto de interesse de nome parecido (as palavras de um contidas nas do outro, ou metade em comum) a até 300 m, ou sem nome e do mesmo `kind` |
 | SNV do DNIT | `sabia/snv.py` | `poi` `highway=milestone`, "BR-060 km 120": um por km inteiro de cada trecho de eixo principal construído, na fração da linha entre o km inicial e o final; o km recomeça em cada UF. Contra 572 pontos de km conhecidos (PRF e edificações da ANTT): mediana de 286 m, 71% a até 1 km; em trechos concedidos com numeração antiga, a placa fica a vários km | Marco de mesmo nome a até 1 km |
+| DER-SP, Artesp e GOINFRA | `sabia/state_roads.py` | `poi` `highway=milestone`, "SP-330 km 50", só o km que uma segunda fonte confirma: em São Paulo, as placas (16.792 dos 17.046 km da malha); em Goiás, os endereços do Censo (187 dos 21.415). Contra 1.066 radares do DER-SP: mediana de 75 m, 97% a até 1 km ([`docs/DECISOES.md`](../docs/DECISOES.md), D17) | Marco de mesmo nome a até 1 km |
 | ANAC | `sabia/anac.py` | `poi` `aeroway=aerodrome`, "Aeródromo Fazenda Boa Vista (SWXX)" (sem "Aeródromo" quando o nome já diz), sem os interditados | Aeródromo do OpenStreetMap a até 1,5 km, qualquer nome: em GO, 17 dos 19 públicos a até 676 m; 82 dos 243 privados a até 1 km |
 | GeoNames | `sabia/geonames.py` | Os nomes em português e os históricos de cada lugar habitado e ponto turístico vão para o índice de busca do registro de nome parecido a até 3 km (o nome mostrado não muda; até 5 por registro); cachoeiras, cavernas, praias, picos, fontes e parques novos entram como `poi` com o `kind` do OpenStreetMap | Registro de nome parecido a até 2 km |
 | Wikidata | `sabia/wikidata.py` | Como o GeoNames, com os itens de cachoeira, caverna, praia, montanha, atração turística, mirante, parque nacional, fonte termal e torre de observação, e os apelidos em português | Como o GeoNames |
