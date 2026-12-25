@@ -114,6 +114,7 @@ class TitleTest(unittest.TestCase):
         self.assertEqual("UPA 24h Jardim Itaipu", text.title_pt("UPA 24H JARDIM ITAIPU"))
         self.assertEqual("HGG Hospital Geral de Goiânia", text.title_pt("HGG HOSPITAL GERAL DE GOIÂNIA"))
         self.assertEqual("Hospital Municipal e Maternidade II", text.title_pt("hospital municipal e maternidade ii"))
+        self.assertEqual("Rua João XXIII", text.title_pt("RUA JOÃO XXIII"))
         self.assertEqual("De Olho Clínica", text.title_pt("DE OLHO CLÍNICA"))
 
 
