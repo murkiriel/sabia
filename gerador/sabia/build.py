@@ -62,10 +62,11 @@ def _postal_rows(uf: str, census_file: Path, mapped: postal_codes.Pieces, items:
             census, totals = pickle.load(f)
         census_file.unlink()
     state = next(int(code) for code, name in config.IBGE_STATE_CODES.items() if name == uf)
-    codes, stats = postal_codes.resolve(census, totals, mapped.of_state(state))
+    codes, stats = postal_codes.resolve(census, totals, mapped.of_state(state), uf)
     recoded = f"; municípios recodificados desde o Censo: {', '.join(stats.recoded)}" if stats.recoded else ""
     _log(f"[build] {uf}: {len(codes)} CEPs: {stats.moved} no pedaço dos vizinhos, {stats.mapped} no ponto do "
-         f"OpenStreetMap, {stats.added} só dele, {stats.doubtful} em dúvida, {stats.dropped} descartados{recoded}")
+         f"OpenStreetMap, {stats.added} só dele, {stats.doubtful} em dúvida, {stats.dropped} descartados, "
+         f"{stats.foreign} da faixa de outro estado{recoded}")
     yield from postal_table.rows(codes, items, found)
 
 

@@ -110,11 +110,11 @@ Goiás: erro de 12 m na mediana e 92 m no p90 ([ENDERECOS.md](ENDERECOS.md)).
 
 ### `postal_code`
 
-Uma linha por CEP com endereço no estado, pelo CNEFE do Censo 2022 e pelo OpenStreetMap. `cep` é o número de 8 dígitos
-sem os zeros da frente (01310-100 é 1310100), a chave da tabela. `kind`: 0 uma rua, 1 só o bairro, 2 a cidade toda (o
-CEP geral: o ponto é a sede). A rua é `street` (um `item.id`) ou, se o mapa não a tem, o texto em `name`; o bairro,
-`district` ou o texto em `place`. `radius`, em metros, cobre 90% dos endereços do CEP em volta do ponto. As colunas uma
-a uma, a consulta e o que mostrar em cada caso: [`CEP.md`](CEP.md).
+Uma linha por CEP do estado (um CEP é de um estado só), pelo CNEFE do Censo 2022 e pelo OpenStreetMap. `cep` é o
+número de 8 dígitos sem os zeros da frente (01310-100 é 1310100), a chave da tabela. `kind`: 0 uma rua, 1 só o bairro, 2
+a cidade toda (o CEP geral: o ponto é a sede). A rua é `street` (um `item.id`) ou, se o mapa não a tem, o texto em
+`name`; o bairro, `district` ou o texto em `place`. `radius`, em metros, cobre 90% dos endereços do CEP em volta do
+ponto. As colunas uma a uma, a consulta e o que mostrar em cada caso: [`CEP.md`](CEP.md).
 
 ### `district.polygon`
 

@@ -6,6 +6,8 @@
   começo do CEP; cada um vira tabela sozinho, depois que os números das casas saem da memória.
 - **Os pedaços** (`pieces_of`). Os endereços de um CEP em quadrados vizinhos de CELL_M são um pedaço. O Censo deu o CEP
   pelo nome da rua, e a "Rua 14" que existe em dois bairros levou o mesmo CEP nos dois: ficam os CANDIDATES maiores.
+- **Um CEP é de um estado só** (`owned`): o da faixa dos Correios. O CEP da faixa de outro estado é erro de digitação
+  ("98940-000", do RS, por 68940-000, do AP) ou a casa de um lado da divisa com o CEP da cidade do outro.
 - **Os vizinhos decidem** (`resolve`). CEPs seguidos ficam no mesmo bairro: o pedaço longe dos CEPs vizinhos perde para
   outro que fica perto deles, ou para o OpenStreetMap. Num município que os Correios recodificaram depois do Censo
   (Contagem, MG) vale o OpenStreetMap.
@@ -51,6 +53,16 @@ MAPPED_MIN = 3
 # O raio de um CEP de que se conhecem menos de FEW endereços: um ou dois pontos não dizem o tamanho dele.
 FEW = 4
 FEW_RADIUS_M = 300.0
+
+# As faixas de CEP dos Correios: os 3 primeiros dígitos dos CEPs de cada estado, de um até o outro. De 789, sem dono, os
+# CEPs de Rondônia passaram para 768 e 769.
+RANGES: Dict[str, Tuple[Tuple[int, int], ...]] = {
+    "SP": ((10, 199),), "RJ": ((200, 289),), "ES": ((290, 299),), "MG": ((300, 399),), "BA": ((400, 489),),
+    "SE": ((490, 499),), "PE": ((500, 569),), "AL": ((570, 579),), "PB": ((580, 589),), "RN": ((590, 599),),
+    "CE": ((600, 639),), "PI": ((640, 649),), "MA": ((650, 659),), "PA": ((660, 688),), "AP": ((689, 689),),
+    "AM": ((690, 692), (694, 698)), "RR": ((693, 693),), "AC": ((699, 699),), "DF": ((700, 727), (730, 736)),
+    "GO": ((728, 729), (737, 767)), "RO": ((768, 769),), "TO": ((770, 779),), "MT": ((780, 788),),
+    "MS": ((790, 799),), "PR": ((800, 879),), "SC": ((880, 899),), "RS": ((900, 999),)}
 
 # Os tipos de CEP (a coluna `kind`).
 STREET, AREA, CITY = 0, 1, 2
@@ -396,6 +408,7 @@ class Stats:
     added: int = 0          # CEP que só o OpenStreetMap tem
     doubtful: int = 0       # longe dos vizinhos e sem segunda opinião: o raio cobre os dois lugares
     dropped: int = 0        # descartado: nem o CNEFE nem o mapa o põem perto dos vizinhos
+    foreign: int = 0        # da faixa de outro estado: fora
     recoded: Tuple[str, ...] = ()
 
 
@@ -445,10 +458,22 @@ def recoded_municipalities(census: Pieces, mapped: Pieces) -> List[int]:
     return codes[(compared >= RECODED_MIN) & (share >= RECODED_SHARE)].tolist()
 
 
-def resolve(census: Pieces, totals: Mapping[int, int], mapped: Pieces) -> Tuple[List[PostalCode], Stats]:
-    """Um registro por CEP de uma UF, em ordem de CEP, e o que foi decidido. `census`: os pedaços do CNEFE; `totals`: os
+def owned(pieces: Pieces, uf: str) -> Pieces:
+    """Só os pedaços dos CEPs da faixa do estado (RANGES)."""
+    region = pieces.cep // 100_000
+    mine = np.zeros(len(region), bool)
+    for first, last in RANGES[uf]:
+        mine |= (region >= first) & (region <= last)
+    return pieces.take(np.nonzero(mine)[0])
+
+
+def resolve(census: Pieces, totals: Mapping[int, int], mapped: Pieces, uf: str) -> Tuple[List[PostalCode], Stats]:
+    """Um registro por CEP da UF, em ordem de CEP, e o que foi decidido. `census`: os pedaços do CNEFE; `totals`: os
     endereços de cada município; `mapped`: os pedaços do OpenStreetMap na UF."""
     stats = Stats()
+    found = len(np.union1d(census.cep, mapped.cep))
+    census, mapped = owned(census, uf), owned(mapped, uf)
+    stats.foreign = found - len(np.union1d(census.cep, mapped.cep))
     recoded = recoded_municipalities(census, mapped)
     stats.recoded = tuple(str(c) for c in recoded)
     top = np.nonzero(census.rank == 0)[0]

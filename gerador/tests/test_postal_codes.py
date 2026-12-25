@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia import cnefe, postal_codes  # noqa: E402
+from sabia import cnefe, config, postal_codes  # noqa: E402
 from sabia.postal_codes import AREA, CITY, STREET, Pieces, Rows  # noqa: E402
 from tests.osm_builder import east, north  # noqa: E402
 
@@ -214,10 +214,44 @@ def neighborhood(start=(LAT, LNG), first=74120010, n=6):
     return [x for k in range(n) for x in along(first + 10 * k, f"RUA {k + 1}", north(*start, 100 * k), 6)]
 
 
-def decide(census, mapped=(), totals=None):
+def decide(census, mapped=(), totals=None, uf="GO"):
     codes, stats = postal_codes.resolve(pieces(census), {GYN: 10_000} if totals is None else totals,
-                                        pieces(list(mapped)))
+                                        pieces(list(mapped)), uf)
     return {c.cep: c for c in codes}, stats
+
+
+class OneState(unittest.TestCase):
+    """Um CEP é do estado da faixa dele. Os casos são da lista de 2026-12: no CNEFE, estavam em dois estados, ou só no
+    errado."""
+
+    # CEP -> (o estado dele, o estado em que o endereço está)
+    REAL = {98940000: ("RS", "AP"),    # Tuparendi; em Mazagão, 68940-000 digitado errado
+            71693703: ("DF", "SP"), 71693704: ("DF", "SP"), 71693705: ("DF", "SP"),   # São Sebastião; Torrinha
+            59225000: ("RN", "PB"),    # Jaçanã; Nova Floresta, do outro lado da divisa
+            12830000: ("SP", "RJ"),    # São José do Barreiro; Resende
+            68527970: ("PA", "MA"),    # São Pedro da Água Branca
+            49117148: ("SE", "BA"), 64464000: ("PI", "PA"), 12890000: ("SP", "RJ"), 52288899: ("PE", "RN"),
+            58288990: ("PB", "RN"), 31317200: ("MG", "SP")}
+
+    def test_every_state_has_its_range_and_no_two_share_one(self):
+        self.assertEqual(set(config.STATES), set(postal_codes.RANGES))
+        regions = [r for ranges in postal_codes.RANGES.values() for first, last in ranges
+                   for r in range(first, last + 1)]
+        self.assertEqual(len(regions), len(set(regions)))
+        self.assertEqual({789}, set(range(10, 1000)) - set(regions))
+
+    def test_the_real_cases(self):
+        for cep, (owner, other) in self.REAL.items():
+            found = along(cep, "RUA 1", (LAT, LNG), 9)
+            self.assertEqual({cep}, set(decide(found, uf=owner)[0]), cep)
+            got, stats = decide(found, uf=other)
+            self.assertEqual(({}, 1), (got, stats.foreign), cep)
+
+    def test_the_state_across_the_border_does_not_disturb_the_neighbors(self):
+        alone, _ = decide(neighborhood())
+        got, stats = decide(neighborhood() + along(71693703, "RUA 3", (LAT, LNG), 9),
+                            along(98940000, "Rua 1", (LAT, LNG), 3))
+        self.assertEqual((alone, 2), (got, stats.foreign))
 
 
 class Resolve(unittest.TestCase):
@@ -265,7 +299,7 @@ class Resolve(unittest.TestCase):
                             + along(74199010, "Rua de Bairro Novo", north(LAT, LNG, 3000), 1)   # prefixo sem vizinhos
                             + along(1310100, "Avenida Paulista", (LAT, LNG), 1))            # CEP de outro estado
         self.assertEqual({74120015, 74199010}, set(got) - {74120010 + 10 * k for k in range(6)})
-        self.assertEqual((2, 2), (stats.added, stats.dropped))
+        self.assertEqual((2, 1, 1), (stats.added, stats.dropped, stats.foreign))
         self.assertEqual(postal_codes.FEW_RADIUS_M, got[74120015].radius)   # um objeto não diz o tamanho da rua
 
     def test_far_from_the_neighbors_the_map_needs_three_objects_in_the_same_city(self):
@@ -293,7 +327,7 @@ class Resolve(unittest.TestCase):
         """Osório (RS): o Censo só conhece o CEP geral; os de rua, com outro começo, o mapa tem, e uns confirmam os
         outros."""
         mapped = neighborhood(first=94660010) + along(94660035, "Rua Longe", north(LAT, LNG, 30_000), 1)
-        got, stats = decide(along(95520000, "RUA 1", (LAT, LNG), 9), mapped, totals={GYN: 9})
+        got, stats = decide(along(95520000, "RUA 1", (LAT, LNG), 9), mapped, totals={GYN: 9}, uf="RS")
         self.assertEqual({95520000} | {94660010 + 10 * k for k in range(6)}, set(got))
         self.assertEqual((6, 1), (stats.added, stats.dropped))
 

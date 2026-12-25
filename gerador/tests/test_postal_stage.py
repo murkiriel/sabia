@@ -51,6 +51,25 @@ class PostalCodeStage(StageFixture):
         self.assertEqual(2, packages["base"]["counts"]["postal_area"])
         self.assertEqual([], [p.name for p in self.build.iterdir() if p.name.startswith(("cep-", "tmp"))])
 
+    def test_a_code_belongs_to_one_state(self):
+        """Tuparendi (RS) e Mazagão (AP): a cidade do outro estado tem mais endereços com o CEP, e nem assim fica com
+        ele, no pacote ou na base."""
+        ours, theirs = (-16.68, -49.26), (-15.79, -47.88)
+        write_cnefe(self.raw / "cnefe_52_GO.zip",
+                    along(74120020, "RUA 10", ours, 20) + along(71693703, "RUA 3", ours, 9))
+        write_cnefe(self.raw / "cnefe_53_DF.zip", along(71693703, "RUA 3", theirs, 2, municipality=5300108),
+                    name="53_DF.csv")
+        _, log = self.build_go(("DF", "GO"))
+        self.assertIn("GO: 2 CEPs: 0 no pedaço dos vizinhos, 0 no ponto do OpenStreetMap, 1 só dele, 0 em dúvida, "
+                      "0 descartados, 1 da faixa de outro estado", log)
+        got = {}
+        for name, query in (("DF", "SELECT cep FROM postal_code"), ("GO", "SELECT cep FROM postal_code"),
+                            ("base", "SELECT prefix, municipality FROM postal_area")):
+            with closing(sqlite3.connect(self.build / f"sabia-{name}.sqlite")) as db:
+                got[name] = db.execute(query).fetchall()
+        self.assertEqual({"DF": [(71693703,)], "GO": [(74120020,), (74120095,)],
+                          "base": [(71693, 5300108), (74120, 5208707)]}, got)
+
     def test_the_same_database_every_time(self):
         self.build_go()
         first = (self.build / "sabia-GO.sqlite").read_bytes()

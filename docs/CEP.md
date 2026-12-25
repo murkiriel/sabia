@@ -15,17 +15,17 @@ resultado diz qual é o caso, para o programa não fingir uma precisão que não
 
 | `kind` do resultado | O que é | No país | O ponto | `radius_m` |
 |---|---|---:|---|---|
-| `postal_code=street` | O CEP de uma rua, de um trecho, de uma quadra ou de um prédio | 920.991 | Um endereço dela | Mediana de 110 m |
-| `postal_code=area` | De um bairro ou povoado: nenhuma rua tem a maioria dos endereços | 24.643 | Um endereço dele | Mediana de 300 m |
+| `postal_code=street` | O CEP de uma rua, de um trecho, de uma quadra ou de um prédio | 920.982 | Um endereço dela | Mediana de 110 m |
+| `postal_code=area` | De um bairro ou povoado: nenhuma rua tem a maioria dos endereços | 24.639 | Um endereço dele | Mediana de 300 m |
 | `postal_code=city` | O CEP geral de uma cidade: ao menos metade dos endereços dela | 4.884 | A sede do município | Mediana de 12 km |
 | `postal_code=nearby` | Não está na lista; os CEPs vizinhos estão | | O meio dos vizinhos | 1.500 m ou mais |
-| `postal_code=municipality` | Só na base nacional: a cidade do começo do CEP | 25.289 começos | A sede | `null` |
+| `postal_code=municipality` | Só na base nacional: a cidade do começo do CEP | 25.283 começos | A sede | `null` |
 
 `radius_m` é a distância do ponto que cobre 9 de cada 10 endereços do CEP.
 
 ## As tabelas
 
-Nos bancos dos estados, uma linha por CEP com endereço no estado:
+Nos bancos dos estados, uma linha por CEP do estado. Um CEP é de um estado só:
 
 ```sql
 CREATE TABLE postal_code(cep INTEGER PRIMARY KEY, kind INTEGER NOT NULL, municipality INTEGER NOT NULL,
@@ -151,9 +151,9 @@ cidade), `district` e `municipality`, e mais `postal_code` (o número) e `radius
 ### 6. Com vários pacotes
 
 Consulte todos e fique com um lugar só: na lista de algum estado; senão o `nearby` de menor raio; senão o município da
-base (só quando nenhum estado instalado respondeu). Seis CEPs têm endereços em dois estados: aí são dois resultados. Uma
-**coordenada** digitada vem antes do CEP. Se nenhum pacote conhece o CEP e há mais texto, vale buscar só `words` pela
-busca comum, dizendo que o CEP não foi achado.
+base (só quando nenhum estado instalado respondeu). Um CEP é de um estado só, então um pacote só o tem na lista; se dois
+tiverem, por segurança, mostre os dois. Uma **coordenada** digitada vem antes do CEP. Se nenhum pacote conhece o CEP e há
+mais texto, vale buscar só `words` pela busca comum, dizendo que o CEP não foi achado.
 
 No Android, `rawQuery` liga todo argumento como texto. Contra uma coluna inteira a comparação converte sozinha (`cep =
 ?`, `cep BETWEEN ? AND ?`), mas numa expressão ou no `LIMIT`, não: escreva os números na consulta.
@@ -188,6 +188,9 @@ Censo: 116 mil CEPs, 19.385 deles fora do CNEFE.
 
 Como cada CEP ganha um lugar (`gerador/sabia/postal_codes.py`):
 
+- **O estado** é o da faixa do CEP nos Correios (os 3 primeiros dígitos, `RANGES`). O endereço com um CEP da faixa de
+  outro estado fica de fora: é erro de digitação (Mazagão, AP, é 68940-000, e alguém escreveu 98940-000, que é de
+  Tuparendi, RS) ou a casa de um lado da divisa com o CEP da cidade do outro. São 13 CEPs no país.
 - **Os pedaços.** O IBGE pôs o CEP pelo nome da rua, e a "Rua 14" que existe em dois bairros levou o mesmo CEP nos dois.
   Os endereços de cada CEP são separados em pedaços (quadrados vizinhos de 500 m); ficam os três maiores.
 - **Os vizinhos decidem.** CEPs seguidos ficam no mesmo bairro. O pedaço a mais de 2 km dos 5 CEPs de cada lado (e a
@@ -215,31 +218,31 @@ A leitura é a que o gerador já fazia para os números das casas: o CNEFE não 
 | AC | 3.070 | 2.952 | 97 | 21 | 57% | 67% | 91% | 73% | 0,05 MB (3,5%) |
 | AL | 8.651 | 8.050 | 504 | 97 | 60% | 74% | 96% | 60% | 0,15 MB (4,2%) |
 | AM | 10.306 | 9.790 | 459 | 57 | 49% | 71% | 93% | 64% | 0,18 MB (3,3%) |
-| AP | 2.216 | 2.075 | 127 | 14 | 32% | 54% | 94% | 69% | 0,04 MB (3,0%) |
-| BA | 48.238 | 46.484 | 1.358 | 396 | 64% | 77% | 97% | 61% | 0,82 MB (3,8%) |
+| AP | 2.215 | 2.075 | 126 | 14 | 32% | 54% | 94% | 69% | 0,04 MB (3,0%) |
+| BA | 48.237 | 46.483 | 1.358 | 396 | 64% | 77% | 97% | 61% | 0,82 MB (3,8%) |
 | CE | 24.541 | 23.573 | 801 | 167 | 55% | 64% | 95% | 71% | 0,42 MB (3,6%) |
 | DF | 26.679 | 26.334 | 345 | 0 | 2% | 83% | 99% | 1% | 0,37 MB (14,4%) |
 | ES | 23.832 | 23.208 | 562 | 62 | 36% | 73% | 97% | 66% | 0,41 MB (5,2%) |
 | GO | 48.539 | 44.935 | 3.382 | 222 | 37% | 64% | 97% | 79% | 0,79 MB (6,7%) |
-| MA | 11.023 | 10.502 | 309 | 212 | 75% | 66% | 92% | 73% | 0,19 MB (2,5%) |
+| MA | 11.022 | 10.502 | 308 | 212 | 75% | 66% | 92% | 73% | 0,19 MB (2,5%) |
 | MG | 105.416 | 103.017 | 1.628 | 771 | 47% | 69% | 97% | 74% | 1,79 MB (3,8%) |
 | MS | 12.069 | 11.840 | 155 | 74 | 52% | 53% | 96% | 81% | 0,21 MB (2,8%) |
 | MT | 17.605 | 17.076 | 398 | 131 | 55% | 61% | 95% | 73% | 0,31 MB (3,6%) |
-| PA | 16.320 | 15.218 | 972 | 130 | 62% | 61% | 92% | 67% | 0,28 MB (3,1%) |
-| PB | 11.772 | 11.239 | 317 | 216 | 64% | 74% | 98% | 71% | 0,21 MB (3,2%) |
+| PA | 16.319 | 15.217 | 972 | 130 | 62% | 61% | 92% | 67% | 0,28 MB (3,1%) |
+| PB | 11.771 | 11.239 | 316 | 216 | 64% | 74% | 98% | 71% | 0,21 MB (3,2%) |
 | PE | 33.966 | 32.694 | 1.107 | 165 | 51% | 77% | 96% | 70% | 0,58 MB (4,6%) |
 | PI | 7.655 | 6.493 | 942 | 220 | 70% | 58% | 93% | 69% | 0,13 MB (2,3%) |
 | PR | 52.695 | 51.537 | 796 | 362 | 45% | 62% | 97% | 81% | 0,91 MB (3,5%) |
-| RJ | 77.913 | 75.318 | 2.542 | 53 | 15% | 70% | 95% | 67% | 1,34 MB (6,1%) |
-| RN | 12.486 | 12.074 | 250 | 162 | 58% | 75% | 97% | 72% | 0,21 MB (3,6%) |
+| RJ | 77.911 | 75.317 | 2.541 | 53 | 15% | 70% | 95% | 67% | 1,34 MB (6,1%) |
+| RN | 12.484 | 12.072 | 250 | 162 | 58% | 75% | 97% | 72% | 0,21 MB (3,6%) |
 | RO | 9.093 | 8.909 | 137 | 47 | 52% | 64% | 96% | 81% | 0,14 MB (4,0%) |
 | RR | 2.366 | 2.321 | 31 | 14 | 41% | 41% | 96% | 89% | 0,04 MB (2,5%) |
 | RS | 49.717 | 48.141 | 1.119 | 457 | 49% | 64% | 96% | 74% | 0,85 MB (2,8%) |
 | SC | 41.247 | 40.326 | 653 | 268 | 48% | 67% | 97% | 84% | 0,65 MB (2,9%) |
 | SE | 6.016 | 5.699 | 246 | 71 | 65% | 76% | 97% | 72% | 0,10 MB (2,7%) |
-| SP | 280.649 | 276.012 | 4.278 | 359 | 20% | 71% | 98% | 77% | 4,88 MB (5,6%) |
+| SP | 280.645 | 276.008 | 4.278 | 359 | 20% | 71% | 98% | 77% | 4,88 MB (5,6%) |
 | TO | 6.438 | 5.174 | 1.128 | 136 | 67% | 62% | 97% | 45% | 0,11 MB (3,1%) |
-| **Brasil** | 950.518 | 920.991 | 24.643 | 4.884 | 43% | 69% | 97% | 72% | 16,2 MB (4,3%) |
+| **Brasil** | 950.505 | 920.982 | 24.639 | 4.884 | 43% | 69% | 97% | 72% | 16,2 MB (4,3%) |
 
 O DF quase não tem rua do mapa ligada porque lá o CEP é da quadra e do bloco ("SQS 308 Bloco C"), nomes que o
 OpenStreetMap não usa nas vias; o ponto e o nome vêm do CNEFE do mesmo jeito.
