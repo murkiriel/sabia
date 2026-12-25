@@ -9,18 +9,20 @@
       "osm": {"timestamp", "md5", "url"},   o extrato do OpenStreetMap usado
       "release_url": "https://github.com/Murkiriel/sabia/releases/download/2026-10-05-93a54bc6/",
       "attribution": "...",
-      "base": {"file", "bytes", "sha256", "bytes_db", "bbox", "counts": {"municipality", "road"}},
+      "base": {"file", "bytes", "sha256", "bytes_db", "bbox", "counts": {"municipality", "road", "postal_area"}},
       "states": {"GO": {"name", "file", "bytes", "sha256", "bytes_db", "bbox",
                         "counts": {"items", "place", "street", "road", "poi", "district", "street_line",
-                                   "municipality", "house_number", "house_number_rungs"}}, ...},
+                                   "municipality", "house_number", "house_number_rungs", "postal_code"}}, ...},
       "conformance": {"file", "bytes", "sha256", "bytes_unpacked", "conformance_version",
-                      "cases": {"unit", "search", "which_street"}},   o conjunto de conformidade da busca, se houver
+                      "cases": {"unit", "search", "which_street", "postal_code_query",
+                                "postal_code"}},   o conjunto de conformidade da busca, se houver
       "contract": {...}                     o contrato de catálogo comum v1 (abaixo)
     }
 
 `bytes` é o tamanho do .sqlite.zst (o que se baixa); `bytes_db`, o do banco descompactado (o espaço no aparelho).
 `counts` do estado: os registros (`items`) e por classe, os bairros, os pedaços de traçado, os municípios, as ruas com
-número das casas (`house_number`, as linhas da tabela) e os degraus das escadas delas (`house_number_rungs`).
+número das casas (`house_number`, as linhas da tabela), os degraus das escadas delas (`house_number_rungs`) e os CEPs
+(`postal_code`); o da base, os municípios, as rodovias e os começos de CEP (`postal_area`).
 `bbox` = [lat mín, lng mín, lat máx, lng máx] dos municípios do estado (na base, o Brasil), arredondado para fora: a
 latitude primeiro, ao contrário do GeoJSON (D13 em docs/DECISOES.md), em graus WGS84.
 
@@ -146,7 +148,7 @@ def conformance_entry(path: Path, build_id: str, format_version: int) -> Optiona
     cases = conformance.summary(doc)
     return {"file": path.name, "bytes": path.stat().st_size, "sha256": file_hash(path),
             "bytes_unpacked": size if size > 0 else None, "conformance_version": doc["conformance_version"],
-            "cases": {key: cases[key] for key in ("unit", "search", "which_street")}}
+            "cases": {key: cases[key] for key in conformance.SECTIONS}}
 
 
 # O contrato de catálogo comum (docs/CATALOGO.md). Os nomes e valores fixos são os da especificação v1.
@@ -177,6 +179,8 @@ COPIES = (
     ("ibge-malha-municipios", "IBGE, malha municipal", "IBGE_MESH_COPY_SHA256", "IBGE_COPIES_DATE", "IBGE_MESH_URL"),
     ("ibge-municipios", "IBGE, lista de municípios", "IBGE_NAMES_COPY_SHA256", "IBGE_COPIES_DATE", "IBGE_NAMES_URL"),
     ("dnit-snv-marcos", "DNIT, marcos de quilômetro do SNV", "SNV_COPY_SHA256", "SNV_COPY_DATE", "SNV_WFS_URL"),
+    ("rodovias-estaduais-marcos", "DER-SP, Artesp e GOINFRA, marcos de quilômetro das rodovias estaduais",
+     "STATE_ROADS_COPY_SHA256", "STATE_ROADS_COPY_DATE", "STATE_ROADS_SP_URL"),
     ("anac-aerodromos-publicos", "ANAC, aeródromos públicos", "ANAC_PUBLIC_COPY_SHA256", "ANAC_COPIES_DATE",
      "ANAC_PUBLIC_URL"),
     ("anac-aerodromos-privados", "ANAC, aeródromos privados", "ANAC_PRIVATE_COPY_SHA256", "ANAC_COPIES_DATE",

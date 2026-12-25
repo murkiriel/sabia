@@ -1,7 +1,7 @@
 # Sabiá — busca de lugares sem internet, por estado
 
 **Busca offline de lugares no Brasil**, a partir do OpenStreetMap e de dados abertos: cidades, bairros, ruas,
-endereços com número, rodovias e pontos de interesse (postos, borracharias, hospitais, pedágios…) num banco SQLite
+endereços com número, CEPs, rodovias e pontos de interesse (postos, borracharias, hospitais, pedágios…) num banco SQLite
 pequeno por estado, pronto para buscar no celular sem sinal. O nome vem do trocadilho: o Sabiá **sabia** onde fica.
 
 > **Aviso.** Os dados vêm do OpenStreetMap e de cadastros públicos e podem estar incompletos ou errados.
@@ -65,8 +65,8 @@ Geração **2026-12-08-ce43353d**: OpenStreetMap de 2026-12-07, formato 1. Baixe
 
 Com os pacotes instalados, dá para:
 
-1. **Buscar sem internet:** "Rua 10, Setor Oeste", "Avenida Brasil, 1500, Anápolis", "posto ipiranga anápolis",
-   "br-153 anápolis", "BR-060 km 120".
+1. **Buscar sem internet:** "Rua 10, Setor Oeste", "Avenida Brasil, 1500, Anápolis", "70040-010", "posto ipiranga
+   anápolis", "br-153 anápolis", "BR-060 km 120".
 2. **Dizer "que rua é esta?"** a partir de uma coordenada (o traçado simplificado de cada rua vai no pacote).
 3. **Achar o mais perto** por categoria: "posto", "borracharia", "hospital".
 
@@ -80,7 +80,7 @@ Para instalar:
 4. Confira `meta.format_version` e **recuse uma versão maior** que a que o seu código conhece.
 
 Como buscar (as regras que quem consome aplica sobre o pacote), achar a rua de um ponto e o mais perto:
-[`docs/CONSUMO.md`](docs/CONSUMO.md). A busca de referência, a mesma que as travas usam, está em
+[`docs/CONSUMO.md`](docs/CONSUMO.md); a busca por CEP: [`docs/CEP.md`](docs/CEP.md). A busca de referência, a mesma que as travas usam, está em
 [`gerador/sabia/search.py`](gerador/sabia/search.py). Para conferir que um porte da busca (Kotlin, JavaScript...) dá os
 mesmos resultados que a de referência, cada release traz um conjunto de casos de conformidade:
 [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md).
@@ -88,8 +88,9 @@ mesmos resultados que a de referência, cada release traz um conjunto de casos d
 ## Formato
 
 ```
-sabia-base.sqlite.zst    os 5.571 municípios (nome, UF, ponto da sede, código do IBGE) e as rodovias federais
-sabia-<UF>.sqlite.zst    o estado: registros, índice de busca, traçados das ruas, bairros, números das casas,
+sabia-base.sqlite.zst    os 5.571 municípios (nome, UF, ponto da sede, código do IBGE), as rodovias federais e a
+                         cidade de cada começo de CEP
+sabia-<UF>.sqlite.zst    o estado: registros, índice de busca, traçados das ruas, bairros, números das casas, CEPs,
                          tabelas de busca
 catalogo.json            o índice: tamanho, sha256, retângulo e contagens de cada pacote, e a versão do formato
 ```
@@ -122,7 +123,7 @@ generator_commit   commit do gerador que produziu a geração
 osm                data (timestamp), md5 e endereço (url) do extrato do OpenStreetMap usado
 release_url        onde baixar os arquivos desta geração
 attribution        crédito obrigatório dos dados
-base               a base nacional (campos abaixo; counts: municipality, road)
+base               a base nacional (campos abaixo; counts: municipality, road, postal_area)
 states             {UF: pacote}, um por estado
 contract           o mesmo catálogo no contrato comum aos quatro geradores (v1): ver docs/CATALOGO.md#sabia
   name             nome do estado (só em states)
@@ -134,8 +135,9 @@ contract           o mesmo catálogo no contrato comum aos quatro geradores (v1)
                    para fora; use para escolher o que baixar. Latitude primeiro, ao contrário do GeoJSON; graus
                    WGS84, como as coordenadas dos bancos (inteiros × 100.000, lat e lng): docs/FORMATO.md
   counts           registros por classe (place, street, road, poi), bairros (district), pedaços de traçado
-                   (street_line), municípios, o total (items), as ruas com número das casas (house_number) e os
-                   degraus da escada de números delas (house_number_rungs); na base, só municipality e road
+                   (street_line), municípios, o total (items), as ruas com número das casas (house_number), os
+                   degraus da escada de números delas (house_number_rungs) e os CEPs (postal_code); na base, só
+                   municipality, road e os começos de CEP (postal_area)
 ```
 
 **Coordenadas e ordem do `bbox`.** Tudo em WGS84 (EPSG:4326) e com a **latitude primeiro**: `lat` e `lng` no banco
@@ -150,11 +152,17 @@ GeoJSON. A ordem fica assim no formato 1 ([`docs/DECISOES.md`](docs/DECISOES.md)
 - **O número da casa só existe onde o CNEFE casa com uma rua do mapa**: a posição é interpolada entre os números
   conhecidos (em Goiás, erro de 12 m na mediana e 92 m no p90), e o endereço "SN" com quadra e lote, quase dois terços
   dos de Goiás, fica sem número ([`docs/ENDERECOS.md`](docs/ENDERECOS.md)).
+- **O CEP é o do Censo 2022 e o do mapa**, não a lista de hoje dos Correios, que é paga: um CEP novo pode faltar (a busca
+  responde pelos vizinhos, dizendo que é aproximado), e o ponto erra por mais de 2 km em 0,6 a 2,5% dos CEPs de rua,
+  conforme a fonte com que se confere ([`docs/CEP.md`](docs/CEP.md)).
 - **A ordem dos resultados é de quem consome:** o FTS4 não ordena por relevância, e as regras (correção de erros de
   digitação, município citado, categorias, nota) estão em [`docs/CONSUMO.md`](docs/CONSUMO.md).
 - **"Que rua é esta?"** responde só até ~75 m de uma via com nome.
 - **Posição sem conferência no mapa:** os postos que só a ANP tem entram no ponto declarado à ANP, marcados na tabela
   `item_source`.
+- **Faltam escolas de verdade:** a do cadastro do INEP que fica a até 100 m de outra do mapa, ou que tem o nome de uma
+  do município, só entra se for provado que são duas; e o cadastro não dá o ponto de uma em cada cinco
+  ([`docs/DECISOES.md`](docs/DECISOES.md), D16).
 - **Os dados são os das fontes no dia da geração**, com as lacunas delas; a cada 29 dias o pacote fica mais velho que
   o mapa e as rotas, que saem toda semana.
 
@@ -166,7 +174,7 @@ uma release nova; o `catalogo.json` da raiz sempre aponta para a mais recente. F
 recentes**: use sempre o `release_url` do `catalogo.json`, não um link fixo de release. Cada estado é independente:
 dá para atualizar um sem mexer nos outros.
 
-Uma geração só é publicada se passar nas travas: 267 buscas de verdade (6 ou mais em cada uma das 27 UFs) com o resultado esperado, todos os municípios do
+Uma geração só é publicada se passar nas travas: 301 buscas de verdade (7 ou mais em cada uma das 27 UFs) com o resultado esperado, todos os municípios do
 IBGE presentes, nenhuma queda grande de registros em relação à geração anterior, e o banco abrindo e respondendo igual
 no SQLite 3.22 (o do Android 10). Como é gerado: [`gerador/README.md`](gerador/README.md).
 
@@ -175,17 +183,18 @@ podem ser refeitas. O que fica no git: o código (`generator_commit` do `catalog
 dependências travadas com versão e hash ([`gerador/requirements.txt`](gerador/requirements.txt), gerado do
 `requirements.in` e instalado com `pip install --require-hashes`; as versões são as que a geração
 2026-11-10-c17dff60 instalou), as actions fixadas pelo SHA do commit e as cópias versionadas do IBGE (malha e
-municípios), do SNV, da ANAC e da PRF, conferidas pelo sha256.
+municípios), do SNV, das rodovias estaduais, da ANAC e da PRF, conferidas pelo sha256.
 
 O que **não é arquivado**:
 
 - o extrato do OpenStreetMap "latest" do openstreetmap.fr, trocado todo dia (em 2026-11-11 o endereço já servia
   outro extrato que o da geração 2026-11-10-c17dff60); o `catalogo.json` guarda só a data e o md5 dele;
 - as fontes baixadas na hora, sem versão fixa: Overture (a versão mais nova da listagem), CNES (refeito todo dia),
-  GeoNames, Wikidata (consulta SPARQL), ANP (API), CNEFE e a Base de Localidades do IBGE. A data de cada uma vai no
-  `geracao.json` do artefato da geração no Actions (guardado por 14 dias), não o conteúdo. Das pequenas (localidades do
-  IBGE, GeoNames, Wikidata e ANP) fica só a última cópia boa, na release `fontes-ultima`, que não tem pacotes: serve
-  para a geração seguinte sair se a fonte não responder, e as notas da release dizem quando isso aconteceu.
+  GeoNames, Wikidata (consulta SPARQL), ANP (API), as escolas do INEP, CNEFE e a Base de Localidades do IBGE. A data de
+  cada uma vai no `geracao.json` do artefato da geração no Actions (guardado por 14 dias), não o conteúdo. Das pequenas
+  (localidades do IBGE, GeoNames, Wikidata, ANP e INEP) fica só a última cópia boa, na release `fontes-ultima`, que não
+  tem pacotes: serve para a geração seguinte sair se a fonte não responder, e as notas da release dizem quando isso
+  aconteceu.
 
 Com as mesmas entradas, o gerador dá os mesmos pacotes, byte a byte.
 
@@ -209,10 +218,18 @@ Outras fontes, citadas no `attribution` do `catalogo.json` e na tabela `meta` de
 - lojas, restaurantes, oficinas e outros lugares de comércio e serviço: Overture Maps Foundation, sob a CDLA
   Permissive 2.0 (<https://cdla.dev/permissive-2-0/>);
 - os quilômetros das rodovias federais ("BR-060 km 120"): Sistema Nacional de Viação do DNIT, dados abertos;
+- os das rodovias estaduais ("SP-330 km 50"), calculados de: em São Paulo, a
+  [malha](https://dadosabertos.sp.gov.br/dataset/sistema-rodoviario-estadual) e as
+  [placas](https://dadosabertos.sp.gov.br/dataset/sinalizacao-vertical) do DER-SP
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) e os marcos das concessões da
+  [Artesp](https://dadosabertos.artesp.sp.gov.br/dataset/programacao-de-obras) (Creative Commons Atribuição); em Goiás,
+  a malha da GOINFRA (Sistema Rodoviário do Estado de Goiás);
 - os aeródromos públicos e privados: ANAC, dados abertos;
 - nomes alternativos e pontos turísticos: GeoNames (<https://www.geonames.org/>, CC BY 4.0) e Wikidata (CC0);
 - os postos de combustível em operação: ANP, cadastro de revendedores;
-- o número das casas: IBGE, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE) do Censo 2022.
+- as escolas ativas: INEP, Catálogo de Escolas (Censo Escolar 2025), no arquivo do pacote geobr, do Ipea;
+- o número das casas e os CEPs: IBGE, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE) do Censo 2022 (os
+  CEPs, também do OpenStreetMap).
 
 O **código** (pasta `gerador/`) é **MIT** ([`gerador/LICENSE`](gerador/LICENSE)).
 
@@ -251,8 +268,8 @@ convenções do Sabiá: coordenadas em inteiros × 100.000, latitude primeiro, e
 
 **Sabiá** builds offline place search packs for Brazil from OpenStreetMap and Brazilian open data (rebuilt every 29
 days): one small SQLite database per state with an FTS4 index (readable by Android's built-in SQLite), with cities,
-neighbourhoods, streets, highways, points of interest and house numbers, plus simplified street lines for reverse
-lookup, and a national base pack with every municipality. Packs are GitHub release assets indexed by
+neighbourhoods, streets, highways, points of interest, house numbers and postal codes (CEP), plus simplified street
+lines for reverse lookup, and a national base pack with every municipality. Packs are GitHub release assets indexed by
 [`catalogo.json`](catalogo.json). Coordinates are WGS84, latitude first (also in the catalogue `bbox`:
 `[lat_min, lon_min, lat_max, lon_max]`, unlike GeoJSON). Only the current generation is reproducible: dependencies are
 locked with hashes and actions pinned by commit SHA, but the inputs (the "latest" OpenStreetMap extract and the other
@@ -261,5 +278,5 @@ Sister projects: basemap ([Carcará](https://github.com/Murkiriel/carcara)), rou
 ([Andorinha](https://github.com/Murkiriel/andorinha)) and speed cameras and limits
 ([Pardal](https://github.com/Murkiriel/pardal)).
 
-<sub>Palavras-chave: busca offline Brasil, geocodificação offline, geocoding Brasil, endereços Brasil, SQLite FTS4,
+<sub>Palavras-chave: busca offline Brasil, geocodificação offline, geocoding Brasil, endereços Brasil, CEP, SQLite FTS4,
 OpenStreetMap Brasil, CNEFE, pontos de interesse, busca sem internet.</sub>

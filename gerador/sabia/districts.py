@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Protocol, Sequence, Tuple
 
 import numpy as np
 import shapely
@@ -31,6 +31,13 @@ from .text import fold
 # A reserva: ponto de bairro mais próximo, até esta distância.
 FALLBACK_MAX_M = 3000.0
 _GRID_DEG = 0.05  # grade dos pontos de bairro para a reserva (> 3 km em qualquer latitude do Brasil)
+
+
+class Located(Protocol):
+    """O que tem ponto e município: um registro (records.Item) ou um CEP (postal_codes.PostalCode)."""
+    lat: float
+    lng: float
+    municipality: str
 
 
 @dataclass
@@ -78,7 +85,7 @@ def _needs_district(item: Item) -> bool:
     return not (item.cls == "place" and item.kind.removeprefix("place=") in kinds.DISTRICT_PLACES)
 
 
-def _by_polygon(items: Sequence[Item], districts: Sequence[District]) -> List[Optional[District]]:
+def _by_polygon(items: Sequence[Located], districts: Sequence[District]) -> List[Optional[District]]:
     polys = [d for d in districts if d.polygon is not None]
     out: List[Optional[District]] = [None] * len(items)
     if not polys or not items:
@@ -98,7 +105,7 @@ def _by_polygon(items: Sequence[Item], districts: Sequence[District]) -> List[Op
     return out
 
 
-def _by_nearest_point(item: Item, grid: Dict[Tuple[int, int], List[District]]) -> Optional[District]:
+def _by_nearest_point(item: Located, grid: Dict[Tuple[int, int], List[District]]) -> Optional[District]:
     gx, gy = int(item.lng // _GRID_DEG), int(item.lat // _GRID_DEG)
     best, best_d = None, FALLBACK_MAX_M
     for dx in (-1, 0, 1):
@@ -112,16 +119,20 @@ def _by_nearest_point(item: Item, grid: Dict[Tuple[int, int], List[District]]) -
     return best
 
 
+def locate(points: Sequence[Located], districts: Sequence[District]) -> List[Optional[District]]:
+    """O bairro de cada ponto: o do polígono que o contém; fora de todos, o ponto de bairro mais próximo."""
+    grid: Dict[Tuple[int, int], List[District]] = defaultdict(list)
+    for d in districts:
+        if d.polygon is None:
+            grid[(int(d.lng // _GRID_DEG), int(d.lat // _GRID_DEG))].append(d)
+    return [inside if inside is not None else _by_nearest_point(point, grid)
+            for point, inside in zip(points, _by_polygon(points, districts))]
+
+
 def assign(items_by_state: Dict[str, List[Item]], districts_by_state: Dict[str, List[District]]) -> None:
     """Preenche `district` e `district_id` dos registros, estado por estado."""
     for uf, items in items_by_state.items():
-        districts = districts_by_state.get(uf, [])
         targets = [i for i in items if _needs_district(i)]
-        grid: Dict[Tuple[int, int], List[District]] = defaultdict(list)
-        for d in districts:
-            if d.polygon is None:
-                grid[(int(d.lng // _GRID_DEG), int(d.lat // _GRID_DEG))].append(d)
-        for item, inside in zip(targets, _by_polygon(targets, districts)):
-            chosen = inside if inside is not None else _by_nearest_point(item, grid)
+        for item, chosen in zip(targets, locate(targets, districts_by_state.get(uf, []))):
             if chosen is not None:
                 item.district, item.district_id = chosen.name, chosen.id

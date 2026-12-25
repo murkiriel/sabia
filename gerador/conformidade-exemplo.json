@@ -161,7 +161,36 @@
   "score_decimals": 9,
   "cell_zoom": 13,
   "coord_scale": 100000,
-  "m_per_deg": 111320.0
+  "m_per_deg": 111320.0,
+  "unit_words": [
+   "andar",
+   "ap",
+   "apartamento",
+   "apt",
+   "apto",
+   "box",
+   "lj",
+   "loja",
+   "sala",
+   "sl",
+   "torre",
+   "un",
+   "unidade"
+  ],
+  "postal_text_m": 1000.0,
+  "postal_text_rows": 50,
+  "district_fillers": [
+   "bairro",
+   "setor",
+   "residencial",
+   "conjunto",
+   "habitacional",
+   "loteamento"
+  ],
+  "postal_neighbors": 5,
+  "nearby_min_m": 1500,
+  "nearby_spreads": 3,
+  "nearby_alone_m": 15000
  },
  "rules": {
   "word_form": [
@@ -653,6 +682,11 @@
    [
     "jdm",
     "jardim",
+    "abbr"
+   ],
+   [
+    "km",
+    "quilometro",
     "abbr"
    ],
    [
@@ -6714,5 +6748,328 @@
     "distance_tol_m": 0.5
    }
   }
- ]
+ ],
+ "postal_code_query": [
+  {
+   "id": "cep-01",
+   "query": "74120-020",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-02",
+   "query": "74120020",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-03",
+   "query": "74120 020",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-04",
+   "query": "74.120-020",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-05",
+   "query": "74120 - 020",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-06",
+   "query": "74120–020",
+   "note": "meia-risca",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-07",
+   "query": "74120 020",
+   "note": "espaço sem quebra",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-08",
+   "query": "CEP: 74120-020",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-09",
+   "query": "CEP74120020",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-10",
+   "query": "(74120-020)",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-11",
+   "query": "01310-100",
+   "note": "começa com zero",
+   "expected": {
+    "cep": 1310100,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-12",
+   "query": "Goiânia,74120-020",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "goiania"
+    ],
+    "head": [
+     "goiania"
+    ]
+   }
+  },
+  {
+   "id": "cep-13",
+   "query": "152,74120-020",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "152"
+    ],
+    "head": [
+     "152"
+    ]
+   }
+  },
+  {
+   "id": "cep-14",
+   "query": "74120-020,152",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "152"
+    ],
+    "head": [
+     "152"
+    ]
+   }
+  },
+  {
+   "id": "cep-15",
+   "query": "74120-020 74120-030",
+   "note": "vale o primeiro",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "74120",
+     "030"
+    ],
+    "head": [
+     "74120",
+     "030"
+    ]
+   }
+  },
+  {
+   "id": "cep-16",
+   "query": "Rua 10, 152 - Setor Oeste, Goiânia - GO, 74120-020, Brasil",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "rua",
+     "10",
+     "152",
+     "setor",
+     "oeste",
+     "goiania"
+    ],
+    "head": [
+     "rua",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "cep-17",
+   "query": "74120-020 - Av. T-30, 2515",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "av",
+     "t",
+     "30",
+     "2515"
+    ],
+    "head": [
+     "av",
+     "t",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "cep-18",
+   "query": "farmácia 74120-020",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "farmacia"
+    ],
+    "head": [
+     "farmacia"
+    ]
+   }
+  },
+  {
+   "id": "cep-19",
+   "query": "Rua Goiás 74120-020 Alexânia/GO",
+   "expected": {
+    "cep": 74120020,
+    "words": [
+     "rua",
+     "goias",
+     "alexania"
+    ],
+    "head": [
+     "rua",
+     "goias"
+    ]
+   }
+  },
+  {
+   "id": "cep-20",
+   "query": "74120-020 GO",
+   "expected": {
+    "cep": 74120020,
+    "words": [],
+    "head": []
+   }
+  },
+  {
+   "id": "cep-21",
+   "query": "74120",
+   "note": "incompleto",
+   "expected": null
+  },
+  {
+   "id": "cep-22",
+   "query": "7412002",
+   "note": "incompleto",
+   "expected": null
+  },
+  {
+   "id": "cep-23",
+   "query": "74120-02",
+   "note": "incompleto",
+   "expected": null
+  },
+  {
+   "id": "cep-24",
+   "query": "741200201",
+   "note": "9 dígitos",
+   "expected": null
+  },
+  {
+   "id": "cep-25",
+   "query": "99999-9999",
+   "note": "celular",
+   "expected": null
+  },
+  {
+   "id": "cep-26",
+   "query": "(62) 3212-3456",
+   "note": "telefone",
+   "expected": null
+  },
+  {
+   "id": "cep-27",
+   "query": "62999998888",
+   "note": "celular",
+   "expected": null
+  },
+  {
+   "id": "cep-28",
+   "query": "123.456.789-00",
+   "note": "CPF",
+   "expected": null
+  },
+  {
+   "id": "cep-29",
+   "query": "12.345.678/0001-90",
+   "note": "CNPJ",
+   "expected": null
+  },
+  {
+   "id": "cep-30",
+   "query": "-16.68695049, -49.26502000",
+   "note": "coordenada",
+   "expected": null
+  },
+  {
+   "id": "cep-31",
+   "query": "-16,68695049 -49,26502000",
+   "note": "coordenada com vírgula",
+   "expected": null
+  },
+  {
+   "id": "cep-32",
+   "query": "00000-000",
+   "note": "não existe",
+   "expected": null
+  },
+  {
+   "id": "cep-33",
+   "query": "٧٤١٢٠-٠٢٠",
+   "note": "dígitos árabes",
+   "expected": null
+  },
+  {
+   "id": "cep-34",
+   "query": "rua 10 152",
+   "expected": null
+  },
+  {
+   "id": "cep-35",
+   "query": "",
+   "expected": null
+  }
+ ],
+ "postal_code": []
 }

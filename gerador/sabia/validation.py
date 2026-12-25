@@ -26,12 +26,12 @@ from . import geo, search, sqlite_old
 from .sources import Municipality
 from .text import fold
 
-# Queda máxima de registros de um estado em relação à geração publicada (no total, e em cada classe com pelo menos
-# DROP_MIN_CLASS registros). Uma fonte quebrada (extrato truncado, malha errada) aparece assim; o OpenStreetMap de um
-# mês para o outro varia bem menos.
+# Queda máxima de registros de um estado em relação à geração publicada (no total, em cada classe com pelo menos
+# DROP_MIN_CLASS registros, e nos CEPs). Uma fonte quebrada (extrato truncado, malha errada) aparece assim; o
+# OpenStreetMap de um mês para o outro varia bem menos.
 MAX_DROP = 0.05
 DROP_MIN_CLASS = 1000
-CLASSES = ("place", "street", "road", "poi")
+CLASSES = ("place", "street", "road", "poi", "postal_code")
 
 
 def load_cases(path: Path, states: Sequence[str]) -> List[dict]:
@@ -105,7 +105,7 @@ def base_gate(base_counts: dict, states: Sequence[str]) -> List[str]:
 
 def drops(previous: Dict[str, dict], current: Dict[str, dict], max_drop: float = MAX_DROP) -> List[str]:
     """Estados da geração anterior que sumiram ou perderam mais que `max_drop` dos registros (no total, ou numa
-    classe com pelo menos DROP_MIN_CLASS)."""
+    classe com pelo menos DROP_MIN_CLASS), ou dos CEPs."""
     out = []
     for uf, old in sorted(previous.items()):
         new = current.get(uf)

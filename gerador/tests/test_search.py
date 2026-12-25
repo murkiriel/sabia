@@ -91,6 +91,8 @@ class Pack:
         items = records.build(data, MUNICIPALITIES, ["GO"])
         found = districts.build(data, MUNICIPALITIES, ["GO"])
         districts.assign(items, found)
+        for km in (12, 120, 121):
+            items["GO"].append(records.Item("poi", "highway=milestone", f"BR-060 km {km}", "5208707", LAT, LNG))
         street = next(i for i in items["GO"] if i.name == "Rua 10" and i.district == "Setor Oeste")
         street.numbers = records.Ladder(LADDER)
         self.path = folder / "sabia-GO.sqlite"
@@ -202,6 +204,22 @@ class SearchTest(unittest.TestCase):
 
     def test_category_word_in_the_name_counts(self):
         self.assertIn(self.first("rodoviaria").name, ("Terminal Rodoviário de Goiânia", "Rodoviária de Campinas"))
+
+    def test_the_km_of_a_road(self):
+        """"BR-060 km 120"; o "quilômetro" de quem fala é o "km" do nome."""
+        for query in ("br-060 km 120", "BR 060, km 120", "BR 060 quilômetro 120", "quilometro 120 da br 060"):
+            self.assertEqual("BR-060 km 120", self.first(query).name, query)
+        self.assertEqual(["BR-060 km 12"], self.names("br-060 km 12 goiania"))
+
+    def test_a_km_the_package_does_not_have_shows_no_other_marker(self):
+        """As palavras casam soltas e a última pela metade: sem a regra, o km 1 virava o 12, o 120 e o 121, e o km 60
+        da BR-012 virava o km 12 da BR-060."""
+        for query in ("br-060 km 1", "br 012 km 060", "br-060 quilômetro 6", "br-040 km 12", "go-060 km 12", "km 1"):
+            self.assertEqual([], self.names(query), query)
+        self.assertEqual(["BR-060 km 12"], self.names("br-060 km 12"))
+        self.assertEqual(["BR-060 km 12"], self.names("km 12"))
+        # sem o número do km, quem digita vê os marcos da rodovia
+        self.assertEqual(3, len(self.names("br-060 km")))
 
     def test_match_strings_never_mix_or_with_implicit_and(self):
         """A precedência de OR muda entre a sintaxe padrão e a estendida do FTS: cada MATCH é só AND."""

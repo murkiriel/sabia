@@ -87,6 +87,7 @@ class ContractShapeTest(ContractTestCase):
         self.assertEqual({"date": OSM["timestamp"], "md5": OSM["md5"]}, self.block["osm_snapshot"])
         expected = {"ibge-malha-municipios": config.IBGE_MESH_COPY_SHA256,
                     "ibge-municipios": config.IBGE_NAMES_COPY_SHA256, "dnit-snv-marcos": config.SNV_COPY_SHA256,
+                    "rodovias-estaduais-marcos": config.STATE_ROADS_COPY_SHA256,
                     "anac-aerodromos-publicos": config.ANAC_PUBLIC_COPY_SHA256,
                     "anac-aerodromos-privados": config.ANAC_PRIVATE_COPY_SHA256,
                     "antt-postos-prf": config.PRF_COPY_SHA256}
@@ -188,7 +189,8 @@ class ConformanceFileTest(ContractTestCase):
         path = self.dist / conformance.FILE
         self.assertEqual({"file": conformance.FILE, "bytes": path.stat().st_size, "sha256": file_hash(path),
                           "bytes_unpacked": len(conformance.dumps(conformance.load(path), pretty=False)),
-                          "conformance_version": 1, "cases": {"unit": 2, "search": 1, "which_street": 1}},
+                          "conformance_version": 1, "cases": {"unit": 2, "search": 1, "which_street": 1,
+                                                              "postal_code_query": 0, "postal_code": 0}},
                          cat["conformance"])
         f = {f["id"]: f for f in cat["contract"]["files"]}["conformidade"]
         self.assertEqual(("conformance", None, None, None, [], "sabia-search-cases", ["zstd"]),

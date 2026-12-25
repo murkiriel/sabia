@@ -16,10 +16,13 @@ G7e). Passos:
    dele. Uma MATCH por combinação de alternativas, só com AND implícito (nunca OR: a precedência dele muda
    entre a sintaxe padrão e a estendida do FTS), juntadas por UNION. Toda palavra é prefixo (`termo*`), menos número e
    letra solta, que valem inteiros, exceto a última (quem digita ainda não terminou).
+   Numa busca de km ("sp 330 km 50"), dos marcos só fica o pedido (asked_km).
 6. Sem nenhum resultado, de novo com cada palavra trocada pela vizinha mais comum ("goiana" -> "goiania").
 7. Ordem: mais palavras no nome; a rua com o número da casa; do município citado; do tipo da categoria; e então uma
    nota que soma, com pesos, o casamento das palavras em ordem com o nome, o município no nome, quanto do nome a
    busca cobre, a importância (item.rank), a do município e, com `near`, a distância.
+
+Antes de tudo isso, um CEP inteiro no texto responde pelo lugar dele (_postal_search e postal_search.py, docs/CEP.md).
 """
 from __future__ import annotations
 
@@ -27,9 +30,9 @@ import itertools
 import math
 import struct
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from . import database, geo, ranks, street_lines
+from . import config, database, geo, postal_search, ranks, street_lines
 from .records import Item
 from .text import fold
 
@@ -53,6 +56,21 @@ NAME_NUMBER_WORDS = {
 }
 HOUSE_NUMBER_CONNECTORS = {"n", "no", "nr", "num", "numero"}
 MAX_HOUSE_NUMBER = 99999
+
+# O km de uma rodovia ("sp 330 km 50", "quilometro 120 da br 060"): dos marcos, só serve o que se pediu. As palavras
+# casam soltas e a última pela metade, e sem isto o km que o pacote não tem virava outro, mostrado como se fosse o
+# pedido ("sp 323 km 2" trazia o km 323 da SP-225; "sp 251 km 6", o km 60).
+KM_WORDS = {"km", "quilometro"}
+ROAD_WORDS = {"br", *(uf.lower() for uf in config.STATES)}
+
+# Num endereço com CEP o número da casa é o primeiro, e estas palavras levam o do complemento ("apto 302").
+UNIT_WORDS = {"apartamento", "apto", "apt", "ap", "sala", "sl", "loja", "lj", "andar", "torre", "box", "unidade", "un"}
+# O texto que vem com um CEP é procurado a até isto do ponto dele (ou o raio do CEP, se maior), entre os primeiros
+# POSTAL_TEXT_ROWS da busca comum: o que está longe sai depois.
+POSTAL_TEXT_M = 1_000.0
+POSTAL_TEXT_ROWS = 50
+# O tipo do bairro, que a fonte do CEP muitas vezes não escreve: quem digita "Setor Coimbra" não diz mais que "Coimbra".
+DISTRICT_FILLERS = "bairro setor residencial conjunto habitacional loteamento"
 
 # Erros de digitação: quantos aceitar pelo tamanho da palavra digitada (menos de 4 letras, nenhum), como no Organic
 # Maps; a primeira letra é a mesma ou do mesmo som (ou um h mudo no começo). A troca é pela mais perto, e entre as
@@ -124,6 +142,10 @@ class Result:
     # (`kind_match`) e a nota (`score`, arredondada a 9 casas). Para quem porta a busca conferir cada critério
     # (docs/CONFORMIDADE.md); None no "que rua é esta?".
     criteria: Optional[Dict[str, Any]] = None
+    # Só no resultado de um CEP (`cls` "postal_code"): o CEP, e o raio que cobre 9 de cada 10 endereços dele em volta
+    # do ponto; None quando o ponto é o da casa ou o da sede do município.
+    postal_code: Optional[int] = None
+    radius_m: Optional[int] = None
 
     @property
     def label(self) -> str:
@@ -310,6 +332,20 @@ def house_number_in(words: Sequence[str]) -> Optional[Tuple[int, List[str]]]:
     return None
 
 
+def asked_km(words: Sequence[str]) -> Optional[Tuple[Optional[Tuple[str, int]], int]]:
+    """((sigla, número) da rodovia, ou None se a busca não a diz; o km) quando a busca traz "km N", ou None."""
+    pairs = [(a, int(b)) for a, b in zip(words, words[1:]) if b.isdecimal()]
+    km = next((n for word, n in pairs if word in KM_WORDS), None)
+    return None if km is None else (next((p for p in pairs if p[0] in ROAD_WORDS), None), km)
+
+
+def other_marker(name: str, asked: Tuple[Optional[Tuple[str, int]], int]) -> bool:
+    """O marco ("SP-330 km 50") não é o que a busca pediu (asked_km): outro km ou outra rodovia."""
+    road, km = asked
+    words = fold(name).split()
+    return words[-1] != str(km) or (road is not None and (words[0], int(words[1])) != road)
+
+
 def _combinations(rules: _Rules, words: Sequence[str], prefix_last: bool = True) -> List[str]:
     options = []
     for n, w in enumerate(words):
@@ -416,6 +452,9 @@ def corrected(db, query: str) -> str:
 
 
 def search(db, query: str, near: Optional[Tuple[float, float]] = None, limit: int = 10) -> List[Result]:
+    code = postal_search.parse(query)
+    if code is not None:
+        return _postal_search(db, code, near, limit)
     rules = _Rules(db)
     words = fold(query).split()
     # cada palavra que não está no pacote, trocada pela mais parecida (erro de digitação); daqui em diante, só esta
@@ -427,6 +466,76 @@ def search(db, query: str, near: Optional[Tuple[float, float]] = None, limit: in
         if forced != folded:
             found = _search(db, rules, forced, near, limit)
     return found
+
+
+def _postal_search(db, code: postal_search.Query, near: Optional[Tuple[float, float]], limit: int) -> List[Result]:
+    """O lugar do CEP, com o número da casa quando o texto traz um e a rua o tem na escada. O texto que o lugar não
+    explica ("farmacia 74120-020"; a rua, num CEP que é da cidade toda) é procurado em volta dele: vem depois do CEP de
+    uma rua, que já é um lugar só, e antes dos outros."""
+    place = postal_search.find(db, code.cep)
+    if place is None:
+        return []
+    rules = _Rules(db)
+    municipality = rules.names.get(place.municipality, str(place.municipality))
+    district = rules.districts.get(place.district or 0) or place.place
+    name = place.name
+    if place.street is not None:
+        ((name,),) = _rows(db, "SELECT name FROM item WHERE id = ?", [place.street])
+    if place.kind in ("city", "municipality") or not (name or district):
+        name, district = municipality, None
+    own = Result(place.street or 0, "postal_code", f"postal_code={place.kind}", name or district or "", municipality,
+                 district, place.lat, place.lng, postal_code=place.cep, radius_m=place.radius)
+    house = _address_number(code.words)
+    point = house_position(db, place.street, house.number) if house and place.street is not None else None
+    if house and point:
+        own.lat, own.lng = point
+        own.house_number, own.radius_m = house.number, None
+    others = []
+    known = f"{own.name} {district or ''} {municipality} {DISTRICT_FILLERS}"
+    left = [w for w in (house.others if house else code.words) if w not in STOPWORDS]
+    if place.radius is not None and any(not _name_hits(rules, [w], known) for w in left):
+        others = [r for r in _around_code(db, rules, code, place, house, municipality) if r.id != place.street]
+    found = [own, *others] if place.kind == "street" else [*others[:limit - 1], own]
+    for r in found:
+        r.distance_m = None if near is None else geo.dist_m(r.lat, r.lng, *near)
+    return found[:limit]
+
+
+class HouseNumber(NamedTuple):
+    number: int
+    position: int              # a palavra do número no texto
+    others: Tuple[str, ...]    # o texto sem ele
+
+
+def _around_code(db, rules: _Rules, code: postal_search.Query, place: postal_search.Place,
+                 house: Optional[HouseNumber], municipality: str) -> List[Result]:
+    """O texto que veio com o CEP, procurado em volta dele: a rua e o número ("rua 5 120"); sem nada, a primeira parte
+    do endereço. O bairro fica de fora: com ele, a busca achava uma rua onde acha seis (docs/CEP.md)."""
+    texts = [code.words[:house.position + 1]] if house and house.position else []
+    reach = max(POSTAL_TEXT_M, float(place.radius or 0))
+    for words in dict.fromkeys([*texts, code.head]):
+        parsed = _parse(rules, " ".join(rules.correct_words(words)))
+        # o município fecha a busca, menos na categoria sozinha, que já procura por perto
+        text = [*words, municipality] if parsed.text and parsed.target is None else list(words)
+        found = [r for r in search(db, " ".join(text), near=(place.lat, place.lng), limit=POSTAL_TEXT_ROWS)
+                 if geo.dist_m(r.lat, r.lng, place.lat, place.lng) <= reach]
+        if found:
+            return found
+    return []
+
+
+def _address_number(words: Sequence[str]) -> Optional[HouseNumber]:
+    """O número da casa de um endereço com CEP: o primeiro que não é do nome da rua nem do complemento ("rua 10 152
+    apto 302" -> 152; "avenida t 63 1200 sala 5" -> 1200), ou None."""
+    for i, word in enumerate(words):
+        if not word.isdigit() or not 0 < int(word) <= MAX_HOUSE_NUMBER:
+            continue
+        before = words[i - 1] if i else ""
+        if before in HOUSE_NUMBER_CONNECTORS:
+            return HouseNumber(int(word), i, (*words[:i - 1], *words[i + 1:]))
+        if before not in NAME_NUMBER_WORDS and before not in UNIT_WORDS and (len(before) != 1 or before.isdigit()):
+            return HouseNumber(int(word), i, (*words[:i], *words[i + 1:]))
+    return None
 
 
 def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]], limit: int) -> List[Result]:
@@ -476,6 +585,11 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
                         found[row[0]] = row
                     if len(found) >= limit:
                         break
+
+    asked = asked_km(folded.split())
+    if asked:
+        found = {rid: row for rid, row in found.items()
+                 if row[2] != "highway=milestone" or not other_marker(row[3], asked)}
 
     # Só a categoria ("posto") com a posição: a busca é por perto; o nome não conta (o posto sem nome ao lado vem
     # antes do "Posto Central" a 1 km)

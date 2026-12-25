@@ -1,8 +1,8 @@
 # Confere todo dia o que está publicado e põe três issues fixas de acordo (rótulo alerta-geracao, scripts/watch.py):
 # - "Publicação parada": a geração publicada (built_at do catalogo.json) tem mais de 35 dias, os 29 do ciclo e 6 de
 #   folga. Um comentário por semana enquanto seguir parada; fecha quando sai uma geração nova.
-# - "Cópias para renovar": uma cópia versionada de fonte (IBGE, SNV, ANAC, PRF) tem mais de 120 dias. Abre uma vez, sem
-#   comentários; fecha quando as cópias novas entram no repositório.
+# - "Cópias para renovar": uma cópia versionada de fonte (IBGE, SNV, rodovias estaduais, ANAC, PRF) tem
+#   mais de 120 dias. Abre uma vez, sem comentários; fecha quando as cópias novas entram no repositório.
 # - "Fonte fora do ar": a geração publicada usou a última cópia boa de uma fonte que não respondeu. Também abre uma vez
 #   só; fecha na primeira geração publicada que lê a fonte de novo.
 #

@@ -15,9 +15,9 @@ O workflow vigia, separado, chama scripts/watch.py uma vez por dia, para o que d
 - "Publicação parada": a geração publicada (`built_at` do catalogo.json) tem mais de `STALE_DAYS` dias. Pega o silêncio,
   que a outra não vê: o gerar desligado, com erro no arquivo ou sem disparar, o interval que diz "ainda não" por engano.
   Fica fora do gerar porque um aviso que roda dentro dele cala junto com ele. Lembra uma vez por semana.
-- "Cópias para renovar": alguma cópia versionada (IBGE, SNV, ANAC, PRF) passou do limite de copies.STALE_DAYS dias. Nada
-  parou e a renovação é à mão, então ela abre uma vez e fica, sem comentários. Fecha quando as cópias novas entram no
-  repositório.
+- "Cópias para renovar": alguma cópia versionada (IBGE, SNV, rodovias estaduais, ANAC, PRF) passou do limite de
+  copies.STALE_DAYS dias. Nada parou e a renovação é à mão, então ela abre uma vez e fica, sem comentários. Fecha
+  quando as cópias novas entram no repositório.
 - "Fonte fora do ar": a geração publicada leu alguma fonte da última cópia boa, porque ela não respondeu
   (last_good.in_use, pelo índice do repositório). Sem isto, uma geração verde esconderia a fonte perdida até a cópia
   vencer. Também abre uma vez e fica; fecha na primeira geração publicada que lê a fonte de novo.
@@ -110,9 +110,9 @@ STALE = Notice(
 
 COPIES = Notice(
     "Cópias para renovar",
-    "{detail}\n\nNada parou: a geração segue com elas, mas os dados envelhecem. O script (na pasta `gerador/`) renova "
-    "todas de uma vez e imprime as linhas que mudam no `sabia/config.py` e no `README.md` do gerador; depois, os "
-    "testes e uma geração local. Execução que conferiu: {run_url}\n\n"
+    "{detail}\n\nNada parou: a geração segue com elas, mas os dados envelhecem. O comando (na pasta `gerador/`) renova "
+    "e imprime as linhas que mudam no `sabia/config.py` e no `README.md` do gerador; depois, os testes e uma geração "
+    "local. Execução que conferiu: {run_url}\n\n"
     "Esta issue não recebe comentário a cada conferência e fecha sozinha quando as cópias novas entrarem no "
     "repositório.",
     "",

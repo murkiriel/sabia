@@ -10,11 +10,14 @@ dependem dos registros do banco. Seções:
   `unit_fixtures`);
 - `search`: a busca num banco (`db`: a UF ou `base`), com o texto, a posição quando há, e os primeiros resultados
   da referência, com os critérios da ordem de cada um e a tolerância da comparação;
-- `which_street`: "que rua é esta?" de um ponto.
+- `which_street`: "que rua é esta?" de um ponto;
+- `postal_code_query` e `postal_code`: a busca por CEP (docs/CEP.md), em seções à parte para um verificador que não a
+  conhece seguir valendo: o CEP e o resto de cada texto, sem banco, e as buscas com CEP, no formato de `search`.
 
 Os casos de busca vêm de duas fontes: todos os de `buscas.json` (as travas da geração) e uma receita fixa por UF
-(`recipe_cases`), escolhida das tabelas do próprio banco em ordem de importância (`rank`, depois `id`), para cobrir
-as 27 UFs por igual. A mesma receita propõe os casos levados ao `buscas.json` (`validation_candidates`).
+(`recipe_cases` e `postal_cases`), escolhida das tabelas do próprio banco em ordem de importância (`rank`, depois
+`id`), para cobrir as 27 UFs por igual. A mesma receita propõe os casos levados ao `buscas.json`
+(`validation_candidates`).
 
 A comparação (`compare_search`, `compare_which_street`, `compare_unit`) é a que um porte deve reproduzir; o
 verificador de referência (scripts/check_conformance.py) a usa com a própria busca de referência.
@@ -32,12 +35,13 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from . import database, geo, ranks, search, search_rules, street_lines, validation
+from . import database, geo, postal_search, ranks, search, search_rules, street_lines, validation
 from .text import fold
 
 CONFORMANCE_VERSION = 1
 FILE = "sabia-conformidade.json.zst"
 SHA_FILE = FILE + ".sha256"
+SECTIONS = ("unit", "search", "which_street", "postal_code_query", "postal_code")
 
 LIMIT = 10                 # resultados pedidos em cada busca
 ORDER_EXACT = 3            # a ordem exata vale nos primeiros N; depois, o mesmo conjunto
@@ -61,9 +65,11 @@ NORMALIZATION_STYLES = ("maiusculas", "matematico", "largura_total", "pontuacao"
 BRAND_ROTATION = ("ipiranga", "shell", "petrobras", "posto shell")
 PHRASE_ROTATION = ("posto de saude", "pronto socorro", "caixa eletronico", "lava jato", "posto de gasolina",
                    "area de descanso")
-# Buscas que hoje não acham nada porque a busca não faz isso (coordenada digitada; o CEP não é exportado): ficam no
-# conjunto como lacunas conhecidas (um porte que as resolva não falha, só avisa).
-KNOWN_GAPS = {"GO": ("-16.68, -49.25", "74115-030", "cep 74115030")}
+# Buscas que hoje não acham nada porque a busca não faz isso (coordenada digitada): ficam no conjunto como lacunas
+# conhecidas (um porte que as resolva não falha, só avisa).
+KNOWN_GAPS = {"GO": ("-16.68, -49.25",)}
+# Os jeitos de escrever um CEP, em rodízio pela posição da UF.
+POSTAL_STYLES = ("{0}-{1}", "{0}{1}", "CEP {0}-{1}", "{0} {1}", "{2}.{3}-{1}")
 # A busca na base: além do município de cada UF, as rodovias federais.
 BASE_ROADS = ("br 101", "BR-116", "br 153 goias")
 HOUSE_CANDIDATES = 30      # ruas da capital com escada tentadas, da mais importante à menos
@@ -108,7 +114,7 @@ def _same_item(expected: Mapping[str, Any], got: Mapping[str, Any], coord_tol_m:
 def _attribute_problems(where: str, expected: Mapping[str, Any], got: Mapping[str, Any],
                         compare: Mapping[str, Any]) -> List[str]:
     out = []
-    for k in ("district", "house_number", "hits", "house", "elsewhere", "kind_match"):
+    for k in ("district", "house_number", "hits", "house", "elsewhere", "kind_match", "postal_code", "radius_m"):
         if k in expected and k in got and expected[k] != got[k]:
             out.append(f"{where}: {k} esperado {expected[k]!r}, veio {got[k]!r}")
     if "score" in expected and "score" in got and abs(expected["score"] - got["score"]) > compare["score_tol"]:
@@ -183,6 +189,8 @@ def result_dict(r: search.Result) -> Dict[str, Any]:
         out["distance_m"] = round(r.distance_m, 2)
     if r.criteria is not None:
         out.update({k: (round(v, 9) if k == "score" else v) for k, v in r.criteria.items()})
+    if r.postal_code is not None:
+        out.update({"postal_code": r.postal_code, "radius_m": r.radius_m})
     return out
 
 
@@ -232,13 +240,21 @@ def tolerance(found: Sequence[search.Result], limit: int) -> Dict[str, Any]:
 def search_case(db, case: Dict[str, Any], limit: int = LIMIT) -> Dict[str, Any]:
     """O caso com a saída da referência: os `limit` primeiros resultados, a tolerância e as etapas."""
     near = tuple(case["near"]) if case.get("near") else None
-    found = search.search(db, case["query"], near=near, limit=limit + EXTRA)  # type: ignore[arg-type]
+    plain = postal_search.parse(case["query"]) is None   # com um CEP, o lugar dele pode ser o último dos `limit`
+    found = search.search(db, case["query"], near=near, limit=limit + EXTRA * plain)  # type: ignore[arg-type]
     out = dict(case)
     out["limit"] = limit
     out["expected"] = [result_dict(r) for r in found[:limit]]
     out["compare"] = tolerance(found, limit)
-    out["trace"] = trace(db, case["query"], near, limit)  # type: ignore[arg-type]
+    if plain:
+        out["trace"] = trace(db, case["query"], near, limit)  # type: ignore[arg-type]
     return out
+
+
+def postal_query_dict(query: str) -> Optional[Dict[str, Any]]:
+    """O CEP e o resto de um texto (postal_search.parse), ou None."""
+    found = postal_search.parse(query)
+    return None if found is None else {"cep": found.cep, "words": list(found.words), "head": list(found.head)}
 
 
 def which_street_dict(r: Optional[search.Result]) -> Optional[Dict[str, Any]]:
@@ -276,6 +292,10 @@ def constants_section() -> Dict[str, Any]:
                     "W_DISTANCE": search.W_DISTANCE},
         "max_distance_km": search.MAX_DISTANCE_KM, "max_rank": ranks.MAX_RANK, "score_decimals": 9,
         "cell_zoom": geo.CELL_ZOOM, "coord_scale": database.SCALE, "m_per_deg": geo.M_PER_DEG,
+        "unit_words": sorted(search.UNIT_WORDS), "postal_text_m": search.POSTAL_TEXT_M,
+        "postal_text_rows": search.POSTAL_TEXT_ROWS, "district_fillers": search.DISTRICT_FILLERS.split(),
+        "postal_neighbors": postal_search.NEIGHBORS, "nearby_min_m": postal_search.NEARBY_MIN_M,
+        "nearby_spreads": postal_search.NEARBY_SPREADS, "nearby_alone_m": postal_search.NEARBY_ALONE_M,
     }
 
 
@@ -505,6 +525,27 @@ def unit_fixtures() -> Dict[str, Any]:
     return {"vocab": [list(v) for v in UNIT_VOCAB], "municipalities": [list(m) for m in UNIT_MUNICIPALITIES]}
 
 
+# O que é um CEP, o que parece e não é, e o endereço que vem junto.
+_POSTAL_QUERIES = [
+    ("74120-020", None), ("74120020", None), ("74120 020", None), ("74.120-020", None), ("74120 - 020", None),
+    ("74120\u2013020", "meia-risca"), ("74120\u00a0020", "espaço sem quebra"), ("CEP: 74120-020", None),
+    ("CEP74120020", None), ("(74120-020)", None), ("01310-100", "começa com zero"), ("Goiânia,74120-020", None),
+    ("152,74120-020", None), ("74120-020,152", None), ("74120-020 74120-030", "vale o primeiro"),
+    ("Rua 10, 152 - Setor Oeste, Goiânia - GO, 74120-020, Brasil", None), ("74120-020 - Av. T-30, 2515", None),
+    ("farmácia 74120-020", None), ("Rua Goiás 74120-020 Alexânia/GO", None), ("74120-020 GO", None),
+    ("74120", "incompleto"), ("7412002", "incompleto"), ("74120-02", "incompleto"), ("741200201", "9 dígitos"),
+    ("99999-9999", "celular"), ("(62) 3212-3456", "telefone"), ("62999998888", "celular"),
+    ("123.456.789-00", "CPF"), ("12.345.678/0001-90", "CNPJ"), ("-16.68695049, -49.26502000", "coordenada"),
+    ("-16,68695049 -49,26502000", "coordenada com vírgula"), ("00000-000", "não existe"),
+    ("٧٤١٢٠-٠٢٠", "dígitos árabes"), ("rua 10 152", None), ("", None),
+]
+
+
+def postal_query_cases() -> List[Dict[str, Any]]:
+    return [{"id": f"cep-{n:02d}", "query": query, **({"note": note} if note else {}),
+             "expected": postal_query_dict(query)} for n, (query, note) in enumerate(_POSTAL_QUERIES, 1)]
+
+
 # --- A receita por UF -----------------------------------------------------------------------------------------------
 
 def _one(db, sql: str, params: Iterable = ()) -> Optional[tuple]:
@@ -663,6 +704,70 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
         out.append({"type": "rodovia", "query": f"{road[0].lower()} {fold(road[1])}"})
     for query in KNOWN_GAPS.get(uf, ()):
         out.append({"type": "lacuna", "query": query, "known_gap": True})
+    return out
+
+
+def _postal(cep: int, style: str = "{0}-{1}") -> str:
+    text = f"{cep:08d}"
+    return style.format(text[:5], text[5:], text[:2], text[2:5])
+
+
+def _postal_house(db, capital_code: int) -> Optional[Tuple[int, Any]]:
+    """(CEP, a rua com o número da casa) da rua mais importante da capital com CEP e números em que a referência acha
+    um número do meio da escada pelo CEP."""
+    rows = db.execute("SELECT p.cep, h.rungs FROM postal_code p JOIN item i ON i.id = p.street JOIN house_number h ON "
+                      "h.street = i.id WHERE i.municipality = ? ORDER BY i.rank DESC, i.id, p.cep LIMIT ?",
+                      [capital_code, HOUSE_CANDIDATES]).fetchall()
+    for cep, blob in rows:
+        numbers = sorted(set(struct.unpack(f"<{len(blob) // 4}i", blob)[2::5]))   # degrau: lado, pedaço, número...
+        found = search.search(db, f"{_postal(cep)}, {numbers[len(numbers) // 2]}", limit=1)
+        if found and found[0].house_number is not None:
+            return cep, found[0]
+    return None
+
+
+def postal_cases(db, uf: str) -> List[Dict[str, Any]]:
+    """Os casos de CEP da receita para uma UF, só a entrada: o CEP de uma rua importante da capital, com e sem o
+    endereço em volta; o de uma área, o geral de uma cidade (sozinho e com uma rua dela), um que não está na lista, e
+    outra busca em volta de um CEP."""
+    code, index = CAPITALS[uf], sorted(CAPITALS).index(uf)
+    seat = _seat(db, code)
+    if seat is None or not search._has_table(db, "postal_code"):
+        return []
+    capital, lat, lng = seat
+    out: List[Dict[str, Any]] = []
+    house = _postal_house(db, code)
+    if house:
+        cep, found = house
+        address = f"{found.name}, {found.house_number} - {found.district or 'Centro'}, {capital} - {uf}"
+        out += [{"type": "cep_rua", "query": _postal(cep, POSTAL_STYLES[index % len(POSTAL_STYLES)])},
+                {"type": "cep_numero", "query": f"{_postal(cep)}, {found.house_number}"},
+                {"type": "cep_endereco", "query": f"{address}, {_postal(cep)}, Brasil"},
+                {"type": "cep_e_busca", "query": f"farmacia {_postal(cep)}", "near": [round(lat, 5), round(lng, 5)]}]
+    only_name = _one(db, "SELECT cep FROM postal_code WHERE kind = 0 AND street IS NULL ORDER BY cep LIMIT 1")
+    area = _one(db, "SELECT cep FROM postal_code WHERE kind = 1 ORDER BY cep LIMIT 1")
+    city = _one(db, "SELECT p.cep, m.name, m.id FROM postal_code p JOIN municipality m ON m.id = p.municipality "
+                    "WHERE p.kind = 2 ORDER BY p.cep LIMIT 1")
+    missing = _one(db, "SELECT cep + 1 FROM postal_code a WHERE kind = 0 AND municipality = ? AND cep % 1000 < 899 "
+                       "AND NOT EXISTS (SELECT 1 FROM postal_code b WHERE b.cep = a.cep + 1) ORDER BY cep LIMIT 1",
+                   [code])
+    out += [{"type": kind, "query": _postal(row[0])} for kind, row in
+            (("cep_so_nome", only_name), ("cep_area", area), ("cep_cidade", city), ("cep_fora_da_lista", missing))
+            if row]
+    street = _main_street(db, city[2]) if city else None
+    if city and street:
+        out.append({"type": "cep_cidade_e_rua", "query": f"{street[1]}, {city[1]} - {uf}, {_postal(city[0])}"})
+    return out
+
+
+def base_postal_inputs(db, states: Sequence[str]) -> List[Dict[str, Any]]:
+    """O CEP na base: em cada UF, o primeiro começo de CEP da capital."""
+    out = []
+    for uf in states if search._has_table(db, "postal_area") else ():
+        row = _one(db, "SELECT prefix FROM postal_area WHERE municipality = ? ORDER BY prefix LIMIT 1",
+                   [CAPITALS[uf]])
+        if row:
+            out.append({"type": "cep_base", "uf": uf, "query": _postal(row[0] * 1000 + 10)})
     return out
 
 
@@ -826,6 +931,8 @@ def build(dbs: Mapping[str, Path], validation_cases: Sequence[Mapping[str, Any]]
         "unit": unit_cases(rules, fixtures),
         "search": [],
         "which_street": [],
+        "postal_code_query": postal_query_cases(),
+        "postal_code": [],
     }
     seen = set()
     for name in ["base", *states]:
@@ -833,7 +940,7 @@ def build(dbs: Mapping[str, Path], validation_cases: Sequence[Mapping[str, Any]]
             continue
         with closing(sqlite3.connect(f"file:{dbs[name]}?mode=ro", uri=True)) as db:
             if name == "base":
-                inputs = base_inputs(db, states)
+                inputs = base_inputs(db, states) + base_postal_inputs(db, states)
                 for n, c in enumerate(inputs, 1):
                     c["id"] = f"base-{n:02d}"
                     c["origin"] = "receita"
@@ -843,7 +950,7 @@ def build(dbs: Mapping[str, Path], validation_cases: Sequence[Mapping[str, Any]]
                            **({"near": list(c["near"])} if "near" in c else {}), "origin": "buscas.json"}
                           for n, c in enumerate(mine, 1)]
                 counters: Dict[str, int] = {}
-                for c in recipe_cases(db, name):
+                for c in recipe_cases(db, name) + postal_cases(db, name):
                     counters[c["type"]] = counters.get(c["type"], 0) + 1
                     suffix = "" if counters[c["type"]] == 1 else f"-{counters[c['type']]}"
                     inputs.append({"id": f"{name}-{c['type']}{suffix}", "uf": name, **c, "origin": "receita"})
@@ -856,8 +963,10 @@ def build(dbs: Mapping[str, Path], validation_cases: Sequence[Mapping[str, Any]]
                     continue
                 seen.add(key)
                 c["db"] = name
-                doc["search"].append(search_case(db, c))
-        log(f"[conformidade] {name}: {sum(1 for c in doc['search'] if c['db'] == name)} buscas")
+                section = "search" if postal_search.parse(c["query"]) is None else "postal_code"
+                doc[section].append(search_case(db, c))
+        log(f"[conformidade] {name}: {sum(1 for c in doc['search'] if c['db'] == name)} buscas e "
+            f"{sum(1 for c in doc['postal_code'] if c['db'] == name)} com CEP")
     return doc
 
 
@@ -907,7 +1016,7 @@ def summary(doc: Mapping[str, Any]) -> Dict[str, Any]:
     """Quantos casos por seção, por tipo e por UF (para o relatório e para o log)."""
     by_type: Dict[str, int] = {}
     by_uf: Dict[str, int] = {}
-    for c in doc["search"]:
+    for c in [*doc["search"], *doc.get("postal_code", [])]:
         by_type[c["type"]] = by_type.get(c["type"], 0) + 1
         by_uf[c["db"]] = by_uf.get(c["db"], 0) + 1
     for c in doc["which_street"]:
@@ -915,7 +1024,7 @@ def summary(doc: Mapping[str, Any]) -> Dict[str, Any]:
     by_fn: Dict[str, int] = {}
     for c in doc["unit"]:
         by_fn[c["fn"]] = by_fn.get(c["fn"], 0) + 1
-    return {"unit": len(doc["unit"]), "search": len(doc["search"]), "which_street": len(doc["which_street"]),
+    return {**{section: len(doc.get(section, [])) for section in SECTIONS},
             "by_type": dict(sorted(by_type.items())), "by_db": dict(sorted(by_uf.items())),
             "by_fn": dict(sorted(by_fn.items()))}
 
@@ -952,6 +1061,9 @@ class Reference:
     def which_street(self, db: str, lat: float, lng: float) -> Optional[Dict[str, Any]]:
         return which_street_dict(search.which_street(self.db(db), lat, lng))
 
+    def postal_code_query(self, query: str) -> Optional[Dict[str, Any]]:
+        return postal_query_dict(query)
+
     def trace(self, db: str, query: str, near: Optional[Sequence[float]], limit: int) -> Dict[str, Any]:
         return trace(self.db(db), query, (near[0], near[1]) if near else None, limit)
 
@@ -960,10 +1072,10 @@ def check(doc: Mapping[str, Any], impl: Any, available: Iterable[str]) -> Dict[s
     """Roda os casos no porte `impl` (com os métodos de Reference; `trace` é opcional) e devolve o relatório:
     {seção: {"passed", "failed", "warned", "skipped"}, "failures": [...], "warnings": [...]}. Os casos de um banco
     fora de `available` (ausente ou de outra geração) são pulados. Caso `informative` (Unicode raro) ou `known_gap`
-    (lacuna conhecida) que difere vira aviso, não falha; as etapas (`trace`) que diferem também."""
+    (lacuna conhecida) que difere vira aviso, não falha; as etapas (`trace`) que diferem também. Um conjunto
+    de antes da busca por CEP não tem as seções dela."""
     available = set(available)
-    report: Dict[str, Any] = {s: {"passed": 0, "failed": 0, "warned": 0, "skipped": 0}
-                              for s in ("unit", "search", "which_street")}
+    report: Dict[str, Any] = {s: {"passed": 0, "failed": 0, "warned": 0, "skipped": 0} for s in SECTIONS}
     report["failures"], report["warnings"] = [], []
 
     def record(section: str, case: Mapping[str, Any], problems: List[str]) -> None:
@@ -981,18 +1093,23 @@ def check(doc: Mapping[str, Any], impl: Any, available: Iterable[str]) -> Dict[s
             record("unit", case, compare_unit(case, impl.unit(case["fn"], case["args"])))
         except Exception as e:  # noqa: BLE001 - uma função que falta ou quebra é uma falha do caso, não do verificador
             record("unit", case, [f"{case['fn']}: {e.__class__.__name__}: {e}"])
-    for case in doc["search"]:
-        if case["db"] not in available:
-            report["search"]["skipped"] += 1
-            continue
-        got = impl.search(case["db"], case["query"], case.get("near"), case["limit"])
-        problems = compare_search(case, got)
-        record("search", case, problems)
-        if problems and hasattr(impl, "trace") and "trace" in case:
-            steps = compare_trace(case["trace"], impl.trace(case["db"], case["query"], case.get("near"),
-                                                             case["limit"]))
-            if steps:
-                report["warnings"].append({"id": case["id"], "problems": ["etapas: " + s for s in steps]})
+    for section in ("search", "postal_code"):
+        for case in doc.get(section, []):
+            if case["db"] not in available:
+                report[section]["skipped"] += 1
+                continue
+            got = impl.search(case["db"], case["query"], case.get("near"), case["limit"])
+            problems = compare_search(case, got)
+            record(section, case, problems)
+            if problems and hasattr(impl, "trace") and "trace" in case:
+                steps = compare_trace(case["trace"], impl.trace(case["db"], case["query"], case.get("near"),
+                                                                 case["limit"]))
+                if steps:
+                    report["warnings"].append({"id": case["id"], "problems": ["etapas: " + s for s in steps]})
+    for case in doc.get("postal_code_query", []):
+        found = _plain(impl.postal_code_query(case["query"]))
+        record("postal_code_query", case, [] if found == case["expected"] else [
+            f"{case['query']!r}: esperado {_short(case['expected'])}, veio {_short(found)}"])
     for case in doc["which_street"]:
         if case["db"] not in available:
             report["which_street"]["skipped"] += 1
@@ -1037,6 +1154,7 @@ def self_check(doc: Mapping[str, Any], db_paths: Mapping[str, Path]) -> List[str
 EXAMPLE_SEARCH = ("base-01", "base-04", "GO-municipio", "GO-normalizacao", "GO-erro_digitacao", "GO-prefixo",
                   "GO-numero_casa", "GO-categoria_perto", "GO-marca", "GO-lacuna", "DF-rua", "DF-frase_categoria")
 EXAMPLE_WHICH_STREET = ("GO-que_rua-rua", "GO-que_rua-sem_rua")
+EXAMPLE_POSTAL_CODE = ("GO-cep_rua", "GO-cep_endereco", "GO-cep_cidade", "GO-cep_fora_da_lista", "DF-cep_so_nome")
 
 
 def example(doc: Mapping[str, Any]) -> Dict[str, Any]:
@@ -1044,7 +1162,8 @@ def example(doc: Mapping[str, Any]) -> Dict[str, Any]:
     out = dict(doc)
     out["search"] = [c for c in doc["search"] if c["id"] in EXAMPLE_SEARCH]
     out["which_street"] = [c for c in doc["which_street"] if c["id"] in EXAMPLE_WHICH_STREET]
-    used = {c["db"] for c in out["search"] + out["which_street"]}
+    out["postal_code"] = [c for c in doc["postal_code"] if c["id"] in EXAMPLE_POSTAL_CODE]
+    used = {c["db"] for c in out["search"] + out["which_street"] + out["postal_code"]}
     out["packages"] = {k: v for k, v in doc["packages"].items() if k in used}
     out["states"] = [s for s in doc["states"] if s in used]
     return out

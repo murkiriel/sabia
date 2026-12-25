@@ -37,6 +37,7 @@ python scripts/publish.py --release     # sobe os pacotes numa release e grava o
 python scripts/preflight.py             # as fontes baixadas na hora respondem? (GET de 1 byte em cada, ~1 min)
 python scripts/due.py                   # está na hora de gerar de novo? (só responde; não gera)
 python scripts/update_copies.py         # renova as cópias do IBGE, do SNV, da ANAC e da PRF (de uma conexão no Brasil)
+python scripts/update_copies.py --state-roads   # renova a dos marcos das rodovias estaduais
 python -m unittest discover -s tests -t .
 python -m ruff check .
 python -m mypy .
@@ -57,25 +58,33 @@ cabeçalho do arquivo, e o catálogo sai com `osm.url` = `local` (não serve par
 | CNES (Ministério da Saúde, CSV nacional num zip, ~56 MB, refeito todo dia) | `cnes_estabelecimentos.zip` | Hospitais, UPAs e prontos-socorros abertos 24 horas (HS3) |
 | Overture Maps, lugares (versão mais nova pela listagem do S3 público; recorte do Brasil, ~190 MB, ~6 min daqui) | `overture_lugares.parquet` | Comércio e serviços que faltam no OpenStreetMap (HS4) |
 | SNV do DNIT (WFS do DNITGeo, a versão em vigor, só eixo principal construído; **cópia versionada** dos marcos já calculados, `gerador/dnit_snv_marcos.json.gz`, 0,9 MB) | `dnit_snv_marcos.json` | Os quilômetros das rodovias federais (HS6) |
+| Rodovias estaduais: a malha e as placas do DER-SP, os marcos da Artesp e a malha da GOINFRA (~60 MB; **cópia versionada** dos marcos já calculados, `gerador/rodovias_estaduais_marcos.json.gz`, 0,2 MB) | `rodovias_estaduais_marcos.json` | Os quilômetros das rodovias estaduais de São Paulo e de Goiás |
 | Aeródromos públicos e privados da ANAC (dados abertos, JSON, ~0,3 e ~2,5 MB; **cópias versionadas** `gerador/anac_aerodromos_*.json.gz`) | `anac_aerodromos_publicos.json`, `anac_aerodromos_privados.json` | Aeroportos e pistas (HS8) |
 | GeoNames, o Brasil e os nomes alternativos do Brasil (CC BY 4.0, ~7 e ~3 MB) | `geonames_lugares.zip`, `geonames_nomes.zip` | Nomes alternativos em português e pontos turísticos (HS9) |
 | Wikidata, consulta SPARQL dos pontos turísticos do Brasil (CC0, JSON) | `wikidata_turismo.json` | Pontos turísticos e os apelidos deles (HS9) |
 | API de revendedores da ANP (sem conta; UF por UF, com 5 s entre pedidos por causa do limite do Cloudflare; ~46 mil postos, ~3 min) | `anp_postos.json` | Postos de combustível em operação, com a posição geográfica (HS10) |
+| Catálogo de Escolas do INEP com ponto, no parquet do pacote geobr (GitHub do Ipea, ~18 MB, um arquivo por ano) | `inep_escolas.parquet` | Escolas ativas que faltam no mapa, e o nome oficial das que ele tem |
 
-A malha municipal, a lista de municípios, o SNV, as listas da ANAC e a da PRF **não são baixadas**: a geração usa
-as cópias versionadas no repositório (gzip), conferidas pelo sha256 do conteúdo (`config.*_COPY_SHA256`) e pela regra
-de cada uma (o país inteiro; o mínimo de marcos e de aeródromos; a lista da PRF); só então vão para `data/raw/`. De
-2026-11-04 a 2026-11-09 todas as gerações agendadas caíram no download da malha: a API do IBGE não respondia aos
-executores do GitHub Actions; uma sonda de 2026-11-10 mostrou o mesmo no WFS do DNIT e nos dados abertos da ANAC (as
-outras fontes responderam), e na tarde do mesmo dia a ANTT passou a recusar também. Do SNV (128 MB) a cópia guarda só
-os marcos de km já calculados. Para renovar as cópias (município novo, versão nova do SNV, aeródromos novos):
-`python scripts/update_copies.py` de uma conexão que alcance as fontes, que confere cada uma e imprime os sha256 e as
-datas para o `config.py`; depois, testes e uma geração local. As fontes mudam pouco (a malha uma vez por ano, o SNV
-algumas vezes por ano), então 3 renovações por ano bastam. Uma cópia com mais de 120 dias (`copies.STALE_DAYS`) não
-trava a geração, mas vira aviso no log do Actions, no `relatorio.json` (`old_copies`), nas notas da release e na issue
-"Cópias para renovar" (abaixo).
+A malha municipal, a lista de municípios, o SNV, as rodovias estaduais, as listas da ANAC e a da PRF **não são
+baixadas**: a geração usa as cópias versionadas no repositório (gzip), conferidas pelo sha256 do conteúdo
+(`config.*_COPY_SHA256`) e pela regra de cada uma (o país inteiro; o mínimo de marcos e de aeródromos; a lista da PRF);
+só então vão para `data/raw/`. De 2026-11-04 a 2026-11-09 todas as gerações agendadas caíram no download da malha: a API
+do IBGE não respondia aos executores do GitHub Actions; uma sonda de 2026-11-10 mostrou o mesmo no WFS do DNIT e nos
+dados abertos da ANAC (as outras fontes responderam), e na tarde do mesmo dia a ANTT passou a recusar também. Do SNV
+(128 MB) a cópia guarda só os marcos de km já calculados.
 
-**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10).
+Para renovar as cópias (município novo, versão nova do SNV, aeródromos novos): `python scripts/update_copies.py` de uma
+conexão que alcance as fontes, que confere cada uma e imprime os sha256 e as datas para o `config.py`; depois, testes e
+uma geração local. As fontes mudam pouco (a malha uma vez por ano, o SNV algumas vezes por ano), então 3 renovações por
+ano bastam. Uma cópia com mais de 120 dias (`copies.STALE_DAYS`) não trava a geração, mas vira aviso no log do Actions,
+no `relatorio.json` (`old_copies`), nas notas da release e na issue "Cópias para renovar" (abaixo). A dos marcos das
+rodovias estaduais se renova à parte, com `--state-roads`: baixa os quatro arquivos, usa o CNEFE de Goiás, refaz a conta
+(`sabia/state_roads.py`) e diz quantos km entram (~1 min).
+
+**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10; a das rodovias estaduais, de 2026-12-25).
+Na mesma hora, ver se o Ipea já publicou as escolas do Censo Escolar seguinte (`config.SCHOOLS_URL`, hoje as de 2025) e
+a GOINFRA, a malha de outro ano (`config.STATE_ROADS_GO_URL`, hoje a de 2025): são endereços de um ano, que não mudam
+sozinhos.
 
 As outras fontes são conferidas no cache e no download: uma API pode responder 200 com uma página de erro. Com
 resposta ruim (status de erro ou conteúdo que não passa), são até 3 tentativas, com 30 s e depois 60 s de espera, e
@@ -83,14 +92,15 @@ cada tentativa faz até 3 conexões de 45 s sem resposta (~10 min no pior caso p
 cada uma vai para o log com o status, o `Content-Type`, o tamanho e o começo do corpo, e o corpo fica em
 `data/raw/<arquivo>.<tentativa>.invalido` (o workflow leva esses arquivos para o artefato).
 
-**Última cópia boa** (`sabia/last_good.py`): se as localidades do IBGE, o GeoNames, o Wikidata ou a ANP não respondem
-(rede, bloqueio, página de erro), a geração usa a cópia da última geração publicada, com `::warning::` e a data no log,
-em vez de cair. Os arquivos (~18 MB em gzip; da ANP, só os campos que o gerador lê) ficam na release fixa
-[`fontes-ultima`](https://github.com/Murkiriel/sabia/releases/tag/fontes-ultima), e o índice, com o sha256 e a data de
-cada um, em `gerador/fontes-ultima.json`. A publicação os guarda, depois de a geração passar nas travas; a primeira
-publicação com este código cria a release e o índice. Uma cópia com mais de 90 dias não serve: a geração falha de
-verdade. O extrato do OpenStreetMap, o CNEFE, a Overture e o CNES ficam fora pelo tamanho: sem eles a geração falha,
-como sempre. O registro da geração (`geracao.json`) marca com `last_good_copy` a fonte lida da cópia, com a data dela.
+**Última cópia boa** (`sabia/last_good.py`): se as localidades do IBGE, o GeoNames, o Wikidata, a ANP ou as escolas do
+INEP não respondem (rede, bloqueio, página de erro), a geração usa a cópia da última geração publicada, com
+`::warning::` e a data no log, em vez de cair. Os arquivos (~35 MB em gzip; da ANP, só os campos que o gerador lê) ficam
+na release fixa [`fontes-ultima`](https://github.com/Murkiriel/sabia/releases/tag/fontes-ultima), e o índice, com o
+sha256 e a data de cada um, em `gerador/fontes-ultima.json`. A publicação os guarda, depois de a geração passar nas
+travas; a primeira publicação com este código cria a release e o índice. Uma cópia com mais de 90 dias não serve: a
+geração falha de verdade. O extrato do OpenStreetMap, o CNEFE, a Overture e o CNES ficam fora pelo tamanho: sem eles a
+geração falha, como sempre. O registro da geração (`geracao.json`) marca com `last_good_copy` a fonte lida da cópia, com
+a data dela.
 
 As fontes novas (Parte 9 da pesquisa) são baixadas e conferidas desse jeito, cada uma com
 a sua regra (formato, colunas, um mínimo de registros). A data de cada fonte conferida (o `Last-Modified` do site;
@@ -110,6 +120,8 @@ dependências travadas do `requirements.txt` e sem dados baixados.
 | build | `sabia/records.py` | Os registros de cada estado, cada um no município cujo polígono contém o ponto dele (`sabia/municipalities.py`) |
 | build | `sabia/districts.py` | Os bairros de cada estado e o bairro de cada registro |
 | build | `sabia/street_lines.py` | O traçado de cada rua, simplificado a 10 m, para o "que rua é esta?" |
+| build | `sabia/cnefe.py` | A escada de números de cada rua, do CNEFE do Censo 2022 (um zip por UF, 2,8 GB ao todo), lido uma vez, linha a linha ([`docs/ENDERECOS.md`](../docs/ENDERECOS.md)) |
+| build | `sabia/osm_postal.py`, `sabia/postal_codes.py`, `sabia/postal_table.py` | O CEP: os do OpenStreetMap numa leitura própria do extrato (20 s); os do CNEFE na mesma leitura dos números, separados em arquivos temporários; em que ponto fica cada um; e a tabela, com a rua e o bairro do pacote ([`docs/CEP.md`](../docs/CEP.md)) |
 | build | `sabia/database.py` | Os bancos SQLite (FTS4, tabelas de busca de `sabia/search_rules.py`, `meta`) e a compactação zstd 19; formato em [`docs/FORMATO.md`](../docs/FORMATO.md) |
 | build | `sabia/build.py` | A etapa inteira: lê o extrato uma vez, grava os bancos em `data/build/` e os pacotes e o `pacotes.json` em `data/dist/` |
 | validate | `sabia/validation.py` | As travas (abaixo) e o `data/dist/relatorio.json` |
@@ -147,10 +159,12 @@ OpenStreetMap e antes dos bairros (ganha bairro como os outros). O município é
 | Postos da PRF (ANTT) | `sabia/prf.py` | `poi` `amenity=police`, "PRF - Polícia Rodoviária Federal, BR-060 km 182", só os ativos | Posto de polícia da PRF (pelo nome) ou sem nome a até 250 m: em GO e no DF, 14 das 16 unidades já estão no OpenStreetMap, a 4 a 202 m |
 | Overture Maps | `sabia/overture.py` | `poi` com o `kind` do OpenStreetMap quando a categoria tem um que a busca usa (posto, hospital, farmácia, hotel, restaurante, oficina, borracharia...), senão `overture=<categoria>`; só confiança de 0,6 ou mais, com categoria, sem lugares naturais e marcos (ficam com o OpenStreetMap) e sem o que vem da Foursquare | Lugar ou ponto de interesse de nome parecido (as palavras de um contidas nas do outro, ou metade em comum) a até 300 m, ou sem nome e do mesmo `kind` |
 | SNV do DNIT | `sabia/snv.py` | `poi` `highway=milestone`, "BR-060 km 120": um por km inteiro de cada trecho de eixo principal construído, na fração da linha entre o km inicial e o final; o km recomeça em cada UF. Contra 572 pontos de km conhecidos (PRF e edificações da ANTT): mediana de 286 m, 71% a até 1 km; em trechos concedidos com numeração antiga, a placa fica a vários km | Marco de mesmo nome a até 1 km |
+| DER-SP, Artesp e GOINFRA | `sabia/state_roads.py` | `poi` `highway=milestone`, "SP-330 km 50", só o km que uma segunda fonte confirma: em São Paulo, as placas (16.792 dos 17.046 km da malha); em Goiás, os endereços do Censo (187 dos 21.415). Contra 1.066 radares do DER-SP: mediana de 75 m, 97% a até 1 km ([`docs/DECISOES.md`](../docs/DECISOES.md), D17) | Marco de mesmo nome a até 1 km |
 | ANAC | `sabia/anac.py` | `poi` `aeroway=aerodrome`, "Aeródromo Fazenda Boa Vista (SWXX)" (sem "Aeródromo" quando o nome já diz), sem os interditados | Aeródromo do OpenStreetMap a até 1,5 km, qualquer nome: em GO, 17 dos 19 públicos a até 676 m; 82 dos 243 privados a até 1 km |
 | GeoNames | `sabia/geonames.py` | Os nomes em português e os históricos de cada lugar habitado e ponto turístico vão para o índice de busca do registro de nome parecido a até 3 km (o nome mostrado não muda; até 5 por registro); cachoeiras, cavernas, praias, picos, fontes e parques novos entram como `poi` com o `kind` do OpenStreetMap | Registro de nome parecido a até 2 km |
 | Wikidata | `sabia/wikidata.py` | Como o GeoNames, com os itens de cachoeira, caverna, praia, montanha, atração turística, mirante, parque nacional, fonte termal e torre de observação, e os apelidos em português | Como o GeoNames |
 | ANP | `sabia/anp.py` | `poi` `amenity=fuel`, "Posto Ipiranga" (Vibra é Petrobras; Raízen, Shell) ou, bandeira branca, a razão social sem "Ltda"; sem os interditados. O posto sem nome do pacote a até 100 m ganha o nome da ANP | Posto do pacote a até 100 m: em GO, 1.122 dos 2.019 postos da ANP (59 por acaso, com os pontos deslocados 333 m) |
+| INEP | `sabia/schools.py`, `sabia/school_names.py` | `poi` `amenity=school`, só as ativas com ponto que não contradiz o endereço; o nome arrumado (o tipo na frente, por extenso quando não há dúvida, os acentos do pacote) e as palavras da rede no índice ("escola municipal", numa EMEF). A escola do pacote que só diz o tipo ganha o nome; a que tem o nome mais curto, o oficial no índice | Casadas uma a uma com o pacote pelo nome, a até 3 km. A que sobra não entra a até 100 m de outra, com palavra em comum a até 500 m, nem com o nome de uma do município, a não ser que essa já seja outra do cadastro. No país: 57.028 entram, 70.700 já estavam, 17.729 ficam de fora ([`docs/DECISOES.md`](../docs/DECISOES.md), D16) |
 | CNES (Ministério da Saúde) | `sabia/cnes.py` | `poi` `amenity=hospital`: hospital geral ou especializado, unidade mista, pronto-socorro e UPA com atendimento 24 horas, sem desativação, com o ponto no município que o cadastro declara; nome fantasia em caixa de título | Registro de saúde (hospital, clínica, consultório, `healthcare=*`) a até 500 m sem nome ou com uma palavra do nome em comum (fora as genéricas) |
 | Todas, no fim | `sabia/dedup.py` | Nada novo: o mesmo lugar duas vezes vira um (o ponto e a área do mesmo lugar no OpenStreetMap, a Overture com o nome escrito de outro jeito). Fica o do mapa, depois o nome com acento; os outros nomes vão para o índice de busca dele. GO e DF de 2026-09: 577 juntados | Ponto de interesse ou lugar do mesmo `kind` a até 150 m com o mesmo nome palavra por palavra (sem artigo nem "Ltda"), com erro de digitação só em palavra de 4 letras ou mais; número, letra solta e direção ("leste", "oeste", "entrada"...) iguais |
 
@@ -197,11 +211,13 @@ A etapa `validate` não deixa montar o catálogo se:
 - **(a) buscas de verdade:** algum caso de [`buscas.json`](buscas.json) não traz o resultado esperado até a posição
   `top` (nome igual ou contido, município, bairro, tipo, número da casa e/ou um ponto com raio; com `near`, a busca
   é feita dessa posição e `within_m` limita a distância), pela busca de referência (`sabia/search.py`, as regras de
-  [`docs/CONSUMO.md`](../docs/CONSUMO.md)). Hoje, 267 casos: em Goiás, as 50 buscas da medição (menos a PUC, escrita
+  [`docs/CONSUMO.md`](../docs/CONSUMO.md)). Hoje, 301 casos: em Goiás, as 50 buscas da medição (menos a PUC, escrita
   "universidadfe" no OpenStreetMap), número da casa, erro de digitação e 18 buscas com a posição; 21 do DF; em cada
   uma das outras 25 UFs, a capital, uma segunda cidade e uma avenida da capital, e os 4 casos da receita de
-  [`docs/CONFORMIDADE.md`](../docs/CONFORMIDADE.md#casos-levados-às-travas) (3 no MA). O `relatorio.json` traz também o
-  MRR (a média de 1/posição do resultado certo) e o placar de cada UF;
+  [`docs/CONFORMIDADE.md`](../docs/CONFORMIDADE.md#casos-levados-às-travas) (3 no MA); e 31 com CEP: uma rua em cada UF,
+  com o nome e o ponto conferidos em outra fonte ([`docs/CEP.md`](../docs/CEP.md)), e 4 de Goiás; e 3 de km de rodovia
+  (dois de Goiás e um de São Paulo). O `relatorio.json`
+  traz também o MRR (a média de 1/posição do resultado certo) e o placar de cada UF;
 - **(b) cobertura:** falta no banco do estado algum município do IBGE com polígono, ou falta ponto na base para um
   município de estado gerado;
 - **(e) SQLite antigo:** o esquema usa algo que o SQLite 3.22 (o do Android 10) não tem (FTS5, R-Tree, STRICT,
@@ -220,8 +236,8 @@ E registra no `relatorio.json`:
 - o resultado de cada busca e os problemas.
 
 A **(c) queda de registros** em relação à geração publicada (mais de 5% no total de um estado, ou numa classe com pelo
-menos 1.000 registros, ou um estado que sumiu) é conferida na publicação, contra o `catalogo.json` publicado
-(`validation.drops`).
+menos 1.000 registros, ou nos CEPs, ou um estado que sumiu) é conferida na publicação, contra o `catalogo.json`
+publicado (`validation.drops`).
 
 Medido aqui (DF e GO, extrato do Centro-Oeste de 2026-09-29): 69 de 69 buscas, 0 problemas, as buscas iguais no
 SQLite 3.22, 184 ruas locais suspeitas (163 em GO, 21 no DF); a etapa leva ~4 s.
@@ -268,7 +284,7 @@ agendamento não gera** (`github.repository == 'Murkiriel/sabia'`).
 
 Antes de instalar as dependências, o passo "Fontes respondem?" roda `scripts/preflight.py` (lógica em
 `sabia/preflight.py`): um GET de 1 byte (`Range: bytes=0-0`), com 3 tentativas de 20 s, em cada fonte baixada na hora
-(OpenStreetMap, localidades e CNEFE do IBGE, CNES, Overture, GeoNames, Wikidata, ANP). Se alguma não responde ao
+(OpenStreetMap, localidades e CNEFE do IBGE, CNES, Overture, GeoNames, Wikidata, ANP, INEP). Se alguma não responde ao
 executor, a geração falha ali, em ~1 min, e o erro lista o que não respondeu e por quê; as de cópia versionada não
 entram. Uma fonte com a última cópia boa em dia (e no ar) só dá aviso, e a geração segue.
 

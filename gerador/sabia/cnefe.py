@@ -20,7 +20,7 @@ import io
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, List, Mapping, Sequence, Tuple
+from typing import Callable, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from . import geo
 from .records import Item, Ladder, Rung
@@ -72,8 +72,10 @@ def ladder(addrs: Sequence[Tuple[int, float, float]]) -> List[Rung]:
     return out
 
 
-def _rows(path: Path) -> Iterator[Tuple[str, str, int, float, float]]:
-    """(município, logradouro, número, lat, lng) dos endereços numerados com a coordenada do próprio endereço."""
+def _rows(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None
+          ) -> Iterator[Tuple[str, str, int, float, float]]:
+    """(município, logradouro, número, lat, lng) dos endereços numerados com a coordenada do próprio endereço. `each`
+    recebe toda linha do arquivo, com número ou não (o CEP, postal_codes.py, sem ler o arquivo de novo)."""
     with zipfile.ZipFile(path) as z:
         for info in z.infolist():
             if not info.filename.lower().endswith(".csv"):
@@ -81,6 +83,8 @@ def _rows(path: Path) -> Iterator[Tuple[str, str, int, float, float]]:
             with z.open(info) as raw:
                 text = io.TextIOWrapper(raw, encoding="utf-8", errors="replace", newline="")
                 for r in csv.DictReader(text, delimiter=";"):
+                    if each is not None:
+                        each(r)
                     if r.get("NV_GEO_COORD") not in ("1", "2"):
                         continue
                     try:
@@ -95,7 +99,8 @@ def _rows(path: Path) -> Iterator[Tuple[str, str, int, float, float]]:
                     yield r["COD_MUNICIPIO"], name, number, lat, lng
 
 
-def read(path: Path) -> Dict[Tuple[str, str], Tuple[str, Ladder]]:
+def read(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None
+         ) -> Dict[Tuple[str, str], Tuple[str, Ladder]]:
     """{(município, nome dobrado): (nome em caixa de título, degraus)} do arquivo de uma UF. O arquivo não vem agrupado
     por município (as linhas se intercalam): uma passada as separa em BUCKETS arquivos temporários pelo código do
     município, e cada um é agrupado na memória e vira escada; só os degraus ficam, compactos (records.Ladder)."""
@@ -103,7 +108,7 @@ def read(path: Path) -> Dict[Tuple[str, str], Tuple[str, Ladder]]:
     with tempfile.TemporaryDirectory() as tmp:
         files = [open(Path(tmp) / f"{n}.tsv", "w", encoding="utf-8", newline="") for n in range(BUCKETS)]
         try:
-            for mun, name, number, lat, lng in _rows(path):
+            for mun, name, number, lat, lng in _rows(path, each):
                 files[int(mun) % BUCKETS].write(f"{mun}\t{name}\t{number}\t{lat}\t{lng}\n")
         finally:
             for f in files:

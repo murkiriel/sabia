@@ -92,6 +92,12 @@ ANAC_COPIES_DATE = "2026-11-10"
 PRF_COPY = GENERATOR_DIR / "antt_postos_prf.json.gz"
 PRF_COPY_SHA256 = "26af25105c79348e16b84c33d464aaad84d8756348b41a88cf0600a0f7338d65"
 PRF_COPY_DATE = "2026-11-10"
+# Os marcos de km das rodovias estaduais de São Paulo e de Goiás, já calculados das fontes abaixo (STATE_ROADS_*). O
+# DER-SP responde mal de fora do Brasil, e a conta lê 27 MB de placas: roda na renovação (sabia/state_roads.py;
+# scripts/update_copies.py --state-roads), à parte das outras cópias.
+STATE_ROADS_COPY = GENERATOR_DIR / "rodovias_estaduais_marcos.json.gz"
+STATE_ROADS_COPY_SHA256 = "37e437ee2a3a8135bd8c006435f71ff159521cfb79ef923a87982ff49c3c4481"
+STATE_ROADS_COPY_DATE = "2026-12-25"  # o dia da cópia; a data das malhas vai dentro dela
 # Menos que isso na malha ou na lista é resposta quebrada da API, não o Brasil.
 MIN_MUNICIPALITIES = 5570
 
@@ -126,6 +132,17 @@ OVERTURE_BUCKET = "overturemaps-us-west-2"
 SNV_WFS_URL = "https://servicos.dnit.gov.br/dnitgeo/geoserver/ows"
 SNV_LAYER = "vgeo:vw_snv_rod"
 
+# As rodovias estaduais (sabia/state_roads.py): a malha e as placas do DER-SP (dados abertos de São Paulo, CC BY 4.0),
+# os marcos quilométricos das concedidas da Artesp (CC BY; o arquivo fica no Google Drive dela) e a malha da GOINFRA
+# (livre uso pelo decreto estadual 10.176/2022, art. 5º). Os quilômetros de Goiás são conferidos com o CNEFE dele.
+_DER_SP = "https://dersp.der.sp.gov.br/WebSite/Arquivos/DadosAbertos/"
+STATE_ROADS_SP_URL = (_DER_SP + "MalhaRodoviariaEstadual/MalhaRodoviariaEstadual/"
+                      "Sistema%20Rodovi%C3%A1rio%20Estadual.kmz")
+STATE_ROADS_SP_SIGNS_URL = (_DER_SP + "AtivosRodoviarios/SinalizacaoVertical/"
+                            "Sinaliza%C3%A7%C3%A3o%20Vertical.xlsx")
+STATE_ROADS_SP_MARKERS_URL = "https://drive.google.com/uc?export=download&id=13CzWezf7YNeCEz_8bi3C2WOPcC83yPwS"
+STATE_ROADS_GO_URL = "https://cdn.goinfra.go.gov.br/site/assets/paginas/images/SRE-GO_2025.kmz"
+
 # Aeródromos públicos e privados (ANAC, dados abertos, JSON) (HS8).
 _ANAC = "https://sistemas.anac.gov.br/dadosabertos/Aerodromos/"
 ANAC_PUBLIC_URL = (_ANAC + "Aer%C3%B3dromos%20P%C3%BAblicos/Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/"
@@ -141,6 +158,11 @@ WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql"
 # API de revendedores da ANP (sem conta): os postos de combustível em operação, com a posição geográfica (HS10).
 ANP_API_URL = "https://revendedoresapi.anp.gov.br/v1/combustivel"
 
+# Catálogo de Escolas do INEP com ponto (Censo Escolar 2025), no parquet (~18 MB) que o pacote geobr, do Ipea, publica
+# (sabia/schools.py). O arquivo é de um ano: o do Censo Escolar seguinte sai em outra versão das releases do
+# repositório, e o endereço aqui muda com ele.
+SCHOOLS_URL = "https://github.com/ipea/geobr_prep_data/releases/download/v2.0.0/schools_2025.parquet"
+
 # CNEFE do Censo 2022 do IBGE, um zip por UF (<código>_<UF>.zip): o número das casas (SE1, docs/ENDERECOS.md).
 CNEFE_UF_URL = ("https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/"
                 "Arquivos_CNEFE/CSV/UF/")
@@ -148,9 +170,10 @@ CNEFE_UF_URL = ("https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fin
 ATTRIBUTION = ("© colaboradores do OpenStreetMap (ODbL 1.0); municípios, limites municipais e localidades: IBGE; "
                "postos da PRF: ANTT; hospitais, UPAs e prontos-socorros: CNES (Ministério da Saúde); "
                "lugares: Overture Maps Foundation (CDLA Permissive 2.0); "
-               "quilômetros das rodovias federais: DNIT (SNV); aeródromos: ANAC; "
+               "quilômetros das rodovias federais: DNIT (SNV); quilômetros das rodovias estaduais de São Paulo: "
+               "DER-SP (CC BY 4.0) e Artesp (CC BY), e de Goiás: GOINFRA; aeródromos: ANAC; "
                "nomes alternativos e pontos turísticos: GeoNames (CC BY 4.0) e Wikidata (CC0); "
-               "postos de combustível: ANP; números das casas: IBGE (CNEFE, Censo 2022)")
+               "postos de combustível: ANP; escolas: INEP; CEPs e números das casas: IBGE (CNEFE, Censo 2022)")
 SEARCH_CASES = GENERATOR_DIR / "buscas.json"
 
 # Para o contrato de catálogo comum (docs/CATALOGO.md): as licenças em SPDX (os pacotes, LICENSE da raiz; o código,

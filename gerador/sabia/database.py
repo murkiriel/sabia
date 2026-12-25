@@ -21,9 +21,12 @@ Banco do estado (`format_version` 1; nomes em inglês, a convenção do projeto)
                   escada do CNEFE de cada rua numa linha (a chave é o rowid, sem índice à parte); os degraus em
                   int32 little-endian, de 5 em 5: lado (0 par, 1 ímpar), pedaço, número, lat, lng x 100.000, em
                   ordem; entre dois degraus do mesmo lado e pedaço se interpola; um leitor antigo não a lê
+    postal_code   cep, kind (0 rua, 1 só o bairro, 2 a cidade toda), municipality, district, street (item.id), name,
+                  place, lat, lng, radius (m)                    o CEP (docs/CEP.md); um leitor antigo não a lê
 
 Base nacional: `municipality` com `uf` (todos os municípios), `item` com os municípios e as rodovias federais,
-`road_state` (item, uf: os estados de cada rodovia federal), `item_text`, `word_form`, `category` e `meta` (uf "base").
+`road_state` (item, uf: os estados de cada rodovia federal), `item_text`, `word_form`, `category`, `postal_area`
+(prefix, municipality: o município de cada começo de CEP) e `meta` (uf "base").
 
 Coordenadas em inteiros, graus x 100.000 (5 casas, ~1 m). `cell` é o quadrado do zoom 13 (geo.cell). O texto do
 índice vem dobrado (sem acento, minúsculo) e com os números nas duas formas ("14 quatorze"); `area` é o município e o
@@ -39,7 +42,7 @@ import sqlite3
 import struct
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import shapely.affinity
 import zstandard
@@ -48,6 +51,7 @@ from shapely.geometry.base import BaseGeometry
 
 from . import config, geo, ranks, search_rules
 from .districts import District
+from .postal_table import Row
 from .records import Item
 from .sources import Municipality
 from .street_lines import StreetLine
@@ -74,6 +78,9 @@ CREATE TABLE brand(word TEXT PRIMARY KEY, kinds TEXT NOT NULL);
 CREATE TABLE item_source(item INTEGER PRIMARY KEY, source TEXT NOT NULL);
 CREATE TABLE house_number(street INTEGER PRIMARY KEY, rungs BLOB NOT NULL);
 CREATE TABLE vocab(word TEXT PRIMARY KEY, n INTEGER NOT NULL);
+CREATE TABLE postal_code(cep INTEGER PRIMARY KEY, kind INTEGER NOT NULL, municipality INTEGER NOT NULL,
+                         district INTEGER, street INTEGER, name TEXT, place TEXT, lat INTEGER NOT NULL,
+                         lng INTEGER NOT NULL, radius INTEGER NOT NULL);
 """
 STATE_INDEXES = """
 CREATE INDEX item_cell ON item(cell);
@@ -92,6 +99,7 @@ CREATE TABLE word_form(word TEXT NOT NULL, form TEXT NOT NULL, rule TEXT NOT NUL
 CREATE TABLE category(word TEXT PRIMARY KEY, kinds TEXT NOT NULL);
 CREATE TABLE brand(word TEXT PRIMARY KEY, kinds TEXT NOT NULL);
 CREATE TABLE vocab(word TEXT PRIMARY KEY, n INTEGER NOT NULL);
+CREATE TABLE postal_area(prefix INTEGER PRIMARY KEY, municipality INTEGER NOT NULL);
 """
 BASE_INDEXES = """
 CREATE INDEX item_cell ON item(cell);
@@ -204,8 +212,9 @@ def _finish(db: sqlite3.Connection, indexes: str) -> None:
 
 def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[District],
                 lines: Sequence[StreetLine], municipalities: Sequence[Municipality],
-                meta: Dict[str, str]) -> Dict[str, int]:
-    """Grava o banco de um estado e devolve as contagens (para o catálogo e as travas)."""
+                meta: Dict[str, str], postal: Iterable[Row] = ()) -> Dict[str, int]:
+    """Grava o banco de um estado e devolve as contagens (para o catálogo e as travas). `postal` é percorrido uma vez,
+    antes dos textos do índice: o que ele ocupa sai da memória antes do pico da gravação."""
     names = {m.code: m.name for m in municipalities}
     db = _connect(path, STATE_TABLES)
     seats = sorted((int(i.municipality), i.name, _i(i.lat), _i(i.lng)) for i in items if i.kind == "municipality")
@@ -222,6 +231,10 @@ def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[
                    ((n, items[k].cls, items[k].kind, items[k].name, int(items[k].municipality), items[k].district_id,
                      _i(items[k].lat), _i(items[k].lng), geo.cell(items[k].lat, items[k].lng), item_ranks[k])
                     for n, k in enumerate(order, 1)))
+    db.executemany("INSERT INTO postal_code VALUES(?,?,?,?,?,?,?,?,?,?)",
+                   ((r.cep, r.kind, r.municipality, r.district, None if r.item is None else new_id[r.item], r.name,
+                     r.place, _i(r.lat), _i(r.lng), r.radius) for r in postal))
+    codes = db.execute("SELECT count(*) FROM postal_code").fetchone()[0]
     texts = [(index_text(" ".join([i.name, *i.aliases])), fold(f"{names.get(i.municipality, '')} {i.district or ''}"))
              for i in items]
     db.executemany("INSERT INTO item_text(docid, name, area) VALUES(?,?,?)",
@@ -240,7 +253,7 @@ def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[
     _finish(db, STATE_INDEXES)
     counts = {"items": len(items), "district": len(districts), "street_line": len(lines),
               "municipality": len(seats), "house_number": len(ladders),
-              "house_number_rungs": sum(len(r) for _, r in ladders)}
+              "house_number_rungs": sum(len(r) for _, r in ladders), "postal_code": codes}
     for cls in ("place", "street", "road", "poi"):
         counts[cls] = sum(1 for i in items if i.cls == cls)
     return counts
@@ -253,7 +266,7 @@ def _central(items: Sequence[Item]) -> Item:
 
 
 def write_base(path: Path, municipalities: Sequence[Municipality], items_by_state: Dict[str, List[Item]],
-               meta: Dict[str, str]) -> Dict[str, object]:
+               meta: Dict[str, str], areas: Sequence[Tuple[int, int]] = ()) -> Dict[str, object]:
     """Grava a base nacional: todos os municípios (a sede dos estados gerados; dos outros, um ponto dentro do
     polígono) e as rodovias federais dos estados gerados. Devolve as contagens e os municípios sem ponto."""
     seats = {i.municipality: (i.lat, i.lng) for items in items_by_state.values() for i in items
@@ -301,10 +314,11 @@ def write_base(path: Path, municipalities: Sequence[Municipality], items_by_stat
     _vocab(db, [(entry[2], entry[3]) for entry in entries])
     db.executemany("INSERT INTO road_state VALUES(?,?)",
                    [(n, u) for n, (_, entry) in enumerate(ordered, 1) for u in entry[4]])
+    db.executemany("INSERT INTO postal_area VALUES(?,?)", areas)
     _search_tables(db)
     _meta(db, "base", meta)
     _finish(db, BASE_INDEXES)
-    return {"municipality": len(rows), "road": len(federal), "without_point": without_point}
+    return {"municipality": len(rows), "road": len(federal), "postal_area": len(areas), "without_point": without_point}
 
 
 def compress(src: Path, dest: Path) -> None:

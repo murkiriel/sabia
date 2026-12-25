@@ -1,8 +1,8 @@
 # Decisões
 
-Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, e em
-2026-11-11 (D13 e D14). Todas as propostas abaixo foram aceitas como estão; onde o que foi feito saiu diferente do
-decidido (D1, D9, D10), a seção da decisão diz como ficou.
+Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
+2026-11-11 (D13 e D14) e em 2026-12-24 e 25 (D15 a D17). Todas as propostas abaixo foram aceitas como estão; onde o que
+foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
 
 ## Resumo
 
@@ -22,6 +22,9 @@ decidido (D1, D9, D10), a seção da decisão diz como ficou.
 | D12 | Nome | Sabiá (`sabia`) é o nome definitivo |
 | D13 | Coordenadas (2026-11-11) | WGS84; latitude primeiro no banco e no `bbox` do catálogo, mantida (não migra para a ordem do GeoJSON) |
 | D14 | Reprodutibilidade (2026-11-11) | Só a geração corrente; dependências travadas com hash e actions fixadas pelo SHA |
+| D15 | CEP (2026-12-24) | Tabela própria, `postal_code`, do CNEFE e do OpenStreetMap; o resultado diz se o CEP é da rua, do bairro ou da cidade |
+| D16 | Escolas do INEP (2026-12-25) | Só as ativas, com ponto, que se prova serem outra que as do pacote: repetir uma escola é pior que não ter uma |
+| D17 | Km das rodovias estaduais (2026-12-25) | São Paulo e Goiás, só o km que uma segunda fonte confirma: 16.792 dos 17.046 km e 187 dos 21.415 |
 
 ## D1: repositório público
 
@@ -171,6 +174,107 @@ dependências do Python travadas, transitivas incluídas, com hash (`gerador/req
 instaladas com `--require-hashes`) e as actions fixadas pelo SHA do commit; os testes de
 `gerador/tests/test_workflows.py` conferem as duas regras. Registrar o sha256 das entradas no `catalogo.json` mudaria
 o formato do catálogo e ficou para depois.
+
+## D15: o CEP (2026-12-24)
+
+O CEP entra como busca própria, com tabelas próprias ([CEP.md](CEP.md)). O que foi escolhido, e por quê:
+
+- **Tabela à parte, e não o CEP no índice de texto.** Um CEP não é um nome: precisa do ponto, do raio e do tipo dele.
+  Nem um registro em `item`: 950 mil a mais, que um leitor de antes mostraria nas buscas por nome. A tabela nova, ele
+  ignora, e `format_version` continua 1.
+- **Uma linha por CEP, com um raio.** Os três tipos (rua, bairro, cidade) existem para não fingir ponto exato onde não
+  há. Na dúvida entre dois lugares, o raio cobre os dois.
+- **CNEFE e OpenStreetMap.** O CNEFE cobre o país, mas é de 2022; o mapa tem 2% a mais, os novos, e corrige a cidade que
+  os Correios recodificaram. A lista dos Correios (DNE) é paga e não pode ser redistribuída.
+- **O CEP que falta responde pelos vizinhos,** dizendo que é aproximado: 9 em cada 10 ficam a até ~1,3 km.
+- **O bairro é o da fonte,** não o do polígono: é o que os Correios escrevem.
+- **O CNEFE continua lido uma vez só,** na passada dos números das casas, com os CEPs em arquivos temporários: a memória
+  não sobe.
+
+## D16: as escolas do INEP (2026-12-25)
+
+O Catálogo de Escolas do INEP (Censo Escolar 2025) tem 180.540 escolas ativas, 145.734 delas com ponto. Metade já
+estava no pacote, quase sempre com outro nome. A regra: **repetir uma escola é pior que não ter uma**, e por isso só
+entra a que o nome ou o código dela provam que é outra (`gerador/sabia/schools.py`). Medido nos 27 estados, contra os
+pacotes de 2026-12-08:
+
+| Escolas ativas com ponto | Quantas |
+|---|---|
+| Entram | 57.028 |
+| Já estavam no pacote (5.097 delas ganham o nome oficial no índice da busca) | 70.700 |
+| Dão o nome a um registro que só dizia "Escola Municipal", "Creche" | 277 |
+| Fora: a até 100 m de uma escola do mapa com outro nome | 9.619 |
+| Fora: com o nome de uma que já está no município, longe dela | 3.547 |
+| Fora: ponto errado (em outro município, a mais de 5 km do endereço ou junto com o de outras duas) | 2.975 |
+| Fora: com uma palavra do nome em comum com uma escola a até 500 m | 652 |
+| Fora: sem nome próprio ("CRECHE MUNICIPAL") | 271 |
+| Fora: repetidas no próprio cadastro | 235 |
+| Fora: turma em prédio de outra escola | 231 |
+| Fora: em presídio ou unidade de internação | 199 |
+
+- **Por que 100 m.** Contando as vizinhas que nenhum nome nem código explica (GO, DF, AC, SP e PR), entre 100 e 150 m há
+  971, o que o acaso daria (~980, com os pontos deslocados); a até 100 m há 4.895, contra ~1.700 do acaso. Ou seja: até
+  100 m, duas em cada três são a mesma escola com outro nome; depois disso, são outras. Fica de fora, sabendo, uma
+  escola de verdade para cada duas repetidas que não entram.
+- **O ponto do cadastro é bom.** Nas 17.274 escolas de mesmo nome nos dois (SP, GO, PR, MG e BA), ele fica a 25 m do
+  ponto do mapa na mediana e a até 102 m em 90%; em 3%, a mais de 2 km. Onde os dois discordam por mais de 500 m, o do
+  INEP é o certo em 7 a 8 de cada 10, mas são poucos: o ponto do mapa não muda.
+- **As 34.801 ativas sem ponto no cadastro ficam de fora.** Pelo endereço, só 2.967 são achadas no número da casa, e 5%
+  dessas a mais de 2 km; as outras só têm o CEP, a rua ou a localidade.
+- **De onde vem.** O site do INEP entrega o Catálogo num painel, sem arquivo. O pacote geobr, do Ipea, publica no GitHub
+  um parquet com os pontos, que o Actions alcança. O INEP não declara licença; os dados do Poder Executivo federal são
+  de livre utilização ([Decreto 8.777/2016](https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8777-11-maio-2016-783082-normaatualizada-pe.html),
+  art. 4º). O arquivo é anual: o endereço em `config.py` muda quando sair o do Censo Escolar seguinte.
+- **Quanto custa.** Goiás passa de 2.138 a 4.191 escolas, com +0,20 MB compactado (+1,7%). No país, que tem 90.339
+  hoje, ~5,4 MB (+1,4%), por proporção: a geração inteira com elas ainda não foi rodada.
+
+## D17: os quilômetros das rodovias estaduais (2026-12-25)
+
+"SP-330 km 50" só funcionava nas federais. São Paulo e Goiás entram com a mesma cara dos marcos do SNV (`poi`
+`highway=milestone`), para quem lê os pacotes não precisar de nada novo. A regra: **um km errado manda a pessoa para o
+lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, além da malha do estado, confirma
+(`gerador/sabia/state_roads.py`):
+
+| Estado | Km cheios na malha | Entram | Ficam de fora | A segunda fonte |
+|---|---|---|---|---|
+| São Paulo | 17.046, em 193 rodovias | 16.792, em 189 | 254 | As placas do DER-SP e os marcos da Artesp |
+| Goiás | 21.415, em 238 rodovias | 187, em 6 | 21.228 | Os endereços do CNEFE que dizem o km |
+
+- **O acerto em São Paulo.** Contra 1.066 radares do DER-SP, que a conta não usa, o marco fica a 75 m na mediana, a até
+  1 km em 97% e a mais de 3 km em 2,5%. Contra os 98 postos da ANP com o km no endereço, a até 1 km em 91%. Os marcos
+  federais ficam a 286 m na mediana e a até 1 km em 71%.
+- **Por que tão pouco em Goiás.** Dos 3.182 endereços do Censo que dizem o km de uma rodovia estadual e ficam nela, só
+  30% concordam com a malha a até 3 km, e 64% discordam por mais de 5: conta-se da cidade mais perto, e "GO-222 km 2" é
+  um lugar em Anápolis e outro em Inhumas. Sobram a GO-060 (km 31 a 55, 93 a 96 e 105 a 120), a GO-154 (167 a 196), a
+  GO-164 (489 a 514 e 620 a 628), a GO-426 (0 a 30), a GO-530 (26 a 33) e a GO-568 (0 a 37). Neles, cada endereço tirado
+  da conta é achado pelos outros a até 1 km em 71% dos casos, a até 3 km em 95% e a mais de 5 km em 4%; os 4 postos da
+  ANP, a até 1 km.
+- **A regra de Goiás onde se sabe a resposta.** Em São Paulo, sem olhar as placas, ela aprova 3.198 km: 92% ficam a até
+  1 km do lugar das placas, e 100% a até 3 km. Sem a regra, 8% dos endereços do Censo ficam a mais de 5 km da placa do km
+  que dizem.
+- **Os outros estados.** Pela mesma regra passariam 920 km no RS, 870 em MG, 339 no PR, 52 em MS e 37 no ES. O RS fica
+  de fora pela licença: a malha do DAER é de
+  [uso não comercial](https://iede.rs.gov.br/portal/sharing/rest/content/items/f7ce7d2771e54eec9bcb12dd913d0b2d?f=json),
+  e os pacotes são ODbL. A dos outros quatro ainda não foi conferida. Os acidentes do RENAEST não servem de segunda
+  fonte: no PR eles não têm ponto; no ES, no RS e em Goiás, nunca o km e o ponto juntos; em MS e em MG, só 35% e 58%
+  ficam a até 1 km do km que dizem.
+- **De onde vem.** A [malha](https://dadosabertos.sp.gov.br/dataset/sistema-rodoviario-estadual) e as
+  [placas](https://dadosabertos.sp.gov.br/dataset/sinalizacao-vertical) do DER-SP são CC BY 4.0, e os marcos da
+  [Artesp](https://dadosabertos.artesp.sp.gov.br/dataset/programacao-de-obras), Creative Commons Atribuição. A malha da
+  GOINFRA não declara licença; os dados do Executivo de Goiás são de livre utilização
+  ([Decreto 10.176/2022](https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/106381/pdf), art. 5º). O DER-SP
+  responde mal de fora do Brasil, e a conta lê 27 MB de placas: a geração usa uma cópia dos marcos prontos (0,2 MB),
+  refeita com `scripts/update_copies.py --state-roads`.
+- **O km que não está no pacote não vira outro.** As palavras casam soltas e a última pela metade: nos 254 km de São
+  Paulo sem marco, 33 buscas traziam um marco que não era o pedido, sem dizer nada ("SP-323 km 2", o km 323 da SP-225;
+  "SP-251 km 6", o km 60 dela). Numa busca de km, a busca de referência agora só deixa o marco da rodovia e do km
+  pedidos ([`CONSUMO.md`](CONSUMO.md), passo 8), e quem a porta tem de fazer o mesmo: sem o marco, não acha nada. Com a
+  regra, 253 das 254 não acham nada; a outra ("SP-250 km 250") traz um posto policial que tem "SP-330/5 - km 250" no
+  nome, à vista. Em 1.500 km que existem, o pedido segue em primeiro nos 1.500, e os outros marcos, que apareciam na
+  lista em 173 deles, saem: "sp 330 km 5" não sugere mais o km 50 antes de o 0 ser digitado.
+- **"Quilômetro" por extenso.** `word_form` ganhou `km` e `quilometro` como a mesma palavra: "br 060 quilômetro 120"
+  acha o que "br 060 km 120" acha, sem mudar quem lê os pacotes.
+- **Quanto custa.** São Paulo, +3,0 MB compactado (+3,3%), medido pondo os marcos no banco de 2026-12-08; Goiás, +1 kB.
 
 ## Medições (2026-10-01 a 2026-10-05)
 

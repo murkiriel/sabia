@@ -84,7 +84,8 @@ def main() -> None:
     digest = conformance.save(doc, args.out)
     s = conformance.summary(doc)
     print(f"Conjunto da geração {doc['build_id']}: {s['unit']} casos das funções puras, {s['search']} buscas, "
-          f"{s['which_street']} 'que rua é esta?'; {args.out} ({args.out.stat().st_size / 1e3:.0f} kB"
+          f"{s['postal_code']} com CEP, {s['which_street']} 'que rua é esta?'; "
+          f"{args.out} ({args.out.stat().st_size / 1e3:.0f} kB"
           + (f", sha256 {digest})" if digest else ")"))
     if args.example:
         conformance.save(conformance.example(doc), args.example)

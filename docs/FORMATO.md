@@ -35,6 +35,7 @@ coluna renomeada ou removida, valor que muda de significado); tabelas e colunas 
 | `category` | `word`, `kinds` | Palavras e frases de categoria: "posto" → `amenity=fuel`; "posto de saude" → `amenity=clinic,...` |
 | `brand` | `word`, `kinds` | Marcas: "ipiranga" → `amenity=fuel` (a palavra fica no texto). Pacote anterior: sem a tabela |
 | `house_number` | `street`, `rungs` | O número das casas pelo CNEFE do IBGE: a escada de números de cada rua (veja abaixo). Pacote anterior: sem a tabela |
+| `postal_code` | `cep`, `kind`, `municipality`, `district`, `street`, `name`, `place`, `lat`, `lng`, `radius` | De que rua, bairro ou cidade é cada CEP do estado, e onde fica (veja abaixo). Pacote anterior: sem a tabela |
 | `vocab` | `word`, `n` | As palavras do índice (`item_text`, nome e área) só de letras, com 3 letras ou mais, e em quantos registros cada uma aparece: o dicionário da correção de erros de digitação ([`CONSUMO.md`](CONSUMO.md)). Pacote anterior: sem a tabela |
 | `item_source` | `item`, `source` | A origem dos registros cuja posição não foi conferida no mapa: `anp` (posto que só a ANP tem). Só os marcados; o registro que não está aqui veio do mapa. Pacote anterior: sem a tabela |
 
@@ -52,10 +53,11 @@ coluna renomeada ou removida, valor que muda de significado); tabelas e colunas 
 | `poi` | `<chave>=<valor>` | Ponto de interesse: `amenity=fuel`, `shop=tyres`, `tourism=hotel`, `natural=waterfall`, `aeroway=aerodrome`, `barrier=toll_booth`... Os de viagem (posto, hospital, clínica, polícia, farmácia, recarga, borracharia, oficina, pedágio, áreas de descanso) entram também sem nome: `name` é a marca (`brand`) ou vazio |
 | `poi` | `amenity=police` (PRF) | Unidade da Polícia Rodoviária Federal (ANTT) que o OpenStreetMap não tem: `name` é "PRF - Polícia Rodoviária Federal, BR-060 km 182" |
 | `poi` | `overture=<categoria>` | Lugar de comércio ou serviço da Overture Maps sem `kind` equivalente do OpenStreetMap que a busca use: `overture=clothing_store`, `overture=beauty_salon`, `overture=dental_clinic`... (a categoria da Overture, em inglês). Os que têm equivalente (posto, farmácia, hotel, restaurante, oficina, borracharia, banco, escola, igreja...) entram com o `kind` do OpenStreetMap |
-| `poi` | `highway=milestone` | Marco de km de rodovia federal, gerado ao longo do SNV do DNIT: `name` é "BR-060 km 120". O km é o do SNV (recomeça em cada estado); em trechos concedidos com numeração antiga, a placa da estrada pode estar a alguns km |
+| `poi` | `highway=milestone` | Marco de km de rodovia. Das federais, gerado ao longo do SNV do DNIT: `name` é "BR-060 km 120". O km é o do SNV (recomeça em cada estado); em trechos concedidos com numeração antiga, a placa da estrada pode estar a alguns km. Das estaduais de São Paulo e de Goiás, "SP-330 km 50", no lugar da placa ou, em Goiás, onde o Censo confirma a malha do estado; o km que nada confirma não está no pacote (D17) |
 | `poi` | `aeroway=aerodrome` (ANAC) | Aeródromo público ou privado da ANAC que o OpenStreetMap não tem: "Aeródromo Fazenda Boa Vista (SWXX)", com o código OACI no fim |
 | `poi` | `natural=*`, `tourism=*`, `leisure=park`, `boundary=national_park` (GeoNames, Wikidata) | Cachoeira, caverna, praia, pico, fonte, parque, mirante ou atração turística do GeoNames ou do Wikidata que o pacote não tinha |
 | `poi` | `amenity=fuel` (ANP) | Posto em operação da ANP que o pacote não tinha: "Posto Ipiranga", "Posto Petrobras" (bandeira Vibra), "Posto Shell" (Raízen) ou a razão social. Um posto do OpenStreetMap sem nome a até 100 m de um da ANP fica com o nome dele. O que só a ANP tem está em `item_source` com `anp`: o ponto é o declarado à ANP, sem um posto no mapa que o confirme |
+| `poi` | `amenity=school` (INEP) | Escola ativa do cadastro do INEP que o pacote não tinha, com o nome arrumado: "EMEF Professora Sandra Regina Siviero", "Escola Municipal Sol Nascente". Uma escola do pacote que só dizia o tipo ("Escola Municipal") fica com o nome dela. As palavras da rede que faltam no nome estão no índice: "escola municipal sol nascente" acha a "EMEF Sol Nascente" |
 | `poi` | `amenity=hospital` (CNES) | Hospital, UPA ou pronto-socorro aberto 24 horas do CNES que o OpenStreetMap não tem: `name` é o nome fantasia do cadastro em caixa de título ("Hospital Municipal de Itaberaí") |
 
 - Os registros de outras fontes que não o OpenStreetMap usam o `kind` do OpenStreetMap equivalente quando há um
@@ -107,6 +109,14 @@ juntos (dois números seguidos a mais de 300 m abrem outro pedaço: a mesma "Rua
 interpola entre os dois degraus pelo número. Fora de todos os pedaços, a rua. Degrau a cada 20 números; medido em
 Goiás: erro de 12 m na mediana e 92 m no p90 ([ENDERECOS.md](ENDERECOS.md)).
 
+### `postal_code`
+
+Uma linha por CEP do estado (um CEP é de um estado só), pelo CNEFE do Censo 2022 e pelo OpenStreetMap. `cep` é o
+número de 8 dígitos sem os zeros da frente (01310-100 é 1310100), a chave da tabela. `kind`: 0 uma rua, 1 só o bairro, 2
+a cidade toda (o CEP geral: o ponto é a sede). A rua é `street` (um `item.id`) ou, se o mapa não a tem, o texto em
+`name`; o bairro, `district` ou o texto em `place`. `radius`, em metros, cobre 90% dos endereços do CEP em volta do
+ponto. As colunas uma a uma, a consulta e o que mostrar em cada caso: [`CEP.md`](CEP.md).
+
 ### `district.polygon`
 
 Os anéis do polígono (externos e buracos), simplificados a 10 m. Cada anel é int32 little-endian: o número de
@@ -136,6 +146,7 @@ Tudo dobrado. Ver as regras de uso em [`CONSUMO.md`](CONSUMO.md).
 | `item_text` | Como no estado; `area` é o nome do estado e a sigla (`goias go`) |
 | `vocab` | Como no estado |
 | `road_state` | `item`, `uf`: os estados de cada rodovia federal |
+| `postal_area` | `prefix`, `municipality`: o município de cada começo de CEP (os 5 primeiros dígitos, como número), para dizer que estado baixar ([`CEP.md`](CEP.md)). Pacote anterior: sem a tabela |
 | `word_form`, `category`, `brand` | Como no estado |
 
 Com a base, "Pirenópolis" é achada sem nenhum estado instalado, e a UF diz qual pacote baixar.

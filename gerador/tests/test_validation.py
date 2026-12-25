@@ -82,9 +82,11 @@ class SearchGateTest(unittest.TestCase):
         cases = validation.load_cases(config.SEARCH_CASES, list(config.STATES))
         self.assertGreaterEqual(len([c for c in cases if c["uf"] == "GO"]), 45)
         self.assertGreaterEqual(len([c for c in cases if c["uf"] == "DF"]), 15)
-        for uf in config.STATES:  # item 11: casos em todas as UFs; com a receita da conformidade, 6 ou mais
-            self.assertGreaterEqual(len([c for c in cases if c["uf"] == uf]), 6, uf)
-        self.assertGreaterEqual(len(cases), 267)  # os 168 de antes e os 99 da receita (docs/CONFORMIDADE.md)
+        for uf in config.STATES:  # item 11: casos em todas as UFs; com a receita da conformidade, 6 ou mais, e um CEP
+            self.assertGreaterEqual(len([c for c in cases if c["uf"] == uf]), 7, uf)
+            self.assertTrue(any(c["uf"] == uf and c.get("kind") == "postal_code=street" for c in cases), uf)
+        # os 168 de antes, os 99 da receita (docs/CONFORMIDADE.md) e os 31 com CEP
+        self.assertGreaterEqual(len(cases), 301)
         self.assertEqual(len(cases), len({(c["uf"], c["query"], tuple(c.get("near", ()))) for c in cases}))
         self.assertGreaterEqual(len([c for c in cases if "near" in c]), 10)
         for c in cases:
@@ -144,6 +146,13 @@ class DropsTest(unittest.TestCase):
         self.assertEqual(1, len(problems))
         self.assertIn("poi", problems[0])
         self.assertEqual([], validation.drops({"GO": self.counts()}, {"GO": self.counts(road=80)}))
+
+    def test_postal_codes_that_disappeared_fail(self):
+        problems = validation.drops({"GO": dict(self.counts(), postal_code=48537)},
+                                    {"GO": dict(self.counts(), postal_code=17000)})
+        self.assertEqual(["GO: 48537 -> 17000 registros postal_code"], problems)
+        # a primeira geração com CEP: a publicada não tem a contagem
+        self.assertEqual([], validation.drops({"GO": self.counts()}, {"GO": dict(self.counts(), postal_code=48537)}))
 
     def test_state_that_disappeared_fails(self):
         problems = validation.drops({"GO": self.counts(), "DF": self.counts()}, {"GO": self.counts()})

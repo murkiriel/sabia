@@ -83,10 +83,12 @@ class SourcesStageTest(unittest.TestCase):
             mock.patch.object(sources, "cnes_units", lambda: self.calls.append(("cnes",)) or Path("c")),
             mock.patch.object(sources, "overture_places", lambda: self.calls.append(("overture",)) or Path("o")),
             mock.patch.object(sources, "snv_roads", lambda: self.calls.append(("snv",)) or Path("s")),
+            mock.patch.object(sources, "state_roads", lambda: self.calls.append(("estaduais",)) or Path("e")),
             mock.patch.object(sources, "anac_aerodromes", lambda: self.calls.append(("anac",)) or []),
             mock.patch.object(sources, "geonames_files", lambda: self.calls.append(("geonames",)) or []),
             mock.patch.object(sources, "wikidata_tourism", lambda: self.calls.append(("wikidata",)) or Path("w")),
             mock.patch.object(sources, "anp_stations", lambda: self.calls.append(("anp",)) or Path("a")),
+            mock.patch.object(sources, "inep_schools", lambda: self.calls.append(("inep",)) or Path("i")),
             mock.patch.object(sources, "cnefe_files",
                               lambda states=None: self.calls.append(("cnefe", states)) or []),
         ]
@@ -105,16 +107,16 @@ class SourcesStageTest(unittest.TestCase):
         meta = self.script.sources_stage(Path("x.osm.pbf"))
         self.assertEqual("local", meta["url"])
         self.assertEqual([("local", Path("x.osm.pbf")), ("mesh",), ("names",), ("localities",), ("prf",),
-                          ("cnes",), ("overture",), ("snv",), ("anac",), ("geonames",), ("wikidata",),
-                          ("anp",), ("cnefe", None)],
+                          ("cnes",), ("overture",), ("snv",), ("estaduais",), ("anac",), ("geonames",),
+                          ("wikidata",), ("anp",), ("inep",), ("cnefe", None)],
                          self.calls)
         self.assertEqual(meta, json.loads((self.build / "osm.json").read_text(encoding="utf-8")))
 
     def test_download_when_no_local_extract(self):
         meta = self.script.sources_stage(None)
         self.assertEqual([("download",), ("mesh",), ("names",), ("localities",), ("prf",),
-                          ("cnes",), ("overture",), ("snv",), ("anac",), ("geonames",), ("wikidata",),
-                          ("anp",), ("cnefe", None)], self.calls)
+                          ("cnes",), ("overture",), ("snv",), ("estaduais",), ("anac",), ("geonames",),
+                          ("wikidata",), ("anp",), ("inep",), ("cnefe", None)], self.calls)
         self.assertTrue(meta["url"].startswith("https://"))
 
     def test_the_sources_and_their_dates_go_to_the_generation_record(self):

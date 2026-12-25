@@ -4,6 +4,7 @@ Quem consome dobra o que a pessoa digita do mesmo jeito (regra em docs/CONSUMO.m
 SQLite do aparelho trata acento."""
 from __future__ import annotations
 
+import re
 import unicodedata
 
 
@@ -16,8 +17,8 @@ def fold(s: str) -> str:
 
 # Palavras que ficam minúsculas no meio de um nome, e siglas que ficam como estão.
 _SMALL = {"a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "nas", "nos"}
-_ACRONYMS = {"UPA", "UBS", "UTI", "SUS", "SAMU", "CAIS", "UFG", "HC", "PS", "PA", "AME", "CTI", "II", "III", "IV",
-             "VI", "VII", "VIII", "IX", "XI", "XII"}
+_ACRONYMS = {"UPA", "UBS", "UTI", "SUS", "SAMU", "CAIS", "UFG", "HC", "PS", "PA", "AME", "CTI"}
+_ROMAN = re.compile(r"X{0,3}(?:IX|IV|V?I{1,3})")   # de I a XXXIX, os que têm vogal: "João XXIII"
 _VOWELS = set("AEIOUÁÉÍÓÚÂÊÔÃÕÀÜ")
 
 
@@ -27,7 +28,7 @@ def title_pt(s: str) -> str:
     out = []
     for i, word in enumerate(s.split()):
         upper = word.upper()
-        if upper in _ACRONYMS or (word.isalpha() and not _VOWELS & set(upper)):
+        if upper in _ACRONYMS or _ROMAN.fullmatch(upper) or (word.isalpha() and not _VOWELS & set(upper)):
             out.append(upper)
         elif i > 0 and word.lower() in _SMALL:
             out.append(word.lower())

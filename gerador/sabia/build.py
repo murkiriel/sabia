@@ -9,12 +9,16 @@ Saída:
 from __future__ import annotations
 
 import json
+import pickle
+import tempfile
 import time
 from datetime import datetime, timezone
-from typing import Dict, List, Mapping, Optional
+from pathlib import Path
+from typing import Dict, Iterator, List, Mapping, Optional, Sequence
 
-from . import (anac, anp, cnefe, cnes, config, database, dedup, districts, geonames, localities, memory, osm_reader,
-               overture, prf, records, snv, sources, street_lines, wikidata)
+from . import (anac, anp, cnefe, cnes, config, database, dedup, districts, geonames, localities, memory, osm_postal,
+               osm_reader, overture, postal_codes, postal_table, prf, records, schools, snv, sources, street_lines,
+               wikidata)
 from .municipalities import MunicipalityIndex
 
 
@@ -49,6 +53,24 @@ def _package(name: str, counts: Mapping[str, object]) -> Dict[str, object]:
     return {"file": zst.name, "bytes": zst.stat().st_size, "bytes_db": db.stat().st_size, "counts": counts}
 
 
+def _postal_rows(uf: str, census_file: Path, mapped: postal_codes.Pieces, items: Sequence[records.Item],
+                 found: Sequence[districts.District]) -> Iterator[postal_table.Row]:
+    """Os CEPs de um estado, para o banco dele: os pedaços do CNEFE guardados em `census_file` na leitura (sem o
+    arquivo, só os do OpenStreetMap), resolvidos com os do mapa."""
+    census, totals = postal_codes.empty(), {}
+    if census_file.exists():
+        with open(census_file, "rb") as f:
+            census, totals = pickle.load(f)
+        census_file.unlink()
+    state = next(int(code) for code, name in config.IBGE_STATE_CODES.items() if name == uf)
+    codes, stats = postal_codes.resolve(census, totals, mapped.of_state(state), uf)
+    recoded = f"; municípios recodificados desde o Censo: {', '.join(stats.recoded)}" if stats.recoded else ""
+    _log(f"[build] {uf}: {len(codes)} CEPs: {stats.moved} no pedaço dos vizinhos, {stats.mapped} no ponto do "
+         f"OpenStreetMap, {stats.added} só dele, {stats.doubtful} em dúvida, {stats.dropped} descartados, "
+         f"{stats.foreign} da faixa de outro estado{recoded}")
+    yield from postal_table.rows(codes, items, found)
+
+
 def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) -> Dict[str, object]:
     t0 = time.time()
     clean_output()
@@ -58,6 +80,9 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
     municipalities = sources.load_municipalities(config.RAW / sources.MESH_FILE, config.RAW / sources.NAMES_FILE)
     index = MunicipalityIndex([m for m in municipalities if m.uf in states])
     bbox = index.bbox()
+    # o CEP do OpenStreetMap, numa passada própria antes da leitura: a memória dela não se soma à dos registros
+    mapped = osm_postal.pieces(osm_postal.read(str(osm["path"])), index)
+    _log(f"[build] {len(set(mapped.cep.tolist()))} CEPs no OpenStreetMap em {time.time() - t0:.0f} s")
     _log(f"[build] lendo {osm['path']} ({len(states)} estados)...")
     data = osm_reader.read(str(osm["path"]), bbox, workdir=config.BUILD)
     _log(f"[build] lido em {time.time() - t0:.0f} s: {len(data.places)} lugares, {len(data.pois)} pontos de "
@@ -86,6 +111,9 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
     # HS6: um marco por km das rodovias federais, pelo SNV do DNIT
     added, repeated = snv.add(items, snv.load_markers(config.RAW / sources.SNV_FILE), index, states)
     _log(f"[build] {added} marcos de km das rodovias federais juntados ({repeated} repetidos)")
+    # os das estaduais de São Paulo e de Goiás que uma segunda fonte confirma (state_roads.py), da mesma forma
+    added, repeated = snv.add(items, snv.load_markers(config.RAW / sources.STATE_ROADS_FILE), index, states)
+    _log(f"[build] {added} marcos de km das rodovias estaduais juntados ({repeated} repetidos)")
     # HS8: os aeródromos públicos e privados da ANAC que o OpenStreetMap não tem
     aerodromes = (anac.load(config.RAW / sources.ANAC_PUBLIC_FILE) + anac.load(config.RAW / sources.ANAC_PRIVATE_FILE))
     added, repeated = anac.add(items, aerodromes, index, states)
@@ -102,15 +130,25 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
     # HS10: os postos da ANP que o pacote não tem; o posto sem nome do pacote ganha o da ANP
     added, repeated, named = anp.add(items, anp.load(config.RAW / sources.ANP_FILE), index, states)
     _log(f"[build] {added} postos da ANP juntados ({repeated} já estavam no pacote, {named} deles ganharam nome)")
+    # as escolas do INEP que o pacote não tem, e o nome das que ele só sabe que são escola
+    found_schools = schools.add(items, config.RAW / sources.SCHOOLS_FILE, index, states)
+    _log(f"[build] {found_schools.added} escolas do INEP juntadas ({found_schools.known} já estavam no pacote, "
+         f"{found_schools.named} registros ganharam nome, {found_schools.aliased} o nome oficial na busca); de fora: "
+         f"{schools.left_out_text(found_schools.left_out) or 'nenhuma'}")
     # SE1: o número das casas pelo CNEFE do IBGE, o arquivo de cada UF (baixado na etapa das fontes)
     for uf in states:
         path = config.RAW / sources.cnefe_name(uf)
         if not path.exists():
             _log(f"[build] {uf}: sem o CNEFE ({path.name}), sem números")
             continue
-        matched, unmatched = cnefe.add(items, cnefe.read(path), uf)
-        _log(f"[build] {uf}: números do CNEFE em {matched} pedaços de ruas do mapa ({unmatched} sem rua de mesmo "
-              f"nome por perto, de fora)")
+        with tempfile.TemporaryDirectory(dir=config.BUILD) as tmp:
+            # a mesma leitura entrega as linhas do CEP, que esperam no disco até os números saírem da memória
+            collector = postal_codes.Collector(Path(tmp))
+            matched, unmatched = cnefe.add(items, cnefe.read(path, collector.add), uf)
+            _log(f"[build] {uf}: números do CNEFE em {matched} pedaços de ruas do mapa ({unmatched} sem rua de mesmo "
+                 f"nome por perto, de fora)")
+            with open(config.BUILD / f"cep-{uf}.pickle", "wb") as f:
+                pickle.dump(postal_codes.collect(collector), f)
     # item 8: o mesmo lugar duas vezes (ponto e área do mapa, o mapa e a Overture com o nome escrito de outro jeito)
     removed = dedup.collapse(items)
     _log(f"[build] {removed} registros repetidos juntados (o mesmo lugar, tipo e nome a até "
@@ -122,14 +160,16 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
     suspects = []
     for uf in states:
         lines = street_lines.build(items[uf], data)
+        postal = _postal_rows(uf, config.BUILD / f"cep-{uf}.pickle", mapped, items[uf], found[uf])
         counts = database.write_state(config.BUILD / f"sabia-{uf}.sqlite", uf, items[uf], found[uf], lines,
-                                      municipalities, meta)
+                                      municipalities, meta, postal)
         packages["states"][uf] = _package(f"sabia-{uf}", counts)  # type: ignore[index]
         suspects += [{"uf": uf, "municipality": i.municipality, "name": i.name, "extent_m": i.extent_m,
                       "lat": round(i.lat, 5), "lng": round(i.lng, 5)} for i in items[uf] if i.suspect_long]
         _log(f"[build] {uf}: {counts['items']} registros, {counts['street_line']} pedaços de traçado, "
               f"{packages['states'][uf]['bytes'] / 1e6:.1f} MB compactado")  # type: ignore[index]
-    base_counts = database.write_base(config.BUILD / "sabia-base.sqlite", municipalities, items, meta)
+    base_counts = database.write_base(config.BUILD / "sabia-base.sqlite", municipalities, items, meta,
+                                      postal_table.areas(config.BUILD / f"sabia-{uf}.sqlite" for uf in states))
     packages["base"] = _package("sabia-base", base_counts)
     (config.BUILD / "ruas_suspeitas.json").write_text(json.dumps(suspects, ensure_ascii=False, indent=1),
                                                       encoding="utf-8")

@@ -1,5 +1,6 @@
 """As fontes de uma geração: o extrato do Brasil no OpenStreetMap, os municípios do IBGE (malha e nomes) e as fontes
-novas da Parte 9 da pesquisa (localidades do IBGE, postos da PRF, CNES, Overture, SNV, ANAC, GeoNames, Wikidata, ANP).
+novas da Parte 9 da pesquisa (localidades do IBGE, postos da PRF, CNES, Overture, SNV, ANAC, GeoNames, Wikidata, ANP)
+e as escolas do INEP.
 
 O extrato só é baixado de novo quando o openstreetmap.fr tem versão mais nova (md5 publicado ao lado do arquivo);
 depois do download, o md5 é conferido. Se o site troca o extrato durante o download, o md5 e a data são lidos de novo
@@ -13,8 +14,8 @@ guardados em data/raw/ e são conferidos sempre, no cache e no download: uma API
 responder 200 com uma página de erro, e sem a conferência ela quebraria todas as gerações seguintes. Uma resposta
 ruim é tentada de novo, com espera, e registrada no log (status, tipo, tamanho, começo do corpo); o corpo fica em
 data/raw/ como `.invalido`, para o artefato do workflow. As fontes novas são baixadas e conferidas do mesmo jeito.
-Se uma das pequenas (localidades do IBGE, GeoNames, Wikidata, ANP) falha em todas as tentativas, vale a última cópia
-boa dela, com aviso (`_or_last_good`, sabia/last_good.py).
+Se uma das pequenas (localidades do IBGE, GeoNames, Wikidata, ANP, INEP) falha em todas as tentativas, vale a última
+cópia boa dela, com aviso (`_or_last_good`, sabia/last_good.py).
 
 A data de cada fonte conferida (o Last-Modified do site; sem ele, o dia do download) fica ao lado do arquivo, em
 `<arquivo>.fonte.json`, e vai para o registro da geração (data/build/fontes.json, depois o geracao.json).
@@ -59,12 +60,14 @@ PRF_FILE = "antt_postos_prf.json"
 CNES_FILE = "cnes_estabelecimentos.zip"
 OVERTURE_FILE = "overture_lugares.parquet"
 SNV_FILE = "dnit_snv_marcos.json"
+STATE_ROADS_FILE = "rodovias_estaduais_marcos.json"
 ANAC_PUBLIC_FILE = "anac_aerodromos_publicos.json"
 ANAC_PRIVATE_FILE = "anac_aerodromos_privados.json"
 GEONAMES_PLACES_FILE = "geonames_lugares.zip"
 GEONAMES_NAMES_FILE = "geonames_nomes.zip"
 WIKIDATA_FILE = "wikidata_turismo.json"
 ANP_FILE = "anp_postos.json"
+SCHOOLS_FILE = "inep_escolas.parquet"
 
 
 @dataclass
@@ -201,9 +204,10 @@ def source_record(name: str) -> Optional[dict]:
 
 
 def _checked_download(url: str, name: str, problem: Callable[[Path], Optional[str]], label: str,
-                      tag: str = "ibge", origin: str = "do IBGE") -> Path:
+                      tag: str = "ibge", origin: str = "do IBGE", fresh: bool = False) -> Path:
     """Garante data/raw/<name>, conferido por `problem` no cache e no download; nunca grava um arquivo ruim com o
-    nome final. `tag` vai no começo de cada linha do log; `origin` diz de quem é o arquivo no erro final.
+    nome final. `tag` vai no começo de cada linha do log; `origin` diz de quem é o arquivo no erro final; `fresh`
+    baixa mesmo com um arquivo bom no cache (a renovação das cópias, copies.py).
 
     Resposta ruim (status de erro, mesmo depois das tentativas do net.download, ou conteúdo que não passa na
     conferência) é tentada de novo, até IBGE_ATTEMPTS tentativas, com espera crescente. Cada uma vai para o log com o
@@ -211,7 +215,7 @@ def _checked_download(url: str, name: str, problem: Callable[[Path], Optional[st
     leva esses arquivos para o artefato)."""
     config.RAW.mkdir(parents=True, exist_ok=True)
     dest = config.RAW / name
-    if dest.exists():
+    if dest.exists() and not fresh:
         found = problem(dest)
         if found is None:
             return dest
@@ -350,19 +354,35 @@ def overture_places() -> Path:
     return dest
 
 
+def _markers_version(copy: Path) -> Tuple[str, str]:
+    """(versão, data) de uma cópia de marcos de km; vazias se ela não se lê (_versioned_copy diz o que há de errado)."""
+    from . import snv
+    try:
+        return snv.markers_version_of_bytes(gzip.decompress(copy.read_bytes()))
+    except (OSError, ValueError):
+        return "", ""
+
+
 def snv_roads() -> Path:
     """data/raw/dnit_snv_marcos.json: os marcos de km das rodovias federais do SNV (HS6), da cópia versionada
     (config.SNV_COPY, feita por scripts/update_copies.py a partir do WFS do DNIT); a data da fonte é o começo da
     versão do SNV, e a versão vai junto. Desde 2026-11-10 o DNIT não responde aos executores do Actions."""
     from . import snv
-    copy_version, copy_date = "", ""
-    try:
-        copy_version, copy_date = snv.markers_version_of_bytes(gzip.decompress(config.SNV_COPY.read_bytes()))
-    except (OSError, ValueError):
-        pass  # a conferência abaixo diz o que há de errado
+    version, day = _markers_version(config.SNV_COPY)
     return _versioned_copy(config.SNV_COPY, config.SNV_COPY_SHA256, "SNV_COPY_SHA256", SNV_FILE,
-                           config.SNV_WFS_URL, snv.markers_problem, "os marcos do SNV do DNIT", copy_date,
-                           {"version": copy_version})
+                           config.SNV_WFS_URL, snv.markers_problem, "os marcos do SNV do DNIT", day,
+                           {"version": version})
+
+
+def state_roads() -> Path:
+    """data/raw/rodovias_estaduais_marcos.json: os marcos de km das rodovias estaduais de São Paulo e de Goiás, da
+    cópia versionada (config.STATE_ROADS_COPY, feita por scripts/update_copies.py --state-roads); a versão diz a data
+    da malha de cada estado, e a data da fonte é a da mais nova."""
+    from . import state_roads as roads
+    version, day = _markers_version(config.STATE_ROADS_COPY)
+    return _versioned_copy(config.STATE_ROADS_COPY, config.STATE_ROADS_COPY_SHA256, "STATE_ROADS_COPY_SHA256",
+                           STATE_ROADS_FILE, config.STATE_ROADS_SP_URL, roads.problem,
+                           "os marcos das rodovias estaduais", day, {"version": version})
 
 
 def anac_aerodromes() -> List[Path]:
@@ -396,6 +416,14 @@ def wikidata_tourism() -> Path:
     from . import wikidata
     return _or_last_good(WIKIDATA_FILE, wikidata.problem, lambda: _checked_download(
         wikidata.url(), WIKIDATA_FILE, wikidata.problem, "a consulta ao Wikidata", "wikidata", "do Wikidata"))
+
+
+def inep_schools() -> Path:
+    """data/raw/inep_escolas.parquet: as escolas do Catálogo do INEP com ponto, do GitHub do Ipea, conferidas
+    (schools.problem)."""
+    from . import schools
+    return _or_last_good(SCHOOLS_FILE, schools.problem, lambda: _checked_download(
+        config.SCHOOLS_URL, SCHOOLS_FILE, schools.problem, "a lista de escolas", "inep", "do INEP (GitHub do Ipea)"))
 
 
 def cnefe_name(uf: str) -> str:
@@ -480,8 +508,8 @@ def _anp_download() -> Path:
 
 # Os arquivos conferidos de uma geração, na ordem da etapa sources: os que vão para o registro da geração.
 CHECKED_FILES = (MESH_FILE, NAMES_FILE, LOCALITIES_FILE, PRF_FILE, CNES_FILE, OVERTURE_FILE, SNV_FILE,
-                 ANAC_PUBLIC_FILE, ANAC_PRIVATE_FILE, GEONAMES_PLACES_FILE, GEONAMES_NAMES_FILE, WIKIDATA_FILE,
-                 ANP_FILE)
+                 STATE_ROADS_FILE, ANAC_PUBLIC_FILE, ANAC_PRIVATE_FILE, GEONAMES_PLACES_FILE, GEONAMES_NAMES_FILE,
+                 WIKIDATA_FILE, ANP_FILE, SCHOOLS_FILE)
 
 
 def generation_sources(osm: Dict[str, object]) -> Dict[str, Optional[dict]]:
