@@ -61,6 +61,7 @@ cabeçalho do arquivo, e o catálogo sai com `osm.url` = `local` (não serve par
 | GeoNames, o Brasil e os nomes alternativos do Brasil (CC BY 4.0, ~7 e ~3 MB) | `geonames_lugares.zip`, `geonames_nomes.zip` | Nomes alternativos em português e pontos turísticos (HS9) |
 | Wikidata, consulta SPARQL dos pontos turísticos do Brasil (CC0, JSON) | `wikidata_turismo.json` | Pontos turísticos e os apelidos deles (HS9) |
 | API de revendedores da ANP (sem conta; UF por UF, com 5 s entre pedidos por causa do limite do Cloudflare; ~46 mil postos, ~3 min) | `anp_postos.json` | Postos de combustível em operação, com a posição geográfica (HS10) |
+| Catálogo de Escolas do INEP com ponto, no parquet do pacote geobr (GitHub do Ipea, ~18 MB, um arquivo por ano) | `inep_escolas.parquet` | Escolas ativas que faltam no mapa, e o nome oficial das que ele tem |
 
 A malha municipal, a lista de municípios, o SNV, as listas da ANAC e a da PRF **não são baixadas**: a geração usa
 as cópias versionadas no repositório (gzip), conferidas pelo sha256 do conteúdo (`config.*_COPY_SHA256`) e pela regra
@@ -75,7 +76,8 @@ algumas vezes por ano), então 3 renovações por ano bastam. Uma cópia com mai
 trava a geração, mas vira aviso no log do Actions, no `relatorio.json` (`old_copies`), nas notas da release e na issue
 "Cópias para renovar" (abaixo).
 
-**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10).
+**Próxima renovação: até 2027-03-10** (as cópias de agora são de 2026-11-10). Na mesma hora, ver se o Ipea já publicou
+as escolas do Censo Escolar seguinte (`config.SCHOOLS_URL`, hoje as de 2025): o endereço é de um ano e não muda sozinho.
 
 As outras fontes são conferidas no cache e no download: uma API pode responder 200 com uma página de erro. Com
 resposta ruim (status de erro ou conteúdo que não passa), são até 3 tentativas, com 30 s e depois 60 s de espera, e
@@ -83,14 +85,15 @@ cada tentativa faz até 3 conexões de 45 s sem resposta (~10 min no pior caso p
 cada uma vai para o log com o status, o `Content-Type`, o tamanho e o começo do corpo, e o corpo fica em
 `data/raw/<arquivo>.<tentativa>.invalido` (o workflow leva esses arquivos para o artefato).
 
-**Última cópia boa** (`sabia/last_good.py`): se as localidades do IBGE, o GeoNames, o Wikidata ou a ANP não respondem
-(rede, bloqueio, página de erro), a geração usa a cópia da última geração publicada, com `::warning::` e a data no log,
-em vez de cair. Os arquivos (~18 MB em gzip; da ANP, só os campos que o gerador lê) ficam na release fixa
-[`fontes-ultima`](https://github.com/Murkiriel/sabia/releases/tag/fontes-ultima), e o índice, com o sha256 e a data de
-cada um, em `gerador/fontes-ultima.json`. A publicação os guarda, depois de a geração passar nas travas; a primeira
-publicação com este código cria a release e o índice. Uma cópia com mais de 90 dias não serve: a geração falha de
-verdade. O extrato do OpenStreetMap, o CNEFE, a Overture e o CNES ficam fora pelo tamanho: sem eles a geração falha,
-como sempre. O registro da geração (`geracao.json`) marca com `last_good_copy` a fonte lida da cópia, com a data dela.
+**Última cópia boa** (`sabia/last_good.py`): se as localidades do IBGE, o GeoNames, o Wikidata, a ANP ou as escolas do
+INEP não respondem (rede, bloqueio, página de erro), a geração usa a cópia da última geração publicada, com
+`::warning::` e a data no log, em vez de cair. Os arquivos (~35 MB em gzip; da ANP, só os campos que o gerador lê) ficam
+na release fixa [`fontes-ultima`](https://github.com/Murkiriel/sabia/releases/tag/fontes-ultima), e o índice, com o
+sha256 e a data de cada um, em `gerador/fontes-ultima.json`. A publicação os guarda, depois de a geração passar nas
+travas; a primeira publicação com este código cria a release e o índice. Uma cópia com mais de 90 dias não serve: a
+geração falha de verdade. O extrato do OpenStreetMap, o CNEFE, a Overture e o CNES ficam fora pelo tamanho: sem eles a
+geração falha, como sempre. O registro da geração (`geracao.json`) marca com `last_good_copy` a fonte lida da cópia, com
+a data dela.
 
 As fontes novas (Parte 9 da pesquisa) são baixadas e conferidas desse jeito, cada uma com
 a sua regra (formato, colunas, um mínimo de registros). A data de cada fonte conferida (o `Last-Modified` do site;
@@ -153,6 +156,7 @@ OpenStreetMap e antes dos bairros (ganha bairro como os outros). O município é
 | GeoNames | `sabia/geonames.py` | Os nomes em português e os históricos de cada lugar habitado e ponto turístico vão para o índice de busca do registro de nome parecido a até 3 km (o nome mostrado não muda; até 5 por registro); cachoeiras, cavernas, praias, picos, fontes e parques novos entram como `poi` com o `kind` do OpenStreetMap | Registro de nome parecido a até 2 km |
 | Wikidata | `sabia/wikidata.py` | Como o GeoNames, com os itens de cachoeira, caverna, praia, montanha, atração turística, mirante, parque nacional, fonte termal e torre de observação, e os apelidos em português | Como o GeoNames |
 | ANP | `sabia/anp.py` | `poi` `amenity=fuel`, "Posto Ipiranga" (Vibra é Petrobras; Raízen, Shell) ou, bandeira branca, a razão social sem "Ltda"; sem os interditados. O posto sem nome do pacote a até 100 m ganha o nome da ANP | Posto do pacote a até 100 m: em GO, 1.122 dos 2.019 postos da ANP (59 por acaso, com os pontos deslocados 333 m) |
+| INEP | `sabia/schools.py`, `sabia/school_names.py` | `poi` `amenity=school`, só as ativas com ponto que não contradiz o endereço; o nome arrumado (o tipo na frente, por extenso quando não há dúvida, os acentos do pacote) e as palavras da rede no índice ("escola municipal", numa EMEF). A escola do pacote que só diz o tipo ganha o nome; a que tem o nome mais curto, o oficial no índice | Casadas uma a uma com o pacote pelo nome, a até 3 km. A que sobra não entra a até 100 m de outra, com palavra em comum a até 500 m, nem com o nome de uma do município, a não ser que essa já seja outra do cadastro. No país: 57.028 entram, 70.700 já estavam, 17.729 ficam de fora ([`docs/DECISOES.md`](../docs/DECISOES.md), D16) |
 | CNES (Ministério da Saúde) | `sabia/cnes.py` | `poi` `amenity=hospital`: hospital geral ou especializado, unidade mista, pronto-socorro e UPA com atendimento 24 horas, sem desativação, com o ponto no município que o cadastro declara; nome fantasia em caixa de título | Registro de saúde (hospital, clínica, consultório, `healthcare=*`) a até 500 m sem nome ou com uma palavra do nome em comum (fora as genéricas) |
 | Todas, no fim | `sabia/dedup.py` | Nada novo: o mesmo lugar duas vezes vira um (o ponto e a área do mesmo lugar no OpenStreetMap, a Overture com o nome escrito de outro jeito). Fica o do mapa, depois o nome com acento; os outros nomes vão para o índice de busca dele. GO e DF de 2026-09: 577 juntados | Ponto de interesse ou lugar do mesmo `kind` a até 150 m com o mesmo nome palavra por palavra (sem artigo nem "Ltda"), com erro de digitação só em palavra de 4 letras ou mais; número, letra solta e direção ("leste", "oeste", "entrada"...) iguais |
 
@@ -271,7 +275,7 @@ agendamento não gera** (`github.repository == 'Murkiriel/sabia'`).
 
 Antes de instalar as dependências, o passo "Fontes respondem?" roda `scripts/preflight.py` (lógica em
 `sabia/preflight.py`): um GET de 1 byte (`Range: bytes=0-0`), com 3 tentativas de 20 s, em cada fonte baixada na hora
-(OpenStreetMap, localidades e CNEFE do IBGE, CNES, Overture, GeoNames, Wikidata, ANP). Se alguma não responde ao
+(OpenStreetMap, localidades e CNEFE do IBGE, CNES, Overture, GeoNames, Wikidata, ANP, INEP). Se alguma não responde ao
 executor, a geração falha ali, em ~1 min, e o erro lista o que não respondeu e por quê; as de cópia versionada não
 entram. Uma fonte com a última cópia boa em dia (e no ar) só dá aviso, e a geração segue.
 

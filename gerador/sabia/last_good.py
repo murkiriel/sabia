@@ -5,11 +5,11 @@ De 2026-11-04 a 2026-11-10, 12 gerações caíram porque o IBGE, o DNIT, a ANAC 
 Actions, por arquivos que quase não mudam. Aqueles viraram cópias versionadas (sabia/copies.py), renovadas à mão; as
 fontes que ainda respondem são lidas na hora e ficam cobertas aqui.
 
-- **Quais.** As de FILES: as localidades do IBGE, o GeoNames, o Wikidata e a ANP. O extrato do OpenStreetMap (2,3 GB), o
-  CNEFE (6 GB), a Overture (190 MB) e o CNES (56 MB) ficam fora, pelo tamanho: sem um deles a geração falha, e a issue
-  "Geração falhando" avisa.
+- **Quais.** As de FILES: as localidades do IBGE, o GeoNames, o Wikidata, a ANP e as escolas do INEP. O extrato do
+  OpenStreetMap (2,3 GB), o CNEFE (6 GB), a Overture (190 MB) e o CNES (56 MB) ficam fora, pelo tamanho: sem um deles a
+  geração falha, e a issue "Geração falhando" avisa.
 - **Onde.** Os arquivos, em gzip, numa release fixa (config.LAST_GOOD_TAG), que o workflow já pode escrever; no git,
-  seriam uns 18 MB por geração, para sempre. O índice (config.LAST_GOOD_INDEX: o arquivo na release, o sha256 do
+  seriam uns 35 MB por geração, para sempre. O índice (config.LAST_GOOD_INDEX: o arquivo na release, o sha256 do
   conteúdo e a data), no repositório, no mesmo commit do catálogo: a sonda de pré-voo o lê sem rede, e um arquivo
   trocado na release não passa no sha256.
 - **Quando guarda** (`save`). Só depois de a geração passar nas travas e a release dela estar publicada. O nome do
@@ -46,6 +46,7 @@ FILES = {
     "geonames_nomes.zip": "os nomes alternativos do GeoNames",
     "wikidata_turismo.json": "os pontos turísticos do Wikidata",
     "anp_postos.json": "os postos da ANP",
+    "inep_escolas.parquet": "as escolas do INEP",
 }
 ANP_FILE = "anp_postos.json"
 
@@ -54,7 +55,8 @@ RELEASE_NOTES = (
     "Cópias das fontes pequenas que a geração baixa na hora, da última geração publicada: entram no lugar da fonte se "
     "ela não responder. Não são os pacotes de busca (esses estão nas releases com data). O índice, com a data e o "
     f"sha256 de cada uma, é o `gerador/{config.LAST_GOOD_INDEX.name}` do repositório.\n\n"
-    "Créditos: localidades, IBGE; GeoNames (CC BY 4.0); Wikidata (CC0); postos de combustível, ANP (dados abertos).")
+    "Créditos: localidades, IBGE; GeoNames (CC BY 4.0); Wikidata (CC0); postos de combustível, ANP (dados abertos); "
+    "escolas, INEP (no arquivo do pacote geobr, do Ipea).")
 
 Gh = Callable[[Sequence[str]], Tuple[int, str, str]]
 

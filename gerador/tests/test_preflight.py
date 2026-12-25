@@ -100,9 +100,10 @@ class SourcesTest(unittest.TestCase):
 
     def test_the_live_sources_and_the_osm(self):
         urls = self.urls()
-        self.assertEqual(10, len(urls))
+        self.assertEqual(11, len(urls))
         for url in (config.OSM_STATE_URL, config.OSM_PBF_URL, config.IBGE_LOCALITIES_URL, config.CNES_URL,
-                    config.OVERTURE_LISTING_URL, config.GEONAMES_PLACES_URL, config.GEONAMES_NAMES_URL):
+                    config.OVERTURE_LISTING_URL, config.GEONAMES_PLACES_URL, config.GEONAMES_NAMES_URL,
+                    config.SCHOOLS_URL):
             self.assertIn(url, urls)
         self.assertTrue(any(u.startswith(config.WIKIDATA_SPARQL_URL) for u in urls))
         self.assertTrue(any(u.startswith(config.ANP_API_URL) for u in urls))
@@ -116,7 +117,7 @@ class SourcesTest(unittest.TestCase):
 
     def test_local_extract_drops_the_osm(self):
         urls = self.urls(osm_local=True)
-        self.assertEqual(8, len(urls))
+        self.assertEqual(9, len(urls))
         self.assertFalse([u for u in urls if "openstreetmap" in u])
 
     def test_cnefe_is_the_first_requested_state(self):
@@ -202,13 +203,13 @@ class ScriptTest(unittest.TestCase):
     def test_all_answered(self):
         out = self.run_script(result=(["ok   A"], []))
         self.assertIn("ok   A", out)
-        self.assertIn("10 fontes responderam.", out)
+        self.assertIn("11 fontes responderam.", out)
 
     def test_failure_exits_listing_what_did_not_answer(self):
         failed = [(preflight.Source("A", "http://a"), "HTTP 403"), (preflight.Source("B", "http://b"), "timed out")]
         with self.assertRaises(SystemExit) as cm:
             self.run_script(result=(["FALHA A", "FALHA B"], failed))
-        self.assertEqual("2 de 10 fontes não responderam: A (HTTP 403); B (timed out)", str(cm.exception))
+        self.assertEqual("2 de 11 fontes não responderam: A (HTTP 403); B (timed out)", str(cm.exception))
 
     def test_unknown_state_is_refused(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):

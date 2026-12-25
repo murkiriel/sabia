@@ -19,7 +19,8 @@ from tests.osm_builder import MUNICIPALITIES, OsmBuilder  # noqa: E402
 from tests.test_cli import load_script  # noqa: E402
 from tests.test_localities import write_zip  # noqa: E402
 from sabia import snv  # noqa: E402
-from tests import test_anac, test_anp, test_cnes, test_cnefe, test_geonames, test_overture, test_snv  # noqa: E402
+from tests import (test_anac, test_anp, test_cnes, test_cnefe, test_geonames, test_overture, test_schools,  # noqa: E402
+                   test_snv)
 from tests.test_prf import unit, write_prf  # noqa: E402
 
 
@@ -73,6 +74,11 @@ def write_ibge(raw: Path):
     test_anp.write_stations(raw / "anp_postos.json",
                             [test_anp.station(brand="IPIRANGA", lat="-16.53", lng="-49.4"),
                              test_anp.station(brand="RAIZEN", lat="-16.68", lng="-49.2505")])
+    # INEP: uma escola municipal em Goiânia (entra), uma parada (não) e uma com o ponto em outro município (não)
+    test_schools.write_schools(raw / "inep_escolas.parquet",
+                               [test_schools.row("E M E F DO TESTE NOVO", (-16.61, -49.12)),
+                                test_schools.row("EM PARADA", (-16.62, -49.13), 52000002, active=False),
+                                test_schools.row("EM LONGE", (-16.3, -48.95), 52000003)])
     # SE1: o CNEFE de Goiás com a Rua 10 do extrato, de 1 a 41 (os números da casa de cada lado)
     test_cnefe._zip(raw / "cnefe_52_GO.zip",
                     [test_cnefe._row("5208707", "RUA", "", "10", n, *test_cnefe.east(-16.68, -49.26, n * 8.0))
@@ -128,8 +134,8 @@ class BuildStageTest(StageFixture):
         self.assertEqual("sabia-GO.sqlite.zst", go["file"])
         self.assertEqual(1, go["counts"]["street"])
         # o posto, a PRF do extrato, a PRF da ANTT, o hospital, a loja, os 3 marcos de km, os 2 aeródromos, a
-        # cachoeira, o mirante, o posto da ANP e a rodoviária (uma vez só)
-        self.assertEqual(14, go["counts"]["poi"])
+        # cachoeira, o mirante, o posto da ANP, a escola do INEP e a rodoviária (uma vez só)
+        self.assertEqual(15, go["counts"]["poi"])
         self.assertEqual(2, go["counts"]["municipality"])
         self.assertEqual("sabia-base.sqlite.zst", packages["base"]["file"])
         self.assertFalse((self.dist / "sabia-SP.sqlite.zst").exists())  # a saída anterior é limpa
@@ -186,6 +192,13 @@ class BuildStageTest(StageFixture):
             self.assertEqual([("Posto Cerrado",), ("Posto Ipiranga",)],
                              list(db.execute("SELECT name FROM item WHERE kind = 'amenity=fuel' ORDER BY name")))
             self.assertIn("ANP", dict(db.execute("SELECT key, value FROM meta"))["attribution"])
+            # INEP: a escola ativa no município dela entra, e "escola municipal" também a acha
+            self.assertEqual([("EMEF do Teste Novo",)],
+                             list(db.execute("SELECT name FROM item WHERE kind = 'amenity=school'")))
+            self.assertEqual([("EMEF do Teste Novo",)], list(db.execute(
+                "SELECT item.name FROM item_text JOIN item ON item.id = item_text.docid "
+                "WHERE item_text MATCH 'name:escola name:municipal'")))
+            self.assertIn("INEP", dict(db.execute("SELECT key, value FROM meta"))["attribution"])
         self.assertEqual(back.stat().st_size, go["bytes_db"])
 
     def test_every_step_logs_the_memory_after_giving_back_the_free_one(self):

@@ -6,8 +6,8 @@ o corpo não é lido além do primeiro byte, nem num site que ignora o Range), c
 ao mesmo tempo. A falha lista o que não respondeu e por quê, para a issue "Geração falhando" já mostrar a causa.
 
 Fontes ao vivo: o extrato do OpenStreetMap, as localidades e o CNEFE do IBGE, o CNES, a Overture (a listagem das
-versões), o GeoNames (lugares e nomes), o Wikidata e a ANP. A malha e a lista de municípios, o SNV, a ANAC e a PRF vêm
-de cópias versionadas e não entram.
+versões), o GeoNames (lugares e nomes), o Wikidata, a ANP e as escolas do INEP (no GitHub do Ipea). A malha e a lista de
+municípios, o SNV, a ANAC e a PRF vêm de cópias versionadas e não entram.
 
 Uma fonte pequena que não responde mas tem a última cópia boa em dia (`Source.file`, sabia/last_good.py) não para a
 geração: `backup` confere que a cópia também responde, e a falha vira aviso.
@@ -62,6 +62,7 @@ def sources(states: Optional[Sequence[str]] = None, osm_local: bool = False) -> 
         Source("GeoNames, nomes alternativos", config.GEONAMES_NAMES_URL, "geonames_nomes.zip"),
         Source("Wikidata, SPARQL", WIKIDATA_PROBE, "wikidata_turismo.json"),
         Source("ANP, revendedores", ANP_PROBE, "anp_postos.json"),
+        Source("INEP, escolas (GitHub do Ipea)", config.SCHOOLS_URL, "inep_escolas.parquet"),
     ]
 
 

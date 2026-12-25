@@ -1,8 +1,8 @@
 # Decisões
 
 Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
-2026-11-11 (D13 e D14) e em 2026-12-24 (D15). Todas as propostas abaixo foram aceitas como estão; onde o que foi feito saiu diferente do
-decidido (D1, D9, D10), a seção da decisão diz como ficou.
+2026-11-11 (D13 e D14) e em 2026-12-24 e 25 (D15 e D16). Todas as propostas abaixo foram aceitas como estão; onde o que
+foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
 
 ## Resumo
 
@@ -23,6 +23,7 @@ decidido (D1, D9, D10), a seção da decisão diz como ficou.
 | D13 | Coordenadas (2026-11-11) | WGS84; latitude primeiro no banco e no `bbox` do catálogo, mantida (não migra para a ordem do GeoJSON) |
 | D14 | Reprodutibilidade (2026-11-11) | Só a geração corrente; dependências travadas com hash e actions fixadas pelo SHA |
 | D15 | CEP (2026-12-24) | Tabela própria, `postal_code`, do CNEFE e do OpenStreetMap; o resultado diz se o CEP é da rua, do bairro ou da cidade |
+| D16 | Escolas do INEP (2026-12-25) | Só as ativas, com ponto, que se prova serem outra que as do pacote: repetir uma escola é pior que não ter uma |
 
 ## D1: repositório público
 
@@ -188,6 +189,43 @@ O CEP entra como busca própria, com tabelas próprias ([CEP.md](CEP.md)). O que
 - **O bairro é o da fonte,** não o do polígono: é o que os Correios escrevem.
 - **O CNEFE continua lido uma vez só,** na passada dos números das casas, com os CEPs em arquivos temporários: a memória
   não sobe.
+
+## D16: as escolas do INEP (2026-12-25)
+
+O Catálogo de Escolas do INEP (Censo Escolar 2025) tem 180.540 escolas ativas, 145.734 delas com ponto. Metade já
+estava no pacote, quase sempre com outro nome. A regra: **repetir uma escola é pior que não ter uma**, e por isso só
+entra a que o nome ou o código dela provam que é outra (`gerador/sabia/schools.py`). Medido nos 27 estados, contra os
+pacotes de 2026-12-08:
+
+| Escolas ativas com ponto | Quantas |
+|---|---|
+| Entram | 57.028 |
+| Já estavam no pacote (5.097 delas ganham o nome oficial no índice da busca) | 70.700 |
+| Dão o nome a um registro que só dizia "Escola Municipal", "Creche" | 277 |
+| Fora: a até 100 m de uma escola do mapa com outro nome | 9.619 |
+| Fora: com o nome de uma que já está no município, longe dela | 3.547 |
+| Fora: ponto errado (em outro município, a mais de 5 km do endereço ou junto com o de outras duas) | 2.975 |
+| Fora: com uma palavra do nome em comum com uma escola a até 500 m | 652 |
+| Fora: sem nome próprio ("CRECHE MUNICIPAL") | 271 |
+| Fora: repetidas no próprio cadastro | 235 |
+| Fora: turma em prédio de outra escola | 231 |
+| Fora: em presídio ou unidade de internação | 199 |
+
+- **Por que 100 m.** Contando as vizinhas que nenhum nome nem código explica (GO, DF, AC, SP e PR), entre 100 e 150 m há
+  971, o que o acaso daria (~980, com os pontos deslocados); a até 100 m há 4.895, contra ~1.700 do acaso. Ou seja: até
+  100 m, duas em cada três são a mesma escola com outro nome; depois disso, são outras. Fica de fora, sabendo, uma
+  escola de verdade para cada duas repetidas que não entram.
+- **O ponto do cadastro é bom.** Nas 17.274 escolas de mesmo nome nos dois (SP, GO, PR, MG e BA), ele fica a 25 m do
+  ponto do mapa na mediana e a até 102 m em 90%; em 3%, a mais de 2 km. Onde os dois discordam por mais de 500 m, o do
+  INEP é o certo em 7 a 8 de cada 10, mas são poucos: o ponto do mapa não muda.
+- **As 34.801 ativas sem ponto no cadastro ficam de fora.** Pelo endereço, só 2.967 são achadas no número da casa, e 5%
+  dessas a mais de 2 km; as outras só têm o CEP, a rua ou a localidade.
+- **De onde vem.** O site do INEP entrega o Catálogo num painel, sem arquivo. O pacote geobr, do Ipea, publica no GitHub
+  um parquet com os pontos, que o Actions alcança. O INEP não declara licença; os dados do Poder Executivo federal são
+  de livre utilização ([Decreto 8.777/2016](https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8777-11-maio-2016-783082-normaatualizada-pe.html),
+  art. 4º). O arquivo é anual: o endereço em `config.py` muda quando sair o do Censo Escolar seguinte.
+- **Quanto custa.** Goiás passa de 2.138 a 4.191 escolas, com +0,20 MB compactado (+1,7%). No país, que tem 90.339
+  hoje, ~5,4 MB (+1,4%), por proporção: a geração inteira com elas ainda não foi rodada.
 
 ## Medições (2026-10-01 a 2026-10-05)
 

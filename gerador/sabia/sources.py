@@ -1,5 +1,6 @@
 """As fontes de uma geração: o extrato do Brasil no OpenStreetMap, os municípios do IBGE (malha e nomes) e as fontes
-novas da Parte 9 da pesquisa (localidades do IBGE, postos da PRF, CNES, Overture, SNV, ANAC, GeoNames, Wikidata, ANP).
+novas da Parte 9 da pesquisa (localidades do IBGE, postos da PRF, CNES, Overture, SNV, ANAC, GeoNames, Wikidata, ANP)
+e as escolas do INEP.
 
 O extrato só é baixado de novo quando o openstreetmap.fr tem versão mais nova (md5 publicado ao lado do arquivo);
 depois do download, o md5 é conferido. Se o site troca o extrato durante o download, o md5 e a data são lidos de novo
@@ -13,8 +14,8 @@ guardados em data/raw/ e são conferidos sempre, no cache e no download: uma API
 responder 200 com uma página de erro, e sem a conferência ela quebraria todas as gerações seguintes. Uma resposta
 ruim é tentada de novo, com espera, e registrada no log (status, tipo, tamanho, começo do corpo); o corpo fica em
 data/raw/ como `.invalido`, para o artefato do workflow. As fontes novas são baixadas e conferidas do mesmo jeito.
-Se uma das pequenas (localidades do IBGE, GeoNames, Wikidata, ANP) falha em todas as tentativas, vale a última cópia
-boa dela, com aviso (`_or_last_good`, sabia/last_good.py).
+Se uma das pequenas (localidades do IBGE, GeoNames, Wikidata, ANP, INEP) falha em todas as tentativas, vale a última
+cópia boa dela, com aviso (`_or_last_good`, sabia/last_good.py).
 
 A data de cada fonte conferida (o Last-Modified do site; sem ele, o dia do download) fica ao lado do arquivo, em
 `<arquivo>.fonte.json`, e vai para o registro da geração (data/build/fontes.json, depois o geracao.json).
@@ -65,6 +66,7 @@ GEONAMES_PLACES_FILE = "geonames_lugares.zip"
 GEONAMES_NAMES_FILE = "geonames_nomes.zip"
 WIKIDATA_FILE = "wikidata_turismo.json"
 ANP_FILE = "anp_postos.json"
+SCHOOLS_FILE = "inep_escolas.parquet"
 
 
 @dataclass
@@ -398,6 +400,14 @@ def wikidata_tourism() -> Path:
         wikidata.url(), WIKIDATA_FILE, wikidata.problem, "a consulta ao Wikidata", "wikidata", "do Wikidata"))
 
 
+def inep_schools() -> Path:
+    """data/raw/inep_escolas.parquet: as escolas do Catálogo do INEP com ponto, do GitHub do Ipea, conferidas
+    (schools.problem)."""
+    from . import schools
+    return _or_last_good(SCHOOLS_FILE, schools.problem, lambda: _checked_download(
+        config.SCHOOLS_URL, SCHOOLS_FILE, schools.problem, "a lista de escolas", "inep", "do INEP (GitHub do Ipea)"))
+
+
 def cnefe_name(uf: str) -> str:
     """O arquivo do CNEFE de uma UF em data/raw: cnefe_52_GO.zip."""
     code = next(c for c, s in config.IBGE_STATE_CODES.items() if s == uf)
@@ -481,7 +491,7 @@ def _anp_download() -> Path:
 # Os arquivos conferidos de uma geração, na ordem da etapa sources: os que vão para o registro da geração.
 CHECKED_FILES = (MESH_FILE, NAMES_FILE, LOCALITIES_FILE, PRF_FILE, CNES_FILE, OVERTURE_FILE, SNV_FILE,
                  ANAC_PUBLIC_FILE, ANAC_PRIVATE_FILE, GEONAMES_PLACES_FILE, GEONAMES_NAMES_FILE, WIKIDATA_FILE,
-                 ANP_FILE)
+                 ANP_FILE, SCHOOLS_FILE)
 
 
 def generation_sources(osm: Dict[str, object]) -> Dict[str, Optional[dict]]:

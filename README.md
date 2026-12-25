@@ -160,6 +160,9 @@ GeoJSON. A ordem fica assim no formato 1 ([`docs/DECISOES.md`](docs/DECISOES.md)
 - **"Que rua é esta?"** responde só até ~75 m de uma via com nome.
 - **Posição sem conferência no mapa:** os postos que só a ANP tem entram no ponto declarado à ANP, marcados na tabela
   `item_source`.
+- **Faltam escolas de verdade:** a do cadastro do INEP que fica a até 100 m de outra do mapa, ou que tem o nome de uma
+  do município, só entra se for provado que são duas; e o cadastro não dá o ponto de uma em cada cinco
+  ([`docs/DECISOES.md`](docs/DECISOES.md), D16).
 - **Os dados são os das fontes no dia da geração**, com as lacunas delas; a cada 29 dias o pacote fica mais velho que
   o mapa e as rotas, que saem toda semana.
 
@@ -187,10 +190,11 @@ O que **não é arquivado**:
 - o extrato do OpenStreetMap "latest" do openstreetmap.fr, trocado todo dia (em 2026-11-11 o endereço já servia
   outro extrato que o da geração 2026-11-10-c17dff60); o `catalogo.json` guarda só a data e o md5 dele;
 - as fontes baixadas na hora, sem versão fixa: Overture (a versão mais nova da listagem), CNES (refeito todo dia),
-  GeoNames, Wikidata (consulta SPARQL), ANP (API), CNEFE e a Base de Localidades do IBGE. A data de cada uma vai no
-  `geracao.json` do artefato da geração no Actions (guardado por 14 dias), não o conteúdo. Das pequenas (localidades do
-  IBGE, GeoNames, Wikidata e ANP) fica só a última cópia boa, na release `fontes-ultima`, que não tem pacotes: serve
-  para a geração seguinte sair se a fonte não responder, e as notas da release dizem quando isso aconteceu.
+  GeoNames, Wikidata (consulta SPARQL), ANP (API), as escolas do INEP, CNEFE e a Base de Localidades do IBGE. A data de
+  cada uma vai no `geracao.json` do artefato da geração no Actions (guardado por 14 dias), não o conteúdo. Das pequenas
+  (localidades do IBGE, GeoNames, Wikidata, ANP e INEP) fica só a última cópia boa, na release `fontes-ultima`, que não
+  tem pacotes: serve para a geração seguinte sair se a fonte não responder, e as notas da release dizem quando isso
+  aconteceu.
 
 Com as mesmas entradas, o gerador dá os mesmos pacotes, byte a byte.
 
@@ -217,6 +221,7 @@ Outras fontes, citadas no `attribution` do `catalogo.json` e na tabela `meta` de
 - os aeródromos públicos e privados: ANAC, dados abertos;
 - nomes alternativos e pontos turísticos: GeoNames (<https://www.geonames.org/>, CC BY 4.0) e Wikidata (CC0);
 - os postos de combustível em operação: ANP, cadastro de revendedores;
+- as escolas ativas: INEP, Catálogo de Escolas (Censo Escolar 2025), no arquivo do pacote geobr, do Ipea;
 - o número das casas e os CEPs: IBGE, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE) do Censo 2022 (os
   CEPs, também do OpenStreetMap).
 

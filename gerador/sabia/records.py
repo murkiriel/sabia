@@ -92,7 +92,8 @@ class Item:
     # a escada de números do CNEFE (SE1): (lado 0 par / 1 ímpar, pedaço, número, lat, lng); só nas ruas
     numbers: Ladder = field(default_factory=Ladder)
     population: int = 0                                # a população do lugar (tag population do OpenStreetMap)
-    origin: str = ""                                   # de que fonte veio, só para a importância: "overture"
+    # de que fonte veio, só para a importância ("overture") e para o registro do mapa ganhar do repetido ("inep")
+    origin: str = ""
 
     @property
     def uf(self) -> str:

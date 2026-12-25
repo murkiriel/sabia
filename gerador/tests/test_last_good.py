@@ -18,7 +18,7 @@ from unittest import mock
 
 import tests  # o índice publicado, que os testes não leem
 from sabia import (alert, anp, catalog, config, conformance, geonames, last_good, localities, preflight, publishing,
-                   sources, wikidata)
+                   schools, sources, wikidata)
 from tests.fake_server import FakeServer
 from tests.osm_builder import MUNICIPALITIES
 from tests.test_anp import page, station
@@ -29,6 +29,8 @@ from tests.test_geonames import write_zip as write_geonames
 from tests.test_localities import one_per_state as localities_rows
 from tests.test_localities import write_zip as write_localities
 from tests.test_publishing_release import FakeGh
+from tests.test_schools import one_per_state as schools_rows
+from tests.test_schools import write_schools
 
 GENERATOR = Path(__file__).resolve().parent.parent
 BLOCKED = b"<html><body>Request Rejected</body></html>"
@@ -65,7 +67,7 @@ class ReleaseGh(FakeGh):
 
 
 class LiveCase(unittest.TestCase):
-    """As cinco fontes pequenas e a release fixa num servidor local, com um data/raw/ e um índice temporários."""
+    """As seis fontes pequenas e a release fixa num servidor local, com um data/raw/ e um índice temporários."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -82,9 +84,11 @@ class LiveCase(unittest.TestCase):
             mock.patch.object(config, "GEONAMES_NAMES_URL", self.server.url("/nomes")),
             mock.patch.object(config, "WIKIDATA_SPARQL_URL", self.server.url("/sparql")),
             mock.patch.object(config, "ANP_API_URL", self.server.url("/anp")),
+            mock.patch.object(config, "SCHOOLS_URL", self.server.url("/escolas")),
             mock.patch.object(localities, "MIN_LOCALITIES", 27), mock.patch.object(geonames, "MIN_PLACES", 27),
             mock.patch.object(geonames, "MIN_NAMES", 2), mock.patch.object(wikidata, "MIN_ITEMS", 3),
             mock.patch.object(anp, "MIN_STATIONS", 27), mock.patch.object(anp, "PAUSE", 0),
+            mock.patch.object(schools, "MIN_SCHOOLS", 27),
             mock.patch.object(sources, "RETRY_DELAY", 0), mock.patch.object(sources, "IBGE_RETRY_DELAY", 0),
             mock.patch.object(last_good, "today_utc", lambda: self.today),
         ]
@@ -102,15 +106,16 @@ class LiveCase(unittest.TestCase):
         write_geonames(self.tmp / "p.zip", geonames_rows())
         write_geonames(self.tmp / "n.zip", [alt(1, "Um"), alt(2, "Dois")])
         write_wd(self.tmp / "w.json", [wd_row(item=f"Q{i}") for i in range(1, 4)])
+        write_schools(self.tmp / "e.parquet", schools_rows())
         found = {"/localidades": (self.tmp / "l.zip").read_bytes(), "/lugares": (self.tmp / "p.zip").read_bytes(),
-                 "/nomes": (self.tmp / "n.zip").read_bytes(),
+                 "/nomes": (self.tmp / "n.zip").read_bytes(), "/escolas": (self.tmp / "e.parquet").read_bytes(),
                  wikidata.url()[len(self.server.base):]: (self.tmp / "w.json").read_bytes()}
         for uf in config.STATES:
             found[f"/anp?uf={uf}&numeropagina=1"] = page([station(uf=uf, cnpj=f"{uf}1", brand="IPIRANGA")])
         return found
 
     def read_all(self):
-        """As cinco fontes de uma geração, num data/raw/ novo (o executor do Actions começa vazio)."""
+        """As seis fontes de uma geração, num data/raw/ novo (o executor do Actions começa vazio)."""
         shutil.rmtree(config.RAW, ignore_errors=True)
         out = io.StringIO()
         with redirect_stdout(out):
@@ -118,6 +123,7 @@ class LiveCase(unittest.TestCase):
             sources.geonames_files()
             sources.wikidata_tourism()
             sources.anp_stations()
+            sources.inep_schools()
         self.log = out.getvalue()
         return {name: (config.RAW / name).read_bytes() for name in last_good.FILES}
 
@@ -234,7 +240,7 @@ class SaveTest(LiveCase):
     def test_the_first_publication_creates_the_release_and_the_index(self):
         first = self.read_all()
         self.assertEqual(list(last_good.FILES), self.publish(BUILD))
-        self.assertEqual(["create"] + ["upload"] * 5, self.gh.verbs())
+        self.assertEqual(["create"] + ["upload"] * 6, self.gh.verbs())
         create = next(c for c in self.gh.commands if c[1] == "create")
         self.assertIn("--prerelease", create)  # nunca vira a "Latest", que é a da geração
         self.assertIn("--latest=false", create)
@@ -328,7 +334,7 @@ class SaveTest(LiveCase):
 class IndexTest(unittest.TestCase):
     def test_the_small_live_sources_and_only_them(self):
         names = {sources.LOCALITIES_FILE, sources.GEONAMES_PLACES_FILE, sources.GEONAMES_NAMES_FILE,
-                 sources.WIKIDATA_FILE, sources.ANP_FILE}
+                 sources.WIKIDATA_FILE, sources.ANP_FILE, sources.SCHOOLS_FILE}
         self.assertEqual(names, set(last_good.FILES))
         self.assertEqual(names, {s.file for s in preflight.sources() if s.file})  # a sonda conhece as mesmas
         self.assertLessEqual(names, set(sources.CHECKED_FILES))
@@ -401,7 +407,7 @@ class PreflightTest(LiveCase):
         return self.out
 
     def test_everything_up(self):
-        self.assertIn("10 fontes responderam.", self.run_script())
+        self.assertIn("11 fontes responderam.", self.run_script())
         self.assertNotIn("::warning::", self.out)
 
     def test_a_small_source_down_is_a_warning_with_the_date(self):
@@ -410,14 +416,14 @@ class PreflightTest(LiveCase):
         self.assertIn("FALHA GeoNames, lugares: HTTP 403", out)
         self.assertIn("::warning::GeoNames, lugares não respondeu (HTTP 403 (1 tentativas)); a geração segue: a última "
                       "cópia boa, de 2026-12-08, serve até 2027-03-08", out)
-        self.assertIn("9 fontes responderam; 1 pela última cópia boa.", out)
+        self.assertIn("10 fontes responderam; 1 pela última cópia boa.", out)
 
     def test_a_big_source_down_stops(self):
         self.server.code["/cnes"] = 503
         self.server.code["/lugares"] = 403
         with self.assertRaises(SystemExit) as cm:
             self.run_script()
-        self.assertEqual("1 de 10 fontes não responderam: CNES, estabelecimentos (HTTP 503 (1 tentativas))",
+        self.assertEqual("1 de 11 fontes não responderam: CNES, estabelecimentos (HTTP 503 (1 tentativas))",
                          str(cm.exception))
         self.assertIn("::warning::GeoNames, lugares", self.out)
 
@@ -439,7 +445,7 @@ class PreflightTest(LiveCase):
         self.server.code["/lugares"] = 403
         with self.assertRaises(SystemExit) as cm:
             self.run_script()
-        self.assertEqual("1 de 10 fontes não responderam: GeoNames, lugares (HTTP 403 (1 tentativas))",
+        self.assertEqual("1 de 11 fontes não responderam: GeoNames, lugares (HTTP 403 (1 tentativas))",
                          str(cm.exception))
 
 
@@ -475,16 +481,16 @@ class GenerationTest(LiveCase):
 
         self.today = NEXT[:10]
         self.all_down("bloqueio")
-        log, records = self.run_sources()  # as cinco fora do ar: a geração segue
-        self.assertEqual(5, log.count("::warning::"))
+        log, records = self.run_sources()  # as seis fora do ar: a geração segue
+        self.assertEqual(6, log.count("::warning::"))
         warnings = last_good.used(records)
-        self.assertEqual(5, len(warnings))
+        self.assertEqual(6, len(warnings))
         notes = publishing.release_notes(
             {"format_version": 1, "osm": {"timestamp": "2027-01-06T00:00:00Z"}}, {"last_good_copies": warnings})
         self.assertIn("Fontes fora do ar nesta geração:\n- as localidades do IBGE: a fonte não respondeu", notes)
         self.assertEqual([], self.publish(NEXT))
         result, detail = alert.sources_outcome()
-        self.assertEqual(("falhou", 5), (result, len(detail.splitlines())))
+        self.assertEqual(("falhou", 6), (result, len(detail.splitlines())))
 
         self.today = "2027-03-09"  # a fonte não voltou e a cópia venceu: agora a falha é de verdade
         with self.assertRaises(RuntimeError):

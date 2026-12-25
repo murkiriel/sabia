@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Mapping, Optional, Sequence
 
 from . import (anac, anp, cnefe, cnes, config, database, dedup, districts, geonames, localities, memory, osm_postal,
-               osm_reader, overture, postal_codes, postal_table, prf, records, snv, sources, street_lines, wikidata)
+               osm_reader, overture, postal_codes, postal_table, prf, records, schools, snv, sources, street_lines,
+               wikidata)
 from .municipalities import MunicipalityIndex
 
 
@@ -126,6 +127,11 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
     # HS10: os postos da ANP que o pacote não tem; o posto sem nome do pacote ganha o da ANP
     added, repeated, named = anp.add(items, anp.load(config.RAW / sources.ANP_FILE), index, states)
     _log(f"[build] {added} postos da ANP juntados ({repeated} já estavam no pacote, {named} deles ganharam nome)")
+    # as escolas do INEP que o pacote não tem, e o nome das que ele só sabe que são escola
+    found_schools = schools.add(items, config.RAW / sources.SCHOOLS_FILE, index, states)
+    _log(f"[build] {found_schools.added} escolas do INEP juntadas ({found_schools.known} já estavam no pacote, "
+         f"{found_schools.named} registros ganharam nome, {found_schools.aliased} o nome oficial na busca); de fora: "
+         f"{schools.left_out_text(found_schools.left_out) or 'nenhuma'}")
     # SE1: o número das casas pelo CNEFE do IBGE, o arquivo de cada UF (baixado na etapa das fontes)
     for uf in states:
         path = config.RAW / sources.cnefe_name(uf)
