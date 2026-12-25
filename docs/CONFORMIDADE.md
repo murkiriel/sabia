@@ -214,6 +214,20 @@ casos, 6 ou mais por UF (GO 72, DF 21, MA 6, as outras 7), e todos passam na ger
 SQLite 3.22. Depois entraram os 31 com CEP: um de rua por UF, da amostra conferida em [`CEP.md`](CEP.md), e 4 de Goiás; e 3 de km de
 rodovia (dois em Goiás e um em São Paulo, [D17](DECISOES.md)).
 
+Em 2026-12-25 entraram mais 112, escritos à mão, de 3 a 11 por UF, e o `buscas.json` foi para 413 casos:
+
+- **77 com o número da casa**, em ruas conhecidas da capital e do interior, 26 deles com um erro no nome da rua
+  ("avenida cristiano machdo 373 belo horizonte"). A rua com o número tem de vir até o 3º lugar **e** a até 150 m do
+  ponto em que a referência a punha. O ponto foi conferido no CNEFE: o endereço está a até 100 m dele (66 casos) ou,
+  quando o número exato não existe lá (11), há números antes e depois dele, do mesmo lado da mesma rua, a até 150 m. Um
+  número na rua errada é pior que nenhum. O DF ficou sem: quase não tem número de casa.
+- **35 sem número**, um lugar conhecido com um erro ("copacabna rio de janeiro", "cristo redentro"), em 1º lugar, ou
+  até o 3º quando a nota do segundo é parecida.
+
+O erro é sempre de letra trocada de lugar, a mais ou a menos, que não existe em nome nenhum. "Barrozo" e "Dumond" são
+erros mais comuns, mas também são sobrenomes: um lugar novo com esse nome faria a busca deixar de corrigir, e a trava
+cairia sem defeito. Os 112 estão em 1º lugar nas gerações 2026-11-10-c17dff60 e 2026-12-08-ce43353d.
+
 ## O conjunto da geração 2026-11-10-c17dff60
 
 - **935 casos:** 241 das funções puras, 640 buscas e 54 de "que rua é esta?".

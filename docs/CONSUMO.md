@@ -45,6 +45,10 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    empate, a mais comum (`n`; as das tabelas contam 0) e a palavra inteira antes do começo dela. Daqui em diante, a
    busca é a do texto trocado. **Sem nenhum resultado**, refaça a busca uma vez com cada palavra (menos as das tabelas
    de busca) trocada pela vizinha mais comum, mesmo existindo no pacote ("rua 90 goiana" → "goiania").
+   *Limite conhecido:* a palavra errada que existe no pacote ("kenedy", "izabel") só é trocada nessa segunda vez, junto
+   com todas as outras, também as certas ("anapolis" vira "anapolina"), e a busca continua sem achar. De 13 buscas de
+   endereço com um erro comum que não achavam nada em 2026-12-24, trocar uma palavra por vez acharia 11. A regra é
+   a da referência: mudá-la pede a mesma mudança em quem a porta.
 2. **Expressão dispensável no começo:** as linhas `drop_prefix` de `word_form` ("cidade de goias" → "goias").
 3. **Município citado:** se a busca **termina** com o nome inteiro (dobrado) de um município da tabela
    `municipality`, ele é o município citado; vale o nome mais longo ("rua 10 aparecida de goiania" é Aparecida de
@@ -134,8 +138,10 @@ da sede, "hospital" com a capital e uma rua da capital com o número da casa) pa
 2026-11-10-c17dff60, pelo critério das travas: o resultado certo é o primeiro em 263, o segundo em 3 e o quarto em 1,
 um MRR (a média de 1/posição do resultado certo) de 0,992. Antes das regras, só 37 das 50 de Goiás traziam o certo em
 primeiro. As 31 com CEP ([`CEP.md`](CEP.md)) passam nos bancos da geração 2026-12-08-ce43353d com as tabelas de CEP.
-As 3 de km de rodovia passam em 2026-12-25: as duas de Goiás numa geração de DF e GO, e a de São Paulo no banco de
-2026-12-08 com os marcos.
+As 112 com número ou erro de digitação
+([`CONFORMIDADE.md`](CONFORMIDADE.md#casos-levados-às-travas)) são o primeiro resultado nas gerações 2026-11-10-c17dff60
+e 2026-12-08-ce43353d. As 3 de km de rodovia passam em 2026-12-25: as duas de Goiás numa geração de DF e GO, e a de
+São Paulo no banco de 2026-12-08 com os marcos.
 
 Quem porta a busca para outra linguagem confere o porte com o conjunto de conformidade de cada release (as funções
 puras, centenas de buscas nas 27 UFs e o "que rua é esta?", com a saída da referência): [`CONFORMIDADE.md`](CONFORMIDADE.md).

@@ -83,10 +83,14 @@ class SearchGateTest(unittest.TestCase):
         self.assertGreaterEqual(len([c for c in cases if c["uf"] == "GO"]), 45)
         self.assertGreaterEqual(len([c for c in cases if c["uf"] == "DF"]), 15)
         for uf in config.STATES:  # item 11: casos em todas as UFs; com a receita da conformidade, 6 ou mais, e um CEP
-            self.assertGreaterEqual(len([c for c in cases if c["uf"] == uf]), 7, uf)
-            self.assertTrue(any(c["uf"] == uf and c.get("kind") == "postal_code=street" for c in cases), uf)
-        # os 168 de antes, os 99 da receita (docs/CONFORMIDADE.md) e os 31 com CEP
-        self.assertGreaterEqual(len(cases), 301)
+            mine = [c for c in cases if c["uf"] == uf]
+            self.assertGreaterEqual(len(mine), 7, uf)
+            self.assertTrue(any(c.get("kind") == "postal_code=street" for c in mine), uf)
+            if uf != "DF":  # um número com o ponto dele (o DF quase não tem número de casa)
+                self.assertTrue([c for c in mine if "house_number" in c and "lat" in c], uf)
+        # os 168 de antes, os 99 da receita (docs/CONFORMIDADE.md), os 31 com CEP, os 3 de km e os 112 com número ou
+        # com erro de digitação
+        self.assertGreaterEqual(len(cases), 413)
         self.assertEqual(len(cases), len({(c["uf"], c["query"], tuple(c.get("near", ()))) for c in cases}))
         self.assertGreaterEqual(len([c for c in cases if "near" in c]), 10)
         for c in cases:
