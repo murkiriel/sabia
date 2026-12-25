@@ -197,7 +197,7 @@ def _groups(keys: np.ndarray) -> Iterator[Tuple[int, np.ndarray]]:
 
 
 def _first_of_each(keys: np.ndarray) -> np.ndarray:
-    """As posições em que começa cada valor de `keys`, em ordem e sem negativos."""
+    """Onde começa cada valor de `keys`, que vem em ordem e sem negativos."""
     return np.flatnonzero(np.diff(keys, prepend=-1))
 
 

@@ -44,6 +44,9 @@ coordenadas em inteiros como o resto do pacote, devem somar uns 2 a 3 MB comprim
 
 ## O que entrou (2026-10-09)
 
+A escolha da rua descrita aqui (pelo nome, a mais perto pelo ponto central, a até 2 km) foi trocada em 2026-12-25 pela
+regra de [A regra do gerador](#a-regra-do-gerador-2026-12-25).
+
 - **Só ruas que o mapa já tem.** A primeira geração local de GO pôs também, como registro novo, a rua do CNEFE sem
   par no pacote (55 mil): o pacote foi de 8,3 MB para 18,3 MB e a busca "br-153 anapolis" passou a trazer a
   "Avenida Br 153" do CNEFE na frente da rodovia. Sem traçado, essas ruas ajudam pouco; ficaram de fora.
@@ -54,12 +57,12 @@ coordenadas em inteiros como o resto do pacote, devem somar uns 2 a 3 MB comprim
   121.324 sem rua de mesmo nome por perto. Pacote de 8,3 MB para 10,2 MB comprimido (+2,0 MB); as 49 buscas de
   referência passam e o banco abre igual no SQLite 3.22.
 
-## Por que metade dos pedaços fica sem rua (2026-12-25)
+## Por que metade dos pedaços ficava sem rua (2026-12-25)
 
-**Só medição: a regra do gerador não mudou.** Hoje os endereços de mesmo nome no município fazem uma escada só, e
-cada pedaço dela vai para a rua do mapa de mesmo nome (dobrado, sem o tipo do logradouro) com o **ponto central** mais
-perto, a até 2 km. Dos 8,0 milhões de pedaços do país, 52% ficam sem rua: 55% em Goiás (37% dos endereços com número) e
-35% em São Paulo (20%). Medido com as ruas e os endereços da geração 2026-12-08-ce43353d.
+Medida da regra de antes. Os endereços de mesmo nome no município faziam uma escada só, e cada pedaço dela ia para a
+rua do mapa de mesmo nome (dobrado, sem o tipo do logradouro) com o **ponto central** mais perto, a até 2 km. Dos 8,0
+milhões de pedaços do país, 52% ficavam sem rua: 55% em Goiás (37% dos endereços com número) e 35% em São Paulo (20%).
+Medido com as ruas e os endereços da geração 2026-12-08-ce43353d.
 
 ### A amostra
 
@@ -105,51 +108,105 @@ Uma regra de nome alcança a primeira metade da tabela; o resto é do mapa (falt
 amostra mostrou também um defeito no que já casa: 12,2% dos pedaços com rua em Goiás e 8,4% em São Paulo estão a mais
 de 100 m do traçado dela, porque o ponto central não diz onde a rua passa.
 
-### Duas regras experimentadas
+## A regra do gerador (2026-12-25)
 
-As duas começam igual. Cada endereço, sozinho, vai para a rua do município que passa a até **60 m** dele com o mesmo
-nome e tipo; sem ela, com o mesmo nome e outro tipo; sem ela, com um nome parecido. O **mesmo nome** é comparado sem
-acento, com as abreviações expandidas, o número por extenso em algarismo, a letra separada do número, sem zero à
-esquerda e sem preposição. **Parecido** é uma letra de diferença por palavra (duas, nas de 7 ou mais), palavras a mais
-num dos dois, a inicial no lugar da palavra, o espaço ou um dos nomes de "X ou Y"; os números têm de ser os mesmos, e
-travessa, viela e beco nunca são a rua de mesmo nome.
+Cada endereço, sozinho, procura a rua do município nesta ordem (`sabia/cnefe.py`):
 
-- **A, adoção com ponte:** o que sobra forma escada com os do mesmo nome, e cada pedaço vai para a rua do mesmo nome e
-  tipo a até 300 m (150 m se o nome é só número ou letra). Onde a numeração segue de um pedaço para o outro, dois degraus
-  ligam os dois.
-- **B, quebra no vizinho de mesmo nome:** o endereço que não tem ao lado uma rua do mesmo nome e tipo vai para a mais
-  perto delas, a até 300 ou 150 m; sem nenhuma, fica com a parecida ao lado. A escada é uma por rua, e se quebra também
-  **onde outro endereço do mesmo nome na cidade tem um número entre dois números seguidos da rua**.
+1. a que passa a até **60 m** dele com o **mesmo nome** e tipo (a mais perto);
+2. sem ela, a do mesmo nome e tipo mais perto, a até **300 m**, ou 150 m se o nome é só número ou letra ("Rua 9");
+3. sem ela, a que passa a até 60 m com o mesmo nome e outro tipo ("Avenida Brasil" e "Rua Brasil") e, sem essa, com
+   **nome parecido**;
+4. sem nenhuma, fica de fora.
+
+O **mesmo nome** (`sabia/street_names.py`) é comparado sem acento, com as abreviações expandidas ("km" é
+"quilômetro"), o número por extenso em algarismo, a letra separada do número, sem zero à esquerda e sem preposição, e
+vale o nome alternativo da rua no mapa. **Parecido** é uma letra de diferença por palavra (duas, nas de 7 ou mais),
+palavras a mais num dos dois, a inicial no lugar da palavra, o espaço ou um dos nomes de "X ou Y"; os números têm de
+ser os mesmos, e travessa, viela e beco nunca são a rua de mesmo nome.
+
+A escada é **uma por rua**, seja qual for a grafia, e se quebra onde não se pode interpolar: onde dois números
+seguidos ficam a mais de 300 m, e onde **outro endereço do mesmo nome e tipo na cidade**, de outra rua ou de nenhuma,
+tem um número entre os dois. Sem essa quebra, o número dele sairia interpolado na rua errada.
+
+Duas regras foram descartadas na medição: juntar numa escada os pedaços vizinhos de mesmo nome sem a quebra (dá mais
+números e erra mais: o errado vai de 10,8 para 14,1% em Goiás, de 9,1 para 14,5% no Espírito Santo e de 5,0 para 6,2%
+em São Paulo) e uma escada só por rua sem o passo 2 antes do 3 (Goiás: 13,7%). Um número de casa na rua errada é pior
+que nenhum.
 
 ### O que quem procura recebe
 
 Endereços sorteados de todos os do CNEFE com número e coordenada própria; a busca de referência com "logradouro número
-município"; **certo** é o 1º resultado com o número a até 100 m do endereço, **errado** é com o número mais longe.
+município" no banco publicado (geração 2026-12-08-ce43353d) e no mesmo banco com os números da regra nova. **Certo** é
+o 1º resultado com o número a até 100 m do endereço sorteado, **errado** é com o número mais longe. **Ponto falso** é o
+1º resultado com o número a mais de 100 m de **qualquer** endereço do CNEFE com aquele nome e número na cidade: o
+"errado" também conta a outra "Rua 9, 30" que existe de verdade, o ponto falso só conta o número onde ele não existe.
 
-| | publicada | A | B |
+**Endereços que a montagem viu** (sorteados de todos):
+
+| UF | certo | errado | ponto falso a mais de 100 m | erro no p90 |
+|---|---:|---:|---:|---:|
+| AM (3000) | 42,7 → 49,9% | 15,5 → 13,8% | 10,3 → 6,7% | 7850 → 6250 m |
+| BA (3000) | 38,1 → 44,6% | 9,6 → 7,6% | 5,8 → 3,8% | 362 → 179 m |
+| CE (3000) | 46,7 → 52,4% | 6,1 → 5,3% | 3,8 → 2,4% | 119 → 88 m |
+| ES (3000) | 58,7 → 63,3% | 9,1 → 8,6% | 4,6 → 3,9% | 163 → 127 m |
+| GO (3000) | 47,5 → 53,8% | 10,8 → 9,3% | 5,2 → 3,1% | 773 → 281 m |
+| MG (3000) | 66,7 → 72,1% | 4,0 → 3,3% | 2,7 → 2,2% | 45 → 38 m |
+| PR (3000) | 75,5 → 80,3% | 2,8 → 2,4% | 1,3 → 1,3% | 33 → 30 m |
+| RS (3000) | 66,2 → 72,9% | 3,2 → 2,3% | 2,2 → 1,6% | 38 → 32 m |
+| SP (2000) | 74,2 → 77,9% | 5,0 → 4,7% | 3,0 → 2,5% | 53 → 50 m |
+
+**Endereços que a montagem não viu** (10% ficam fora da montagem e o sorteio é só deles: mede o número interpolado):
+
+| UF | certo | errado | ponto falso a mais de 100 m | erro no p90 |
+|---|---:|---:|---:|---:|
+| AM (3000) | 28,6 → 32,3% | 15,9 → 16,9% | 13,1 → 12,3% | 9145 → 9671 m |
+| BA (3000) | 28,9 → 32,1% | 10,0 → 10,3% | 8,0 → 7,6% | 1558 → 1519 m |
+| CE (3000) | 37,8 → 41,8% | 6,2 → 6,2% | 4,9 → 4,6% | 181 → 155 m |
+| ES (3000) | 39,2 → 42,0% | 11,3 → 12,2% | 9,4 → 9,4% | 457 → 608 m |
+| GO (3000) | 28,6 → 31,7% | 15,1 → 16,0% | 11,0 → 10,5% | 3197 → 2771 m |
+| MG (3000) | 54,0 → 57,2% | 6,5 → 6,5% | 5,8 → 5,5% | 120 → 104 m |
+| PR (3000) | 60,0 → 62,9% | 4,6 → 4,5% | 3,9 → 3,8% | 64 → 61 m |
+| RS (10000) | 54,5 → 58,4% | 5,2 → 5,3% | 4,5 → 4,5% | 84 → 82 m |
+| SP (2000) | 60,2 → 62,4% | 7,2 → 6,8% | 6,2 → 5,5% | 114 → 97 m |
+
+O certo sobe nos nove estados, nas duas medidas. Com os endereços que a montagem viu, o errado e o ponto falso caem ou
+ficam iguais em todos; dos sorteados, 1 a 3% a busca acertava antes e deixa de acertar, e 5 a 10% passam a ser
+acertados. Com os que ela não viu, o ponto falso cai ou fica igual em oito estados e sobe 0,06 ponto no RS (10 mil
+sorteados: 67 novos contra 61 que somem), mas o **errado sobe até 1 ponto em AM, BA, ES, GO e RS**. Como o ponto falso
+não sobe junto (fora o do RS), o aumento líquido é de respostas num lugar que tem mesmo aquele nome e número, noutra
+rua de mesmo nome: há mais ruas com número para a busca escolher. Os pontos falsos novos são de dois tipos, o número
+interpolado a mais de 100 m e o de outra rua de mesmo nome ou de nome parecido, às vezes longe; no ES entram 62 e saem
+62. Onde a escada passa a ter um buraco, a busca também pode preferir uma rua de outro município que tem o número:
+isso é da ordem dos resultados, não dos dados.
+
+### Cobertura e custo
+
+| UF | endereços numa rua | ruas com número | pacote comprimido |
 |---|---:|---:|---:|
-| GO (3.000): certo | 47,5% | 50,0% | 53,8% |
-| GO: errado | 10,8% | 14,1% | 9,3% |
-| GO: erro no p90 | 773 m | 1.848 m | 281 m |
-| ES (3.000): certo | 58,7% | 58,2% | 63,3% |
-| ES: errado | 9,1% | 14,5% | 8,6% |
-| ES: erro no p90 | 163 m | 1.742 m | 127 m |
-| SP (2.000): certo | 74,2% | 76,2% | 77,9% |
-| SP: errado | 5,0% | 6,2% | 4,7% |
-| SP: erro no p90 | 53 m | 63 m | 50 m |
+| AM | 60,8% | 12.176 → 13.282 | +1,8% |
+| BA | 57,4% | 63.989 → 73.369 | +2,9% |
+| CE | 62,6% | 29.288 → 34.018 | +6,7% |
+| ES | 80,1% | 20.725 → 24.647 | +3,2% |
+| GO | 74,5% | 27.764 → 35.644 | +4,3% |
+| MG | 81,6% | 145.339 → 167.872 | +4,0% |
+| PR | 88,6% | 70.548 → 79.400 | +6,3% |
+| RS | 82,7% | 68.035 → 79.607 | +5,7% |
+| SP | 89,3% | 254.559 → 297.509 | +4,0% (87,6 → 91,2 MB) |
 
-Com um décimo dos números fora da montagem, medido só onde há no município rua com as mesmas palavras e com uma
-ordem simplificada (nome e tipo, ter o número, importância), o errado vai de 10,3% para 18,4% (A) e 10,0% (B) em Goiás,
-de 10,5% para 17,5% e 10,2% no Espírito Santo e de 4,9% para 6,2% e 4,6% em São Paulo.
+O passo do CNEFE em São Paulo, o maior estado, lê o arquivo em fluxo e separa as linhas por município em arquivos
+temporários: a memória que o passo acrescenta caiu de 1,3 GB para cerca de 1 GB, e o tempo subiu de 3 min 45 s para
+4 a 5 minutos. Na gravação, os degraus passaram a ir em `array` do numpy, o que acrescenta 170 MB em vez de 770, com os
+mesmos bytes no banco. O formato do banco não mudou: o app não precisa de versão nova.
 
-- **A não entrou:** dá mais números e erra mais. Um número de casa na rua errada é pior que nenhum. A variante sem a
-  ponte, com uma escada só por rua, também piora o errado (GO: de 10,8% para 13,7%).
-- **B é o caminho:** nas medidas acima erra menos que a publicada e acerta mais. **Ainda não está no gerador:** falta
-  escrever, medir o pacote e a memória nas 27 UFs e passar as travas. Entre os endereços que a publicada acerta, B passa
-  a errar ou a não dar número em parte deles (de todos os sorteados, 3,2% em Goiás, 3,1% no Espírito Santo e 1,5% em São
-  Paulo), menos do que ganha (9,5%, 7,7% e 5,3%).
-  O pacote cresce 4% em Goiás e em São Paulo e 3% no Espírito Santo. As travas de GO, ES e SP que passam hoje continuam
-  passando.
+### Conferência à mão
+
+Quinze acertos novos (sem número antes, certo agora) sorteados em cada um de três estados e olhados um a um, contra as
+ruas e os endereços ao redor:
+
+- **Bahia**: 15 de 15 certos.
+- **Ceará**: 14 certos e 1 duvidoso ("Rua N, 256", em Fortaleza: o número sai no ponto do próprio endereço, mas numa
+  "Rua N" a 82 m, e há uma "Avenida N" a 3 m).
+- **Minas Gerais**: 15 de 15 certos.
 
 ## Formato proposto (a primeira ideia)
 

@@ -104,10 +104,11 @@ a distância do ponto até cada segmento, o menor.
 Uma linha por rua que tem número no CNEFE do Censo 2022 (IBGE). `street` é o `item.id` da rua (a chave da tabela, o
 próprio rowid); `rungs` são int32 little-endian de 5 em 5: `lado, pedaço, número, lat, lng` (lado 0 par, 1 ímpar;
 lat e lng × 100.000), em ordem de lado, pedaço e número. Cada pedaço é um trecho da rua onde os números seguem
-juntos (dois números seguidos a mais de 300 m abrem outro pedaço: a mesma "Rua 1" em dois bairros). Para achar
+juntos: dois números seguidos a mais de 300 m abrem outro pedaço (a mesma "Rua 1" em dois bairros), e também um número
+entre os dois que o CNEFE põe em outro lugar da cidade, no mesmo nome. Para achar
 "Rua X, 123": a rua como hoje e, no lado do número (123 é ímpar), o pedaço cujos degraus o cercam; a posição se
-interpola entre os dois degraus pelo número. Fora de todos os pedaços, a rua. Degrau a cada 20 números; medido em
-Goiás: erro de 12 m na mediana e 92 m no p90 ([ENDERECOS.md](ENDERECOS.md)).
+interpola entre os dois degraus pelo número. Fora de todos os pedaços, a rua. Degrau a cada 20 números; como o
+gerador escolhe a rua de cada endereço e o erro medido: [ENDERECOS.md](ENDERECOS.md).
 
 ### `postal_code`
 

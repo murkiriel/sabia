@@ -149,9 +149,10 @@ GeoJSON. A ordem fica assim no formato 1 ([`docs/DECISOES.md`](docs/DECISOES.md)
 
 - **As 27 UFs e todos os municípios do IBGE**; um registro fica no estado do município que o contém, pela malha
   municipal do IBGE.
-- **O número da casa só existe onde o CNEFE casa com uma rua do mapa**: a posição é interpolada entre os números
-  conhecidos (em Goiás, erro de 12 m na mediana e 92 m no p90), e o endereço "SN" com quadra e lote, quase dois terços
-  dos de Goiás, fica sem número ([`docs/ENDERECOS.md`](docs/ENDERECOS.md)).
+- **O número da casa só existe onde o CNEFE casa com uma rua do mapa**: nos nove estados medidos, foram para uma rua
+  de 57% (BA) a 89% (SP) dos endereços que têm número. A posição é a de um endereço do CNEFE ou interpolada entre os
+  vizinhos, e em parte dos casos fica a mais de 100 m. O endereço "SN" com quadra e lote, quase dois terços dos de
+  Goiás, fica sem número ([`docs/ENDERECOS.md`](docs/ENDERECOS.md)).
 - **O CEP é o do Censo 2022 e o do mapa**, não a lista de hoje dos Correios, que é paga: um CEP novo pode faltar (a busca
   responde pelos vizinhos, dizendo que é aproximado), e o ponto erra por mais de 2 km em 0,6 a 2,5% dos CEPs de rua,
   conforme a fonte com que se confere ([`docs/CEP.md`](docs/CEP.md)).

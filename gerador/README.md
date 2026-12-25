@@ -120,7 +120,7 @@ dependências travadas do `requirements.txt` e sem dados baixados.
 | build | `sabia/records.py` | Os registros de cada estado, cada um no município cujo polígono contém o ponto dele (`sabia/municipalities.py`) |
 | build | `sabia/districts.py` | Os bairros de cada estado e o bairro de cada registro |
 | build | `sabia/street_lines.py` | O traçado de cada rua, simplificado a 10 m, para o "que rua é esta?" |
-| build | `sabia/cnefe.py` | A escada de números de cada rua, do CNEFE do Censo 2022 (um zip por UF, 2,8 GB ao todo), lido uma vez, linha a linha ([`docs/ENDERECOS.md`](../docs/ENDERECOS.md)) |
+| build | `sabia/cnefe.py`, `sabia/street_names.py` | A rua de cada endereço do CNEFE do Censo 2022, pelo nome e pelo traçado que passa ao lado, e a escada de números de cada rua (um zip por UF, 2,8 GB ao todo, lido uma vez, linha a linha) ([`docs/ENDERECOS.md`](../docs/ENDERECOS.md)) |
 | build | `sabia/osm_postal.py`, `sabia/postal_codes.py`, `sabia/postal_table.py` | O CEP: os do OpenStreetMap numa leitura própria do extrato (20 s); os do CNEFE na mesma leitura dos números, separados em arquivos temporários; em que ponto fica cada um; e a tabela, com a rua e o bairro do pacote ([`docs/CEP.md`](../docs/CEP.md)) |
 | build | `sabia/database.py` | Os bancos SQLite (FTS4, tabelas de busca de `sabia/search_rules.py`, `meta`) e a compactação zstd 19; formato em [`docs/FORMATO.md`](../docs/FORMATO.md) |
 | build | `sabia/build.py` | A etapa inteira: lê o extrato uma vez, grava os bancos em `data/build/` e os pacotes e o `pacotes.json` em `data/dist/` |
@@ -180,6 +180,13 @@ DF: 622 bairros, 94% das ruas com bairro.
 simplificado a 10 m e cortado em pedaços de até 2 km, cada um com o quadrado do zoom 13 do meio dele. Em Goiás:
 142.696 pedaços, 7,2 MB no SQLite, e a medição de 4.000 pontos (meio de trechos de rua, até 12 m para o lado) refeita
 com este código acerta a rua de 99,0% deles, procurando só nos 9 quadrados em volta.
+
+**Número das casas** (`sabia/cnefe.py` e `sabia/street_names.py`, D9): cada endereço com número do CNEFE vai para a rua
+do município, de mesmo nome e tipo, que passa a até 60 m dele ou, sem ela, a até 300 m (150 m se o nome é só número ou
+letra); sem nenhuma, para a de mesmo nome e outro tipo, ou de nome parecido, ao lado. Cada rua guarda uma escada com os
+números dela, quebrada onde a cidade tem, no mesmo nome, um número entre dois seguidos. Em São Paulo a etapa (ler o zip
+e casar) leva perto de 4 a 5 minutos e ocupa mais 1 GB, menos que a regra de antes (1,3 GB). A regra e as medidas:
+[`docs/ENDERECOS.md`](../docs/ENDERECOS.md).
 
 **Pacotes** (`sabia/database.py`, G6), na geração publicada 2026-11-10-c17dff60 (o Brasil inteiro, no Actions, com
 todas as fontes):
