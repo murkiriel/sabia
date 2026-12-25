@@ -34,6 +34,7 @@ ABBREVIATIONS = {
     "vl": "vila", "pq": "parque", "qd": "quadra", "lt": "lote", "bl": "bloco", "ed": "edificio", "faz": "fazenda",
     "chac": "chacara", "hosp": "hospital", "esc": "escola", "univ": "universidade", "fac": "faculdade",
     "aerop": "aeroporto", "ctr": "centro", "cto": "centro",
+    "km": "quilometro",  # quem fala diz "BR 060 quilômetro 120"; os marcos são "BR-060 km 120"
 }
 
 # Formas da mesma palavra que o prefixo não pega (masculino e feminino, singular e plural irregular). Valem nos dois
