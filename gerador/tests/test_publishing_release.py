@@ -1,4 +1,5 @@
 """Publicação da release com um `gh` falso em memória: NENHUM teste aqui chama o GitHub nem o programa gh."""
+import hashlib
 import json
 import sys
 import tempfile
@@ -28,7 +29,9 @@ class FakeGh:
         if action == "view":
             if rel is None:
                 return 1, "", "release not found"
-            assets = [{"name": n, "size": s} for n, s in rel["assets"].items()]
+            digests = rel.get("digests", {})
+            assets = [{"name": n, "size": s, **({"digest": "sha256:" + digests[n]} if n in digests else {})}
+                      for n, s in rel["assets"].items()]
             return 0, json.dumps({"isDraft": rel["draft"], "assets": assets}), ""
         if action == "create":
             self.releases[tag] = {"draft": "--draft" in args, "assets": {}}
@@ -41,6 +44,7 @@ class FakeGh:
             if path.name in rel["assets"] and "--clobber" not in args:
                 return 1, "", f"asset {path.name} already exists"
             rel["assets"][path.name] = path.stat().st_size
+            rel.setdefault("digests", {})[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
             return 0, "", ""
         if action == "edit":
             rel["draft"] = False
@@ -88,6 +92,15 @@ class ReleaseTest(unittest.TestCase):
         self.assertFalse(rel["draft"])
         self.assertEqual(3, len(rel["assets"]))
         self.assertNotIn("sabia-base.sqlite.zst", self.gh.uploads())  # o que já tinha subido não sobe de novo
+
+    def test_asset_of_the_right_size_and_other_content_is_reuploaded(self):
+        tag = "2026-09-30-cb859dc3"
+        self.gh.releases[tag] = {"draft": True, "assets": {p.name: p.stat().st_size for p in self.files},
+                                 "digests": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in self.files}}
+        self.gh.releases[tag]["digests"]["sabia-DF.sqlite.zst"] = hashlib.sha256(b"outra geracao").hexdigest()
+        self.publish()
+        self.assertEqual(["sabia-DF.sqlite.zst"], self.gh.uploads())
+        self.assertFalse(self.gh.releases[tag]["draft"])
 
     def test_asset_with_wrong_size_is_reuploaded(self):
         self.gh.releases["2026-09-30-cb859dc3"] = {"draft": True, "assets": {"sabia-base.sqlite.zst": 7}}

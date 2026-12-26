@@ -4,8 +4,8 @@ catálogo, e a própria release.
 A linha de comando fica em scripts/publish.py; aqui só a lógica, testável sem o GitHub: o `gh` entra como uma função
 `gh(args) -> (código, stdout, stderr)`, e os testes passam uma falsa.
 
-A release é criada como RASCUNHO, sem arquivos; cada pacote que ainda não está lá (ou está com outro tamanho) sobe;
-só com todos presentes e do tamanho certo ela é publicada. Uma queda no meio deixa um rascunho que ninguém vê, e
+A release é criada como RASCUNHO, sem arquivos; cada pacote que ainda não está lá (ou está com outro tamanho ou sha256)
+sobe; só com todos presentes e conferidos ela é publicada. Uma queda no meio deixa um rascunho que ninguém vê, e
 rodar de novo retoma do que falta. Release já publicada com o mesmo tag não é mexida.
 
 Depois que o catálogo novo está publicado, as releases antigas são apagadas (`prune_releases`): ficam a do catálogo
@@ -49,9 +49,9 @@ def _run(gh: Gh, args: Sequence[str]) -> str:
     return output
 
 
-def release_state(gh: Gh, tag: str) -> Tuple[str, Dict[str, int]]:
-    """('inexistente' | 'rascunho' | 'publicada', {arquivo: tamanho}). Só 'release not found' conta como inexistente:
-    sem rede ou sem login é erro, para nunca tentar criar uma release por engano."""
+def release_state(gh: Gh, tag: str) -> Tuple[str, Dict[str, Tuple[int, Optional[str]]]]:
+    """('inexistente' | 'rascunho' | 'publicada', {arquivo: (tamanho, sha256 ou None)}). Só 'release not found' conta
+    como inexistente: sem rede ou sem login é erro, para nunca tentar criar uma release por engano."""
     args = ["release", "view", tag, "--json", "isDraft,assets"]
     code, output, error = gh(args)
     if code != 0:
@@ -59,25 +59,35 @@ def release_state(gh: Gh, tag: str) -> Tuple[str, Dict[str, int]]:
             return "inexistente", {}
         raise GhError(f"gh {' '.join(args)} falhou (código {code}): {error.strip() or output.strip()}")
     data = json.loads(output)
-    assets = {a["name"]: int(a["size"]) for a in data.get("assets", [])}
+    assets = {}
+    for asset in data.get("assets", []):
+        digest = str(asset.get("digest") or "")
+        assets[asset["name"]] = (int(asset["size"]), digest[7:] if digest.startswith("sha256:") else None)
     return ("rascunho" if data.get("isDraft") else "publicada"), assets
 
 
+def _uploaded(assets: Dict[str, Tuple[int, Optional[str]]], file: Path) -> bool:
+    """`file` já está inteiro na release: o mesmo tamanho e, quando o GitHub diz o sha256 do anexo, o mesmo conteúdo."""
+    size, sha256 = assets.get(file.name, (None, None))
+    return size == file.stat().st_size and sha256 in (None, file_hash(file))
+
+
 def upload_missing(gh: Gh, tag: str, files: Sequence[Path]) -> None:
-    """Sobe para a release `tag`, que já existe, os arquivos que não estão lá (ou estão com outro tamanho) e confere
-    que ficaram todos, do tamanho certo. GhError se algum falta."""
+    """Sobe para a release `tag`, que já existe, os arquivos que não estão lá (ou estão com outro tamanho ou sha256) e
+    confere que ficaram todos. GhError se algum falta."""
     _, assets = release_state(gh, tag)
     for file in files:
         size = file.stat().st_size
-        if assets.get(file.name) == size:
+        if _uploaded(assets, file):
             continue  # já subiu inteiro numa tentativa anterior
         extra = ["--clobber"] if file.name in assets else []
         print(f"[release] subindo {file.name} ({size / 1e6:.1f} MB)...")
         _run(gh, ["release", "upload", tag, str(file), *extra])
     _, assets = release_state(gh, tag)
-    missing = [a.name for a in files if assets.get(a.name) != a.stat().st_size]
+    missing = [a.name for a in files if not _uploaded(assets, a)]
     if missing:
-        raise GhError(f"a release {tag} continua sem {', '.join(missing)} (ou com outro tamanho); rode de novo")
+        raise GhError(f"a release {tag} continua sem {', '.join(missing)} (ou com outro tamanho ou sha256); "
+                      "rode de novo")
 
 
 def publish_release(gh: Gh, tag: str, files: List[Path], title: str, notes: str) -> None:

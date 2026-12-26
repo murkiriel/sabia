@@ -268,8 +268,8 @@ publica se:
 - com `--commit`, o git do repositório não está com o e-mail anônimo do GitHub (`…@users.noreply.github.com`).
 
 A release sobe como rascunho, sem arquivos; cada pacote (e, depois deles, o conjunto de conformidade e o `.sha256`
-dele) que ainda não está lá (ou está com outro tamanho) sobe; só
-com todos presentes e do tamanho certo ela é publicada. Se a subida cair no meio, rodar o mesmo comando retoma do que
+dele) que ainda não está lá (ou está com outro tamanho ou sha256) sobe; só
+com todos presentes e conferidos ela é publicada. Se a subida cair no meio, rodar o mesmo comando retoma do que
 falta. Em seguida, as fontes pequenas que a geração leu na hora vão para a release fixa `fontes-ultima` (a última cópia
 boa, acima); se isso falhar, vira aviso e vale a cópia de antes. Só depois o `catalogo.json`, a tabela "Baixar por
 estado" do README da raiz e o índice das cópias (`gerador/fontes-ultima.json`) mudam, no mesmo commit; com

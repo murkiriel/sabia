@@ -14,7 +14,8 @@ a geração dura ~90 min e alguém pode ter empurrado nesse intervalo.
 A ordem importa: primeiro os pacotes sobem para a release, só depois o catalogo.json e a tabela "Baixar por estado"
 do README mudam (os dois no mesmo commit). Assim ninguém
 lê um catálogo que aponta para arquivos que ainda não existem. A release sobe como rascunho e só é publicada
-com todos os pacotes presentes e do tamanho certo; se a subida cair no meio, rodar de novo retoma do que falta.
+com todos os pacotes presentes, do tamanho certo e com o sha256 do arquivo; se a subida cair no meio, rodar de novo
+retoma do que falta.
 Usa o `gh` (GitHub CLI) já logado.
 
 Não publica se:
