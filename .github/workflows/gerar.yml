@@ -8,8 +8,8 @@
 # dois por dia porque um disparo pulado não avisa ninguém: o segundo cobre o primeiro e, se o primeiro já publicou, só
 # confere a data e para.
 # Três jobs: interval -> generate -> notify. O notify roda no fim de todo disparo agendado e mexe na issue fixa "Geração
-# falhando" (rótulo alerta-geracao): abre ou comenta quando o interval ou o generate falha, fecha quando uma geração
-# publica. Sem isso, as 12 gerações agendadas que falharam de 2026-11-04 a 2026-11-10 passaram sem ninguém saber. O que
+# falhando" (rótulo alerta-geracao): abre ou comenta quando o interval ou o generate falha ou é cancelado (passar do
+# tempo), fecha quando uma geração publica. Sem isso, as 12 gerações agendadas que falharam de 2026-11-04 a 2026-11-10 passaram sem ninguém saber. O que
 # este workflow não vê de dentro (ele desligado ou sem disparar, a publicação velha, uma cópia vencendo) é do vigia.yml.
 # Também pode ser disparado à mão (Actions -> gerar -> Run workflow), a qualquer momento; à mão, só publica se
 # "publish" for marcado; sem isso, gera e confere (os logs, o relatório das travas e as medições ficam nos artefatos).
@@ -179,8 +179,8 @@ jobs:
 
   notify:
     # O aviso, só em execução agendada (à mão não avisa: quem disparou está olhando). Roda por último, com o resultado
-    # dos outros jobs (scripts/alert.py). "Geração falhando": abre (ou comenta) se o interval ou o generate falhou;
-    # comenta e fecha na primeira geração que publicou.
+    # dos outros jobs (scripts/alert.py). "Geração falhando": abre (ou comenta) se o interval ou o generate falhou ou
+    # passou do tempo; comenta e fecha na primeira geração que publicou.
     needs: [interval, generate]
     if: always() && github.event_name == 'schedule' && github.repository == 'Murkiriel/sabia'
     runs-on: ubuntu-24.04

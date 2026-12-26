@@ -9,7 +9,8 @@ O mesmo desenho para todas: falhou, abre a issue (ou comenta nela, se já estive
 certo, comenta e fecha, se estiver aberta; não houve o que conferir, não faz nada, nem consulta o GitHub.
 
 O job `notify` do workflow gerar chama scripts/alert.py no fim de toda execução agendada:
-- "Geração falhando": o interval ou o generate falhou; passou quando o generate gerou e publicou.
+- "Geração falhando": o interval ou o generate falhou ou foi cancelado (passar do tempo); passou quando o generate
+  gerou e publicou.
 
 O workflow vigia, separado, chama scripts/watch.py uma vez por dia, para o que depende só do que está no repositório:
 - "Publicação parada": a geração publicada (`built_at` do catalogo.json) tem mais de `STALE_DAYS` dias. Pega o silêncio,
@@ -131,9 +132,10 @@ SOURCES = Notice(
 
 
 def outcome(interval: str, generate: str) -> str:
-    """'falhou', 'ok' ou 'nada', a partir dos resultados dos jobs (success, failure, cancelled, skipped). Pulado
-    (o interval disse "ainda não") ou cancelado não diz nada: a issue fica como está."""
-    if interval == "failure" or generate == "failure":
+    """'falhou', 'ok' ou 'nada', a partir dos resultados dos jobs (success, failure, cancelled, skipped). O job do aviso
+    só roda em execução agendada (o `if` do workflow), e ali 'cancelled' conta como falha: é como termina o job que
+    passa do timeout-minutes ("GitHub automatically cancels it"). Pulado (o interval disse "ainda não") não diz nada."""
+    if {interval, generate} & {"failure", "cancelled"}:
         return "falhou"
     if generate == "success":
         return "ok"

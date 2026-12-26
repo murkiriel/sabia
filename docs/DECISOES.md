@@ -165,6 +165,10 @@ disparasse, o aviso calava junto. Um segundo workflow, o `vigia`, confere uma ve
 idade da geração publicada, das cópias versionadas e das fontes) e cuida dessas issues; no `gerar` ficou só o aviso que
 depende do resultado dele. Código em `gerador/sabia/alert.py` e `gerador/scripts/watch.py`.
 
+**Geração que passa do tempo (2026-12-26).** O job que passa do `timeout-minutes` termina como `cancelled`, e não como
+`failure`, e o aviso o tratava como cancelado à mão: ficava calado. Numa execução agendada, `cancelled` do `interval` ou
+do `generate` passou a contar como falha, também quando alguém cancela uma agendada de propósito. Disparo à mão não avisa.
+
 ## D13: coordenadas (2026-11-11)
 
 As coordenadas são WGS84 e vêm sempre com a latitude primeiro: `lat, lng` no banco (inteiros, graus × 100.000) e

@@ -78,10 +78,13 @@ class OutcomeTest(unittest.TestCase):
     def test_published_generation_is_ok(self):
         self.assertEqual("ok", alert.outcome("success", "success"))
 
-    def test_not_due_or_cancelled_says_nothing(self):
+    def test_not_due_says_nothing(self):
         self.assertEqual("nada", alert.outcome("success", "skipped"))
-        self.assertEqual("nada", alert.outcome("success", "cancelled"))
-        self.assertEqual("nada", alert.outcome("cancelled", "skipped"))
+
+    def test_cancelled_is_how_a_job_that_ran_out_of_time_ends(self):
+        """O aviso só roda em execução agendada: o cancelamento à mão de um disparo à mão nem chega aqui."""
+        self.assertEqual("falhou", alert.outcome("success", "cancelled"))
+        self.assertEqual("falhou", alert.outcome("cancelled", "skipped"))
 
 
 class StaleTest(unittest.TestCase):
