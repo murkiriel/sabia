@@ -155,12 +155,14 @@ _ROW = struct.Struct("<iiidd")
 _ROW_TYPE = np.dtype([("municipality", "<i4"), ("street", "<i4"), ("number", "<i4"), ("lat", "<f8"), ("lng", "<f8")])
 
 
-def read(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None) -> Iterator[Addresses]:
+def read(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None,
+         workdir: Optional[Path] = None) -> Iterator[Addresses]:
     """Os endereços numerados do arquivo de uma UF, balde por balde. O arquivo não vem agrupado por município (as linhas
-    se intercalam): uma passada as separa em BUCKETS arquivos temporários pelo código do município, e cada um é lido
-    sozinho. A passada acontece quando se pede o primeiro balde: só então `each` recebe as linhas, todas."""
+    se intercalam): uma passada as separa em BUCKETS arquivos temporários (em `workdir`; ~600 MB em São Paulo) pelo
+    código do município, e cada um é lido sozinho. A passada acontece quando se pede o primeiro balde: só então `each`
+    recebe as linhas, todas."""
     names: Dict[str, int] = {}
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=workdir) as tmp:
         files = [open(Path(tmp) / f"{n}.bin", "wb") for n in range(BUCKETS)]
         try:
             for mun, name, number, lat, lng in _rows(path, each):

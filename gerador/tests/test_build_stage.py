@@ -13,7 +13,7 @@ from unittest import mock
 from shapely.geometry import mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia import config, conformance, database, memory, run_record, sqlite_old  # noqa: E402
+from sabia import cnefe, config, conformance, database, memory, run_record, sqlite_old  # noqa: E402
 from sabia.util import file_hash  # noqa: E402
 from tests.osm_builder import MUNICIPALITIES, OsmBuilder  # noqa: E402
 from tests.test_cli import load_script  # noqa: E402
@@ -128,6 +128,21 @@ class BuildStageTest(StageFixture):
         self.assertEqual(1, go["counts"]["street"], "the CNEFE's Rua 10 is the map's")
         # uma rua, dos dois lados: 1, 21, 41 e 2, 22, 40
         self.assertEqual((1, 6), (go["counts"]["house_number"], go["counts"]["house_number_rungs"]))
+
+    def test_the_addresses_wait_on_the_disk_of_the_data(self):
+        """Os endereços separados por município (~600 MB em São Paulo) iam para o /tmp, fora do disco que o workflow
+        escolhe pelo espaço e do que `recursos.log` mede."""
+        folders = []
+
+        def files_of(folder):
+            return [p for p in folder.rglob("*.bin")] if folder.exists() else []
+
+        real = cnefe.add
+        with mock.patch.object(cnefe, "add", lambda items, buckets, ways, uf: real(
+                items, (folders.append(files_of(self.build)) or b for b in buckets), ways, uf)):
+            self.script.build_stage(["GO"], self.osm, today="2026-09-30")
+        self.assertEqual(cnefe.BUCKETS, len(folders[0]))
+        self.assertEqual([], files_of(self.build), "nothing is left behind")
 
     def test_packages_and_counts(self):
         self.dist.mkdir(parents=True)
