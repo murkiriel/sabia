@@ -134,6 +134,15 @@ A escada é **uma por rua**, seja qual for a grafia, e se quebra onde não se po
 seguidos ficam a mais de 300 m, e onde **outro endereço do mesmo nome e tipo na cidade**, de outra rua ou de nenhuma,
 tem um número entre os dois. Sem essa quebra, o número dele sairia interpolado na rua errada.
 
+O nome alternativo da rua quebra a escada como o principal, **salvo se é o nome de outra rua da cidade** (2026-12-28):
+por ele se acha a outra primeiro, com o número dela. A Avenida Alexandre de Moura, em São Luís, tem no mapa o
+alternativo "Avenida Guaxenduba", que é o de outra avenida, com um 262: a escada da primeira se quebrava entre o 260 e
+o 264, e "avenida alexandre de moura 262 sao luis", que está nas travas, deixava de achar o número. Um nome de
+loteamento que ficou como antigo ("Rua 3") fazia o mesmo com a rua inteira. Muda a escada de 684 das 31.005 ruas com
+número do Maranhão, 575 das 36.187 de Goiás e 269 das 23.862 da Paraíba. Tirando cada número dessas ruas e
+interpolando de novo, o que passa a ter resposta erra como o das outras ruas do estado: a mais de 100 m, 15,5% contra
+15,1% no Maranhão, 9,4% contra 13,0% em Goiás e 10,6% contra 7,1% na Paraíba.
+
 Duas regras foram descartadas na medição: juntar numa escada os pedaços vizinhos de mesmo nome sem a quebra (dá mais
 números e erra mais: o errado vai de 10,8 para 14,1% em Goiás, de 9,1 para 14,5% no Espírito Santo e de 5,0 para 6,2%
 em São Paulo) e uma escada só por rua sem o passo 2 antes do 3 (Goiás: 13,7%). Um número de casa na rua errada é pior

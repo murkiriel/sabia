@@ -296,6 +296,20 @@ class Add(unittest.TestCase):
                  ("RUA DA ESTACAO", 20, self.LAT - 900 * self.NORTH, self.LNG))
         self.assertEqual([(0, 0, 10), (0, 1, 30), (0, 1, 40)], [r[:3] for r in vargas.numbers])
 
+    def test_another_name_that_is_the_name_of_another_street_does_not_break_it(self):
+        """A Avenida Alexandre de Moura, em São Luís, tem no mapa o nome alternativo "Avenida Guaxenduba", que é o de
+        outra avenida da cidade, com um 262. Quem procura o 262 da primeira o acha entre o 260 e o 264; quem procura o
+        da outra a acha pelo nome."""
+        ways = []
+        south = self.LAT - 1_700 * self.NORTH
+        moura = street("Avenida Alexandre de Moura", self.LAT, self.LNG, 300.0, ways, aliases=["Avenida Guaxenduba"])
+        other = street("Avenida Guaxenduba", south, self.LNG, 300.0, ways)
+        self.add([moura, other], ways, *houses("AVENIDA ALEXANDRE DE MOURA", (260, 264), self.LAT, self.LNG),
+                 *houses("AVENIDA GUAXENDUBA", (262, 268), south, self.LNG))
+        self.assertEqual([(0, 0, 260), (0, 0, 264)], [r[:3] for r in moura.numbers])
+        self.assertIsNotNone(ladder_position(flat(moura.numbers), 262))
+        self.assertEqual([262, 268], self.numbers(other))
+
     def test_where_two_streets_of_the_name_meet_the_first_one_takes_it(self):
         ways = []
         first = street("Rua Tiradentes", self.LAT, self.LNG, 100.0, ways)

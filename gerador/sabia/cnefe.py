@@ -13,7 +13,8 @@
 - **A escada.** Uma por rua, seja qual for a grafia, por lado (par, ímpar): um degrau a cada STEP números e o último;
   entre dois degraus quem consome interpola. Ela se quebra em pedaços onde não se pode interpolar: onde dois números
   seguidos ficam a mais de GAP_M, e onde outro endereço da cidade com o mesmo nome e tipo, de outra rua ou de nenhuma,
-  tem um número entre os dois (a numeração é de outra "Rua 1", e entre os dois o número está lá, não aqui).
+  tem um número entre os dois (a numeração é de outra "Rua 1", e entre os dois o número está lá, não aqui). O nome
+  alternativo da rua vale como o dela, salvo se é o nome de outra rua da cidade.
 - **Leitura em baldes.** O arquivo não vem agrupado por município: uma passada separa os endereços em baldes no disco
   pelo código do município, e cada balde entra na memória sozinho (o de SP tem 3,7 GB descompactado).
 """
@@ -213,6 +214,7 @@ class _Town:
 
     def __init__(self, streets: Sequence[Item], ways: Sequence[Way]) -> None:
         self.names = [[street_names.parse(name) for name in (it.name, *it.aliases)] for it in streets]
+        self.main = {names[0] for names in self.names}      # o nome de cada uma no mapa, sem os alternativos
         self.k = geo.M_PER_DEG * math.cos(math.radians(sum(it.lat for it in streets) / len(streets)))
         lines = [ways[w] for it in streets for w in it.ways]
         counts = [len(it.ways) for it in streets]
@@ -288,8 +290,11 @@ class _Town:
         return out
 
     def elsewhere(self, n: int, numbers: Mapping[street_names.Name, Sides]) -> Sides:
-        """Os números que a cidade tem em endereços com algum dos nomes da rua `n`, de cada lado."""
-        found = [numbers[name] for name in dict.fromkeys(self.names[n]) if name in numbers]
+        """Os números que a cidade tem em endereços com algum dos nomes da rua `n`, de cada lado. O alternativo que é o
+        nome de outra rua não conta: por ele se acha a outra primeiro, com o número dela, e quebrar a escada desta só
+        tiraria o número de quem a procura pelo nome."""
+        own, *others = dict.fromkeys(self.names[n])
+        found = [numbers[name] for name in (own, *(o for o in others if o not in self.main)) if name in numbers]
         if len(found) == 1:
             return found[0]
         even, odd = (sorted(set().union(*(sides[side] for sides in found))) for side in (0, 1))
