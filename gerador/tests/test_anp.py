@@ -159,7 +159,8 @@ class DownloadTest(unittest.TestCase):
                          mock.patch.object(config, "ANP_API_URL", self.server.url("/v1/combustivel")),
                          mock.patch.object(anp, "MIN_STATIONS", 54),
                          mock.patch.object(anp, "PAUSE", 0),
-                         mock.patch.object(sources, "RETRY_DELAY", 0)]
+                         mock.patch.object(sources, "RETRY_DELAY", 0),
+                         mock.patch.object(sources, "IBGE_RETRY_DELAY", 0)]
         for p in self._patches:
             p.start()
 
@@ -184,6 +185,22 @@ class DownloadTest(unittest.TestCase):
             sources.anp_stations()
         self.assertFalse((self.raw / sources.ANP_FILE).exists())
         self.assertIn("ANP", str(ctx.exception))
+
+    def test_an_answer_that_is_not_a_list_of_stations_names_the_anp(self):
+        for data in ({"uf": "GO"}, ["GO"], "GO"):
+            self.server.files["/v1/combustivel?uf=GO&numeropagina=2"] = json.dumps(
+                {"searchPageFilter": {"totalPagina": 2}, "data": data}).encode()
+            with self.assertRaises(RuntimeError) as ctx:
+                sources.anp_stations()
+            self.assertIn("ANP respondeu algo que não é a lista de postos", str(ctx.exception))
+
+    def test_an_empty_page_in_the_middle_is_not_the_end(self):
+        """São Paulo vem em duas páginas: a segunda vazia tiraria milhares de postos, e o mínimo do país não vê."""
+        self.server.files["/v1/combustivel?uf=SP&numeropagina=2"] = page([], 2, 2)
+        with mock.patch.object(anp, "MIN_STATIONS", 27), self.assertRaises(RuntimeError) as ctx:
+            sources.anp_stations()
+        self.assertIn("página 2 de 2 de SP", str(ctx.exception))
+        self.assertFalse((self.raw / sources.ANP_FILE).exists())
 
     def test_a_pause_between_requests(self):
         """A API fica atrás de um Cloudflare que responde 429 a pedidos seguidos (2026-10-07, na 12ª UF)."""

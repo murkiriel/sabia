@@ -203,6 +203,17 @@ def source_record(name: str) -> Optional[dict]:
     return found if isinstance(found, dict) else None
 
 
+def problem_in(problem: Callable[[Path], Optional[str]], path: Path) -> Optional[str]:
+    """`problem(path)`, com a exceção que a conferência deixe escapar virando o que há de errado: um zip de tamanho
+    certo e miolo estragado (zlib.error), uma linha curta, um campo nulo. É o arquivo que não presta, e ele é baixado de
+    novo como qualquer resposta ruim. Um defeito da própria conferência aparece igual, com o nome da exceção no log, e
+    não passa: ele também recusa a última cópia boa."""
+    try:
+        return problem(path)
+    except Exception as e:
+        return f"não deu para conferir ({e.__class__.__name__}: {e})"
+
+
 def _checked_download(url: str, name: str, problem: Callable[[Path], Optional[str]], label: str,
                       tag: str = "ibge", origin: str = "do IBGE", fresh: bool = False) -> Path:
     """Garante data/raw/<name>, conferido por `problem` no cache e no download; nunca grava um arquivo ruim com o
@@ -216,7 +227,7 @@ def _checked_download(url: str, name: str, problem: Callable[[Path], Optional[st
     config.RAW.mkdir(parents=True, exist_ok=True)
     dest = config.RAW / name
     if dest.exists() and not fresh:
-        found = problem(dest)
+        found = problem_in(problem, dest)
         if found is None:
             return dest
         print(f"[{tag}] {label} guardada inválida ({found}); guardada em {name}.guardado.invalido, baixando de novo")
@@ -231,7 +242,7 @@ def _checked_download(url: str, name: str, problem: Callable[[Path], Optional[st
         except net.DownloadError as e:
             failure = str(e)
         else:
-            found = problem(updated)
+            found = problem_in(problem, updated)
             if found is None:
                 updated.replace(dest)
                 now = datetime.now(timezone.utc)
@@ -329,29 +340,42 @@ def _write_record(name: str, record: dict) -> None:
 def overture_places() -> Path:
     """data/raw/overture_lugares.parquet: o recorte do Brasil dos lugares da versão mais nova da Overture, conferido
     (HS4; overture.problem). Um recorte guardado que passa na conferência é usado de novo; um que não passa vira
-    `.guardado.invalido`, e um recorte novo que não passa fica em `.invalido` e para a geração."""
+    `.guardado.invalido`. Um recorte novo que falha (a listagem, a leitura do S3, a conferência) é tentado de novo, como
+    os outros arquivos (IBGE_ATTEMPTS); o que não passa na conferência fica em `.invalido`."""
     from . import overture
     config.RAW.mkdir(parents=True, exist_ok=True)
     dest = config.RAW / OVERTURE_FILE
     if dest.exists():
-        found = overture.problem(dest)
+        found = problem_in(overture.problem, dest)
         if found is None:
             return dest
         print(f"[overture] recorte guardado inválido ({found}); guardado em {OVERTURE_FILE}.guardado.invalido")
         dest.replace(dest.with_name(OVERTURE_FILE + ".guardado.invalido"))
-    release = overture.latest_release(net.fetch_text(config.OVERTURE_LISTING_URL, delay=RETRY_DELAY))
-    source = f"{config.OVERTURE_BUCKET}/release/{release}/theme=places/type=place"
-    print(f"[overture] recortando o Brasil dos lugares da versão {release}...", flush=True)
     updated = dest.with_name(OVERTURE_FILE + ".novo")
-    overture.extract(source, overture.filesystem(), updated)
-    found = overture.problem(updated)
-    if found is not None:
-        updated.replace(dest.with_name(OVERTURE_FILE + ".invalido"))
-        raise RuntimeError(f"o recorte dos lugares da Overture veio inválido ({found}): {source}")
-    updated.replace(dest)
-    _write_record(OVERTURE_FILE, {"url": f"s3://{source}", "date": release[:10], "release": release,
-                                  "downloaded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
-    return dest
+    failure: Optional[str] = None
+    for attempt in range(1, IBGE_ATTEMPTS + 1):
+        source = config.OVERTURE_LISTING_URL
+        try:
+            release = overture.latest_release(net.fetch_text(config.OVERTURE_LISTING_URL, delay=RETRY_DELAY))
+            source = f"s3://{config.OVERTURE_BUCKET}/release/{release}/theme=places/type=place"
+            print(f"[overture] recortando o Brasil dos lugares da versão {release} (tentativa {attempt} de "
+                  f"{IBGE_ATTEMPTS})...", flush=True)
+            overture.extract(source[len("s3://"):], overture.filesystem(), updated)
+        except (net.DownloadError, OSError, ValueError, overture.ArrowException) as e:
+            failure = f"{e.__class__.__name__}: {e}"
+        else:
+            failure = problem_in(overture.problem, updated)
+            if failure is None:
+                updated.replace(dest)
+                _write_record(OVERTURE_FILE, {"url": source, "date": release[:10], "release": release,
+                                              "downloaded_at": datetime.now(timezone.utc).strftime(
+                                                  "%Y-%m-%dT%H:%M:%SZ")})
+                return dest
+            updated.replace(dest.with_name(OVERTURE_FILE + ".invalido"))
+        print(f"[overture] o recorte falhou na tentativa {attempt} de {IBGE_ATTEMPTS} ({failure}): {source}")
+        if attempt < IBGE_ATTEMPTS:
+            time.sleep(IBGE_RETRY_DELAY * attempt)
+    raise RuntimeError(f"o recorte dos lugares da Overture falhou nas {IBGE_ATTEMPTS} tentativas ({failure}): {source}")
 
 
 def _markers_version(copy: Path) -> Tuple[str, str]:
@@ -461,6 +485,35 @@ def anp_stations() -> Path:
     return _or_last_good(ANP_FILE, anp.problem, _anp_download)
 
 
+def _anp_page(uf: str, page: int) -> Tuple[List[dict], int]:
+    """(os postos, o total de páginas) de uma página da API da ANP. A resposta que não é a lista de postos, e a página
+    vazia que não é a primeira (os postos dela sumiriam calados: São Paulo vem em duas páginas), são pedidas de novo,
+    com espera; depois das tentativas, RuntimeError com o começo da resposta."""
+    from . import anp
+    url = f"{config.ANP_API_URL}?uf={uf}&numeropagina={page}"
+    failure = ""
+    for attempt in range(1, IBGE_ATTEMPTS + 1):
+        time.sleep(anp.PAUSE)
+        text = net.fetch_text(url, attempts=5, delay=max(RETRY_DELAY, 6 * anp.PAUSE))
+        try:
+            answer = json.loads(text)
+            rows = answer["data"] or []
+            pages = int((answer.get("searchPageFilter") or {}).get("totalPagina") or 1)
+            if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                raise TypeError("`data` não é uma lista de postos")
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
+            failure = (f"a API de postos da ANP respondeu algo que não é a lista de postos ({e.__class__.__name__}; "
+                       f"início: {net.body_start(text.encode('utf-8'))})")
+        else:
+            if rows or page == 1:
+                return rows, pages
+            failure = f"a API de postos da ANP respondeu vazia a página {page} de {pages} de {uf}"
+        print(f"[anp] {failure} na tentativa {attempt} de {IBGE_ATTEMPTS}: {url}", flush=True)
+        if attempt < IBGE_ATTEMPTS:
+            time.sleep(IBGE_RETRY_DELAY * attempt)
+    raise RuntimeError(f"{failure}: {url}")
+
+
 def _anp_download() -> Path:
     """Os postos da ANP pela API, UF por UF e página por página, num arquivo só. Um arquivo guardado que passa na
     conferência é usado de novo; um novo que não passa fica em `.invalido` e é uma falha."""
@@ -468,34 +521,22 @@ def _anp_download() -> Path:
     config.RAW.mkdir(parents=True, exist_ok=True)
     dest = config.RAW / ANP_FILE
     if dest.exists():
-        found = anp.problem(dest)
+        found = problem_in(anp.problem, dest)
         if found is None:
             return dest
         print(f"[anp] postos guardados inválidos ({found}); guardados em {ANP_FILE}.guardado.invalido")
         dest.replace(dest.with_name(ANP_FILE + ".guardado.invalido"))
-    rows: list = []
+    rows: List[dict] = []
     for uf in sorted(config.STATES):
-        page = 1
-        while True:
-            url = f"{config.ANP_API_URL}?uf={uf}&numeropagina={page}"
-            time.sleep(anp.PAUSE)
-            text = net.fetch_text(url, attempts=5, delay=max(RETRY_DELAY, 6 * anp.PAUSE))
-            try:
-                answer = json.loads(text)
-                got = answer["data"] or []
-                pages = int((answer.get("searchPageFilter") or {}).get("totalPagina") or 1)
-            except (ValueError, KeyError, TypeError, AttributeError) as e:
-                raise RuntimeError(f"a API de postos da ANP respondeu algo que não é a lista de postos "
-                                   f"({e.__class__.__name__}; início: {net.body_start(text.encode('utf-8'))}): "
-                                   f"{url}") from e
+        page, pages = 1, 1
+        while page <= pages:
+            got, pages = _anp_page(uf, page)
             rows += got
-            if not got or page >= pages:
-                break
             page += 1
         print(f"[anp] {uf}: {sum(1 for r in rows if r.get('uf') == uf)} postos", flush=True)
     updated = dest.with_name(ANP_FILE + ".novo")
     updated.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
-    found = anp.problem(updated)
+    found = problem_in(anp.problem, updated)
     if found is not None:
         updated.replace(dest.with_name(ANP_FILE + ".invalido"))
         raise RuntimeError(f"os postos da ANP vieram inválidos ({found}): {config.ANP_API_URL}")

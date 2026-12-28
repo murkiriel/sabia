@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -35,6 +36,14 @@ from tests.test_schools import write_schools
 GENERATOR = Path(__file__).resolve().parent.parent
 BLOCKED = b"<html><body>Request Rejected</body></html>"
 BUILD, NEXT, THIRD = "2026-12-08-aaaaaaaa", "2027-01-06-bbbbbbbb", "2027-02-04-cccccccc"
+
+
+def damaged_zip(body: bytes) -> bytes:
+    """O mesmo zip com o começo do corpo do último arquivo trocado: o índice do zip ainda abre, o arquivo não."""
+    with zipfile.ZipFile(io.BytesIO(body)) as z:
+        last = z.infolist()[-1]
+    start = last.header_offset + 30 + len(last.filename)
+    return body[:start] + b"\xff" * 8 + body[start + 8:]
 
 
 class ReleaseGh(FakeGh):
@@ -229,6 +238,30 @@ class RestoreTest(LiveCase):
         with mock.patch.object(localities, "MIN_LOCALITIES", 28), self.assertRaises(RuntimeError) as cm:
             self.read_all()
         self.assertIn("só 27 localidades (mínimo 28)", str(cm.exception))
+
+    def test_a_file_damaged_inside_is_a_source_down(self):
+        """O zip de tamanho certo com um byte trocado no miolo, o JSON com `null` no lugar da lista: a conferência
+        deixava escapar a exceção (zlib.error, TypeError), sem outra tentativa e sem a última cópia boa."""
+        for path in ("/lugares", "/nomes"):
+            self.server.files[path] = damaged_zip(self.live[path])
+        self.server.files[wikidata.url()[len(self.server.base):]] = b'{"results": {"bindings": null}}'
+        self.server.files["/anp?uf=AC&numeropagina=1"] = json.dumps({"data": {"uf": "AC"}}).encode()
+        self.server.requests.clear()
+        again = self.read_all()
+        used = (sources.GEONAMES_PLACES_FILE, sources.GEONAMES_NAMES_FILE, sources.WIKIDATA_FILE, sources.ANP_FILE)
+        for name in last_good.FILES:
+            self.assertEqual(name in used, "last_good_copy" in sources.source_record(name), name)
+            if name != sources.ANP_FILE:
+                self.assertEqual(self.first[name], again[name], name)
+        self.assertEqual(3, [path for path, _ in self.server.requests].count("/lugares"))
+        self.assertIn("não deu para conferir (error: ", self.log)  # a zlib.error, com o que ela disse
+        self.assertTrue((config.RAW / f"{sources.GEONAMES_PLACES_FILE}.1.invalido").exists())
+
+    def test_a_damaged_file_in_the_cache_is_downloaded_again(self):
+        (config.RAW / sources.GEONAMES_PLACES_FILE).write_bytes(damaged_zip(self.live["/lugares"]))
+        with redirect_stdout(io.StringIO()):
+            sources.geonames_files()
+        self.assertEqual(self.live["/lugares"], (config.RAW / sources.GEONAMES_PLACES_FILE).read_bytes())
 
     def test_a_bug_is_not_a_source_down(self):
         with mock.patch.object(sources, "_checked_download", side_effect=TypeError("defeito")):

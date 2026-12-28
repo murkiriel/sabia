@@ -88,6 +88,17 @@ class ExtractTest(unittest.TestCase):
                            r["foursquare"]) for r in rows])
 
 
+    def test_a_place_with_an_empty_hierarchy_has_no_group(self):
+        """Uma lista vazia (não nula) na `taxonomy.hierarchy` de um só lugar derrubava o recorte inteiro."""
+        empty = place("Sem grupo")
+        empty["taxonomy"]["hierarchy"] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "x.parquet"
+            write_extract(dest, [place("Com grupo"), empty])
+            rows = {r["name"]: r["group"] for r in pq.read_table(dest).to_pylist()}
+        self.assertEqual({"Com grupo": "shopping", "Sem grupo": None}, rows)
+
+
 class ProblemTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -233,7 +244,8 @@ class DownloadTest(unittest.TestCase):
                          mock.patch.object(config, "OVERTURE_BUCKET", self.bucket.as_posix()),
                          mock.patch.object(overture, "filesystem", pafs.LocalFileSystem),
                          mock.patch.object(overture, "MIN_PLACES", 3),
-                         mock.patch.object(sources, "RETRY_DELAY", 0)]
+                         mock.patch.object(sources, "RETRY_DELAY", 0),
+                         mock.patch.object(sources, "IBGE_RETRY_DELAY", 0)]
         for p in self._patches:
             p.start()
 
@@ -256,6 +268,33 @@ class DownloadTest(unittest.TestCase):
         with mock.patch.object(overture, "MIN_PLACES", 4), self.assertRaises(RuntimeError) as ctx:
             sources.overture_places()
         self.assertFalse((self.raw / sources.OVERTURE_FILE).exists())
+        self.assertIn("Overture", str(ctx.exception))
+
+    def test_a_broken_connection_or_listing_is_retried(self):
+        """190 MB lidos do S3 aos pedaços, uma vez só: uma leitura que caísse perdia a geração inteira."""
+        extract, calls = overture.extract, []
+
+        def unstable(source, fs, dest):
+            calls.append(source)
+            if len(calls) == 1:
+                dest.write_bytes(b"pela metade")
+                raise OSError("AWS Error NETWORK_CONNECTION during GetObject operation")
+            extract(source, fs, dest)
+
+        listings = [b"<html>erro</html>", LISTING, LISTING]
+        self.server.files["/lista"] = lambda: listings.pop(0)
+        with mock.patch.object(overture, "extract", unstable):
+            path = sources.overture_places()
+        self.assertEqual(3, pq.read_table(path).num_rows)
+        self.assertEqual(2, len(calls))
+        self.assertEqual([], listings)
+
+    def test_gives_up_after_three_extractions(self):
+        with mock.patch.object(overture, "extract", side_effect=OSError("AWS Error")) as extract:
+            with self.assertRaises(RuntimeError) as ctx:
+                sources.overture_places()
+        self.assertEqual(3, extract.call_count)
+        self.assertIn("AWS Error", str(ctx.exception))
         self.assertIn("Overture", str(ctx.exception))
 
     def test_a_good_cached_extract_is_not_extracted_again(self):

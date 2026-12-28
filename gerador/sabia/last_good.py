@@ -127,7 +127,7 @@ def restore(name: str, problem: Callable[[Path], Optional[str]], failure: Except
         if hashlib.sha256(body).hexdigest() != entry["sha256"]:
             raise RuntimeError("o sha256 não é o do índice")
         updated.write_bytes(body)
-        found = problem(updated)
+        found = sources.problem_in(problem, updated)
         if found is not None:
             raise RuntimeError(found)
     except (RuntimeError, OSError, EOFError, zlib.error) as e:

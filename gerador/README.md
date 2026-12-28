@@ -90,7 +90,10 @@ As outras fontes são conferidas no cache e no download: uma API pode responder 
 resposta ruim (status de erro ou conteúdo que não passa), são até 3 tentativas, com 30 s e depois 60 s de espera, e
 cada tentativa faz até 3 conexões de 45 s sem resposta (~10 min no pior caso por arquivo, antes ~40);
 cada uma vai para o log com o status, o `Content-Type`, o tamanho e o começo do corpo, e o corpo fica em
-`data/raw/<arquivo>.<tentativa>.invalido` (o workflow leva esses arquivos para o artefato).
+`data/raw/<arquivo>.<tentativa>.invalido` (o workflow leva esses arquivos para o artefato). Conta como resposta ruim
+também o arquivo que derruba a própria conferência (um zip de tamanho certo e miolo estragado, um `null` no lugar da
+lista) e o corpo que não descomprime; o recorte da Overture e cada página da ANP seguem a mesma regra, e uma página
+vazia que não é a primeira é pedida de novo.
 
 **Última cópia boa** (`sabia/last_good.py`): se as localidades do IBGE, o GeoNames, o Wikidata, a ANP ou as escolas do
 INEP não respondem (rede, bloqueio, página de erro), a geração usa a cópia da última geração publicada, com

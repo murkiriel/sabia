@@ -30,6 +30,7 @@ import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import pyarrow.fs as pafs
 import pyarrow.parquet as pq
+from pyarrow import ArrowException
 
 from . import merge
 from .merge import Point
@@ -97,6 +98,13 @@ def latest_release(listing: str) -> str:
     return max(found, key=lambda r: (r.split(".")[0], int(r.split(".")[1])))
 
 
+def _first(lists: pa.Array) -> pa.Array:
+    """O primeiro elemento de cada lista; nulo na lista nula ou vazia (o `list_element` do Arrow recusa o lote inteiro
+    por uma lista vazia)."""
+    filled = pc.if_else(pc.greater(pc.list_value_length(lists), 0), lists, pa.scalar(None, lists.type))
+    return pc.list_element(filled, 0)
+
+
 def extract(source: str, fs: pafs.FileSystem, dest: Path) -> None:
     """Grava em `dest` os lugares de `source` (a pasta theme=places/type=place de uma versão) que caem no retângulo do
     Brasil, só com as colunas que o gerador usa."""
@@ -126,7 +134,7 @@ def extract(source: str, fs: pafs.FileSystem, dest: Path) -> None:
                 "name": batch.column("name"), "lat": batch.column("lat"), "lng": batch.column("lng"),
                 "confidence": batch.column("confidence"),
                 "category": pc.coalesce(batch.column("taxonomy"), batch.column("basic")),
-                "group": pc.list_element(batch.column("hierarchy"), 0),
+                "group": _first(batch.column("hierarchy")),
                 "foursquare": pa.array(foursquare)}, schema=schema))
 
 
@@ -135,7 +143,7 @@ def problem(path: Path) -> Optional[str]:
     try:
         meta = pq.ParquetFile(path).metadata
         names = set(meta.schema.names)
-    except (OSError, pa.ArrowException) as e:
+    except (OSError, ArrowException) as e:
         return f"não é um parquet que dê para ler ({e.__class__.__name__})"
     missing = [c for c in COLUMNS if c not in names]
     if missing:

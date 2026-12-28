@@ -1,4 +1,5 @@
 import contextlib
+import gzip
 import hashlib
 import io
 import sys
@@ -66,6 +67,28 @@ class DownloadTest(unittest.TestCase):
             net.mark_origin(partial, "v1")
             net.download(s.url("/a"), self.dest, identity="v1", delay=0)
             self.assertEqual(SAMPLE_DATA, self.dest.read_bytes())
+
+    def test_a_damaged_compressed_body_is_retried_from_zero(self):
+        """Corpo que não descomprime (a página de um proxy marcada como gzip, um byte trocado no caminho) é como a
+        conexão que cai: o que já foi gravado não presta, e o pedido seguinte é do arquivo inteiro."""
+        changed = bytearray(gzip.compress(SAMPLE_DATA))
+        changed[-6] ^= 0xFF  # o CRC do fim: o corpo inteiro já saiu do descompressor quando ele não bate
+        bodies = [b"<html>erro</html>", bytes(changed), gzip.compress(SAMPLE_DATA)]
+        with FakeServer() as s, contextlib.redirect_stdout(io.StringIO()):
+            s.files["/a"] = lambda: bodies.pop(0)
+            s.headers["/a"] = {"Content-Encoding": "gzip"}
+            net.download(s.url("/a"), self.dest, delay=0)
+            self.assertEqual(SAMPLE_DATA, self.dest.read_bytes())
+            self.assertEqual([("/a", None)] * 3, s.requests)
+
+    def test_a_compressed_body_that_never_opens_is_a_download_error(self):
+        with FakeServer() as s, contextlib.redirect_stdout(io.StringIO()):
+            s.files["/a"] = b"<html>erro</html>"
+            s.headers["/a"] = {"Content-Encoding": "gzip"}
+            with self.assertRaises(net.DownloadError):
+                net.download(s.url("/a"), self.dest, attempts=2, delay=0)
+            self.assertEqual(2, len(s.requests))
+            self.assertFalse(self.dest.exists())
 
     def test_404_fails_immediately(self):
         with FakeServer() as s:
@@ -148,6 +171,21 @@ class TextTest(unittest.TestCase):
             s.files["/t"] = "ação\n".encode()
             s.gzip_always.add("/t")
             self.assertEqual("ação\n", net.fetch_text(s.url("/t"), delay=0))
+
+    def test_a_body_that_is_not_text_is_retried(self):
+        """Texto em outra codificação, gzip estragado ou cortado: é a resposta que não presta, não um defeito daqui."""
+        packed = gzip.compress("ação\n".encode())
+        for headers, bad in (({}, "ação".encode("latin-1")), ({"Content-Encoding": "gzip"}, b"<html>erro</html>"),
+                             ({"Content-Encoding": "gzip"}, packed[:-9])):
+            good = packed if headers else "ação\n".encode()
+            bodies = [bad, good, bad, bad]
+            with FakeServer() as s:
+                s.files["/t"] = lambda bodies=bodies: bodies.pop(0)
+                s.headers["/t"] = headers
+                self.assertEqual("ação\n", net.fetch_text(s.url("/t"), attempts=2, delay=0))
+                with self.assertRaises(net.DownloadError):
+                    net.fetch_text(s.url("/t"), attempts=2, delay=0)
+                self.assertEqual(4, len(s.requests))
 
     def test_text_404_fails_immediately(self):
         with FakeServer() as s:

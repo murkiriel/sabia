@@ -7,7 +7,8 @@
 - `identity` (ex.: o md5 publicado do arquivo) fica gravada ao lado do `.parcial`: uma sobra de OUTRA versão do
   arquivo é descartada em vez de emendada com a nova.
 - Corpo comprimido (Content-Encoding gzip ou deflate) é descomprimido na hora de gravar. O urllib não pede
-  compressão, mas há site que manda assim mesmo (o IBGE, para os executores do GitHub Actions).
+  compressão, mas há site que manda assim mesmo (o IBGE, para os executores do GitHub Actions). Corpo que não
+  descomprime, ou texto que não é UTF-8, conta como falha passageira, e o que já foi gravado é descartado.
 - Erro permanente (4xx, exceto 408 e 429) falha na hora, sem esperar. Os demais (5xx, conexão, tempo esgotado) são
   retentados com espera crescente. Cada tentativa que falha vai para o log; o erro de HTTP traz o status, o tipo e o
   começo do corpo da resposta.
@@ -109,12 +110,16 @@ def fetch_text(url: str, attempts: int = 3, delay: float = 5) -> str:
                 decoder = _decoder(url, r)
             if decoder is not None:
                 body = decoder.decompress(body) + decoder.flush()
+                if not decoder.eof:
+                    raise DownloadError("corpo comprimido incompleto")
             return body.decode("utf-8")
+        except PermanentError:
+            raise
         except urllib.error.HTTPError as e:
             if _is_permanent(e):
                 raise PermanentError(f"{url}: {_http_error(e)}") from e
             error: Exception = DownloadError(_http_error(e))
-        except (OSError, http.client.HTTPException) as e:
+        except (OSError, http.client.HTTPException, DownloadError, zlib.error, UnicodeDecodeError) as e:
             error = e
         if attempt < attempts:
             time.sleep(delay * attempt)
@@ -178,6 +183,9 @@ def download(url: str, dest: Path, identity: Optional[str] = None, attempts: int
                 raise PermanentError(f"{url}: {_http_error(e)}") from e
             else:
                 error = DownloadError(_http_error(e))
+        except zlib.error as e:
+            partial.unlink(missing_ok=True)  # o que já saiu do descompressor não presta: nada a retomar
+            error = e
         except (OSError, http.client.HTTPException, DownloadError) as e:
             error = e
         if attempt < attempts:
