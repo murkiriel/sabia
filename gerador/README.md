@@ -267,21 +267,29 @@ publica se:
 - algum estado sumiu ou perdeu mais de 5% dos registros em relação ao `catalogo.json` publicado, no total ou numa
   classe com 1.000 registros ou mais (`--accept-drop` para passar),
 - a geração usa um OpenStreetMap mais antigo que o da publicada (`--accept-older`),
-- já existe uma release PUBLICADA com o mesmo `build_id`,
+- o README da raiz não tem os marcadores da tabela "Baixar por estado",
+- já existe uma release PUBLICADA com o mesmo `build_id` (menos no caso do fim desta seção),
 - com `--commit`, o git do repositório não está com o e-mail anônimo do GitHub (`…@users.noreply.github.com`).
 
-A release sobe como rascunho, sem arquivos; cada pacote (e, depois deles, o conjunto de conformidade e o `.sha256`
-dele) que ainda não está lá (ou está com outro tamanho ou sha256) sobe; só
-com todos presentes e conferidos ela é publicada. Se a subida cair no meio, rodar o mesmo comando retoma do que
-falta. Em seguida, as fontes pequenas que a geração leu na hora vão para a release fixa `fontes-ultima` (a última cópia
-boa, acima); se isso falhar, vira aviso e vale a cópia de antes. Só depois o `catalogo.json`, a tabela "Baixar por
-estado" do README da raiz e o índice das cópias (`gerador/fontes-ultima.json`) mudam, no mesmo commit; com
-`--push`, o commit é refeito sobre o ramo de agora (`git pull --rebase`) e o push é tentado duas vezes (a geração
-dura ~90 min e alguém pode ter empurrado nesse intervalo; um conflito no `catalogo.json` ou no README para com
-aviso, com a release já publicada), e as releases antigas são apagadas no fim (ficam 3 gerações, `SABIA_KEEP_GENERATIONS` muda;
+A release sobe como rascunho, sem arquivos; cada pacote (e, depois deles, o conjunto de conformidade, o `.sha256`
+dele e o `catalogo.json` da geração) que ainda não está lá (ou está com outro tamanho ou sha256) sobe; só com todos
+presentes e conferidos ela é publicada. Se a subida cair no meio, rodar o mesmo comando retoma do que falta. Em seguida,
+as fontes pequenas que a geração leu na hora vão para a release fixa `fontes-ultima` (a última cópia boa, acima); se
+isso falhar, seja qual for o erro, vira aviso e vale a cópia de antes. Só depois o `catalogo.json`, a tabela "Baixar
+por estado" do README da raiz e o índice das cópias (`gerador/fontes-ultima.json`) mudam, no mesmo commit; com
+`--push`, o commit é refeito sobre o ramo de agora (`git pull --rebase`) e o push é tentado duas vezes (alguém pode ter
+empurrado durante a geração; um conflito no `catalogo.json` ou no README para com aviso, com a release já publicada), e
+as releases antigas são apagadas no fim (ficam 3 gerações, `SABIA_KEEP_GENERATIONS` muda;
 `python scripts/publish.py --prune --dry-run` mostra o que seria apagado; a `fontes-ultima` nunca entra, só perde os
-arquivos que o índice não cita mais). O repositório das releases é `SABIA_REPO`,
-senão o do Actions (`GITHUB_REPOSITORY`), senão `Murkiriel/sabia`.
+arquivos que o índice não cita mais). O repositório das releases é `SABIA_REPO`, senão o do Actions
+(`GITHUB_REPOSITORY`), senão `Murkiriel/sabia`. Cada comando do `gh` e do `git` tem 30 min (`config.GH_TIMEOUT`): uma
+subida presa vira erro, em vez de segurar o job até o limite dele.
+
+Se a publicação cair **depois** da release no ar e **antes** do push (o push recusado duas vezes, a máquina que some),
+a raiz continua com o catálogo de antes, que vale. O disparo seguinte do mesmo dia lê o mesmo extrato, com o mesmo
+`build_id`, e acha a release já publicada: como a raiz ainda não aponta para ela, e ela confere com o `catalogo.json`
+que traz (cada arquivo, pelo tamanho e pelo sha256), é esse catálogo que vai para a raiz
+(`publishing.published_catalog`).
 
 ## Agendamento (G9)
 

@@ -88,9 +88,11 @@ class CheckTest(unittest.TestCase):
     def test_files_of_the_release(self):
         self.assertEqual(["sabia-base.sqlite.zst", "sabia-DF.sqlite.zst", "sabia-GO.sqlite.zst"],
                          publishing.package_files(self.cat))
-        # o conjunto de conformidade sobe junto, depois dos pacotes, com o sha256 ao lado (fora do catálogo)
+        # o conjunto de conformidade sobe junto, depois dos pacotes, com o sha256 ao lado (fora do catálogo), e o
+        # catálogo da geração por último, como o contrato comum manda (docs/CATALOGO.md)
         self.assertEqual(publishing.package_files(self.cat) + ["sabia-conformidade.json.zst",
-                                                                "sabia-conformidade.json.zst.sha256"],
+                                                                "sabia-conformidade.json.zst.sha256",
+                                                                "catalogo.json"],
                          publishing.release_files(self.cat))
         self.assertNotIn("conformidade", json.dumps(self.cat))
 
@@ -110,6 +112,17 @@ class CheckTest(unittest.TestCase):
         self.assertIn("não bate", self.check()[0])
         (self.dist / conformance.SHA_FILE).unlink()
         self.assertIn("falta", self.check()[0])
+
+
+class HangTest(unittest.TestCase):
+    def test_a_gh_that_never_answers_is_an_error(self):
+        """Uma subida presa segurava o job até o limite de 6 horas, com a geração pronta."""
+        with mock.patch.object(publishing.subprocess, "run",
+                               side_effect=subprocess.TimeoutExpired(["gh"], config.GH_TIMEOUT)) as run:
+            with self.assertRaises(publishing.GhError) as cm:
+                publishing.release_state(publishing.gh_real, "2026-10-05-93a54bc6")
+        self.assertIn("sem resposta", str(cm.exception))
+        self.assertEqual(config.GH_TIMEOUT, run.call_args.kwargs["timeout"])
 
 
 @unittest.skipUnless(shutil.which("git"), "sem git")

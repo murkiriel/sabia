@@ -15,7 +15,8 @@ A ordem importa: primeiro os pacotes sobem para a release, só depois o catalogo
 do README mudam (os dois no mesmo commit). Assim ninguém
 lê um catálogo que aponta para arquivos que ainda não existem. A release sobe como rascunho e só é publicada
 com todos os pacotes presentes, do tamanho certo e com o sha256 do arquivo; se a subida cair no meio, rodar de novo
-retoma do que falta.
+retoma do que falta. Se cair depois da release no ar e antes do push, rodar de novo com o mesmo build_id leva para a
+raiz o catalogo.json que a release traz.
 Usa o `gh` (GitHub CLI) já logado.
 
 Não publica se:
@@ -29,12 +30,15 @@ Não publica se:
 - algum estado sumiu ou perdeu mais de 5% dos registros em relação ao catalogo.json publicado, no total ou numa
   classe com 1.000 registros ou mais (--accept-drop),
 - a geração usa um OpenStreetMap mais antigo que o da publicada (--accept-older),
-- já existe uma release PUBLICADA com o mesmo build_id (um rascunho é retomado),
+- o README não tem os marcadores da tabela "Baixar por estado",
+- já existe uma release PUBLICADA com o mesmo build_id (um rascunho é retomado), salvo quando o catálogo da raiz ainda
+  não aponta para ela e ela confere com o catálogo que traz,
 - com --commit, o git do repositório não está com o e-mail anônimo do GitHub.
 
 Com a release publicada, as fontes pequenas que a geração leu na hora são guardadas na release fixa fontes-ultima, e o
 índice delas (gerador/fontes-ultima.json) vai no mesmo commit do catálogo: é a última cópia boa, que a geração seguinte
-usa se a fonte não responder (sabia/last_good.py). Se guardar falhar, vira aviso e vale a cópia de antes.
+usa se a fonte não responder (sabia/last_good.py). Se guardar falhar, pelo motivo que for, vira aviso e vale a cópia
+de antes: com a release no ar, nada disso pode segurar o catálogo.
 
 Depois do push do catálogo novo, as releases antigas são apagadas: ficam a do catálogo e as anteriores mais recentes,
 config.KEEP_GENERATIONS no total (publishing.releases_to_delete). Só depois do push, porque até ali o catálogo
@@ -47,7 +51,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -56,8 +59,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sabia import config, last_good, publishing  # noqa: E402
 
 
-def _git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(config.REPO), *args], capture_output=True, text=True)
+def _git(*args: str) -> "subprocess.CompletedProcess[str]":
+    return publishing.run_program(["git", "-C", str(config.REPO), *args])
 
 
 def prune(dry_run: bool) -> None:
@@ -103,11 +106,17 @@ def main() -> None:
         prune(args.dry_run)
         return
 
-    cat = json.loads((config.DIST / "catalogo.json").read_text(encoding="utf-8"))
-    root_catalog = config.REPO / "catalogo.json"
+    text = (config.DIST / publishing.CATALOG_FILE).read_text(encoding="utf-8")
+    cat = json.loads(text)
+    root_catalog = config.REPO / publishing.CATALOG_FILE
     published = json.loads(root_catalog.read_text(encoding="utf-8")) if root_catalog.exists() else None
+    readme = config.REPO / "README.md"
 
     problems = publishing.check(cat, published, args.accept_drop, args.accept_older)
+    try:  # agora, e não depois de a release ir ao ar
+        publishing.update_readme(readme.read_text(encoding="utf-8"), publishing.downloads_table(cat))
+    except (OSError, ValueError) as e:
+        problems.append(str(e))
     if args.commit:
         identity = publishing.identity_problem(_git("config", "user.email").stdout)
         if identity:
@@ -131,21 +140,31 @@ def main() -> None:
     notes = publishing.release_notes(cat, report)
     try:
         publishing.publish_release(publishing.gh_real, tag, files, f"Sabiá {tag}", notes)
-    except (publishing.GhError, publishing.ReleaseAlreadyPublished) as e:
+        print(f"Release {tag} publicada com {len(files)} arquivos (os pacotes, o conjunto de conformidade e o "
+              "catálogo).")
+    except publishing.GhError as e:
         sys.exit(f"Release não publicada: {e}")
-    print(f"Release {tag} publicada com {len(files)} arquivos (os pacotes e o conjunto de conformidade).")
+    except publishing.ReleaseAlreadyPublished as e:
+        if (published or {}).get("build_id") == tag:
+            sys.exit(f"Release não publicada: {e}")
+        try:
+            text = publishing.published_catalog(publishing.gh_real, tag)
+        except (publishing.GhError, publishing.ReleaseAlreadyPublished, ValueError, KeyError) as reason:
+            sys.exit(f"Release não publicada: {e}. O catálogo dela não serve: {reason}")
+        cat = json.loads(text)
+        print(f"A release {tag} já estava no ar e o catálogo da raiz não apontava para ela: segue o catálogo dela.")
 
-    shutil.copyfile(config.DIST / "catalogo.json", root_catalog)
-    readme = config.REPO / "README.md"
+    root_catalog.write_text(text, encoding="utf-8", newline="\n")
     readme.write_text(publishing.update_readme(readme.read_text(encoding="utf-8"), publishing.downloads_table(cat)),
                       encoding="utf-8")
     print(f"catalogo.json e a tabela de downloads do README gravados ({config.REPO})")
-    changed = ["catalogo.json", "README.md"]
+    changed = [publishing.CATALOG_FILE, "README.md"]
     try:
         saved = last_good.save(publishing.gh_real, tag)
         print(f"Última cópia boa das fontes guardada na release {config.LAST_GOOD_TAG}: {', '.join(saved) or 'nada'}.")
-    except (publishing.GhError, OSError, ValueError, KeyError) as e:  # nada disto pode parar a publicação
-        print(f"::warning::a última cópia boa das fontes não foi guardada, vale a de antes: {e}")
+    except Exception as e:  # a release já está no ar: nada disto, nem um defeito daqui, pode parar o catálogo
+        said = str(e) if isinstance(e, publishing.GhError) else f"{e.__class__.__name__}: {e}"
+        print(f"::warning::a última cópia boa das fontes não foi guardada, vale a de antes: {said}")
     if config.LAST_GOOD_INDEX.exists():
         changed.append(config.LAST_GOOD_INDEX.relative_to(config.REPO).as_posix())
     if args.commit:
@@ -160,9 +179,9 @@ def main() -> None:
         old_copies, copies_warning = last_good.prune(publishing.gh_real)
         if old_copies:
             print(f"Cópias antigas das fontes apagadas: {', '.join(old_copies)}.")
-        for text in (warning, copies_warning):
-            if text:
-                print(f"::warning::{text}")
+        for message in (warning, copies_warning):
+            if message:
+                print(f"::warning::{message}")
 
 
 if __name__ == "__main__":

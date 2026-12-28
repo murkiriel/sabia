@@ -30,6 +30,10 @@ KEEP_GENERATIONS = int(os.environ.get("SABIA_KEEP_GENERATIONS") or 3)
 GITHUB_REPO = os.environ.get("SABIA_REPO") or os.environ.get("GITHUB_REPOSITORY") or "Murkiriel/sabia"
 RELEASE_URL = "https://github.com/" + GITHUB_REPO + "/releases/download/{tag}/"
 
+# Segundos que um comando do `gh` ou do `git` tem para terminar na publicação (o maior pacote, ~100 MB, sobe em poucos
+# segundos). Sem o limite, uma subida presa seguraria o job até as 6 horas dele.
+GH_TIMEOUT = 1800
+
 # Marca que o gerador cria em DIST ao começar e apaga ao terminar: se ela existe, a geração caiu no meio.
 IN_PROGRESS_MARKER = "GERACAO_EM_ANDAMENTO"
 

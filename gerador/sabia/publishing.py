@@ -6,7 +6,9 @@ A linha de comando fica em scripts/publish.py; aqui só a lógica, testável sem
 
 A release é criada como RASCUNHO, sem arquivos; cada pacote que ainda não está lá (ou está com outro tamanho ou sha256)
 sobe; só com todos presentes e conferidos ela é publicada. Uma queda no meio deixa um rascunho que ninguém vê, e
-rodar de novo retoma do que falta. Release já publicada com o mesmo tag não é mexida.
+rodar de novo retoma do que falta. Release já publicada com o mesmo tag não é mexida: se o catálogo da raiz ainda não
+aponta para ela (a publicação caiu entre a release e o push), o que vai para a raiz é o catalogo.json que ela traz
+(`published_catalog`).
 
 Depois que o catálogo novo está publicado, as releases antigas são apagadas (`prune_releases`): ficam a do catálogo
 e as anteriores mais recentes.
@@ -26,6 +28,7 @@ from .util import file_hash
 Gh = Callable[[Sequence[str]], Tuple[int, str, str]]
 
 ANONYMOUS_SUFFIX = "@users.noreply.github.com"
+CATALOG_FILE = "catalogo.json"
 
 
 class GhError(RuntimeError):
@@ -36,9 +39,17 @@ class ReleaseAlreadyPublished(RuntimeError):
     """Já existe uma release publicada (não rascunho) com este tag."""
 
 
+def run_program(command: Sequence[str]) -> "subprocess.CompletedProcess[str]":
+    """Roda `command` por até config.GH_TIMEOUT segundos; o que não termina vira um erro como outro (código 124)."""
+    try:
+        return subprocess.run(list(command), capture_output=True, text=True, timeout=config.GH_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(list(command), 124, "", f"sem resposta em {config.GH_TIMEOUT} s")
+
+
 def gh_real(args: Sequence[str]) -> Tuple[int, str, str]:
     """O `gh` de verdade, no repositório do projeto."""
-    r = subprocess.run(["gh", *args, "--repo", config.GITHUB_REPO], capture_output=True, text=True)
+    r = run_program(["gh", *args, "--repo", config.GITHUB_REPO])
     return r.returncode, r.stdout, r.stderr
 
 
@@ -100,6 +111,30 @@ def publish_release(gh: Gh, tag: str, files: List[Path], title: str, notes: str)
         _run(gh, ["release", "create", tag, "--draft", "--title", title, "--notes", notes])
     upload_missing(gh, tag, files)
     _run(gh, ["release", "edit", tag, "--draft=false"])
+
+
+def published_catalog(gh: Gh, tag: str) -> str:
+    """O texto do catalogo.json que a release publicada `tag` traz, se ela está inteira segundo ele: cada pacote, e o
+    conjunto de conformidade, do mesmo tamanho e com o mesmo sha256. É o que vai para a raiz quando a publicação
+    anterior caiu depois da release e antes do push: o extrato é o mesmo (mesmo build_id), mas os pacotes feitos de
+    novo não precisam sair iguais, e a release no ar não é mexida. ReleaseAlreadyPublished com o motivo, ou GhError."""
+    _, assets = release_state(gh, tag)
+    if CATALOG_FILE not in assets:
+        raise ReleaseAlreadyPublished(f"a release {tag} não traz o {CATALOG_FILE}")
+    text = _run(gh, ["release", "download", tag, "--pattern", CATALOG_FILE, "--output", "-"])
+    cat = json.loads(text)
+    if cat["build_id"] != tag or cat["format_version"] != database.FORMAT_VERSION:
+        raise ReleaseAlreadyPublished(f"o catálogo da release {tag} é da geração {cat['build_id']}, no formato "
+                                      f"{cat['format_version']}")
+    described = [*entries(cat).values(), *([cat["conformance"]] if cat.get("conformance") else [])]
+    wrong = []
+    for entry in described:
+        size, sha256 = assets.get(entry["file"], (None, None))
+        if size != entry["bytes"] or sha256 not in (None, entry["sha256"]):
+            wrong.append(entry["file"])
+    if wrong:
+        raise ReleaseAlreadyPublished(f"a release {tag} não confere com o catálogo dela em {', '.join(wrong[:5])}")
+    return text
 
 
 class PruneRefused(RuntimeError):
@@ -294,10 +329,11 @@ def package_files(cat: dict) -> List[str]:
 
 
 def release_files(cat: dict) -> List[str]:
-    """Os arquivos que sobem na release: os pacotes e, depois deles, o conjunto de conformidade da busca com o
-    sha256 dele (docs/CONFORMIDADE.md). O catalogo.json o lista na chave `conformance` e na lista `files` do
-    contrato comum (docs/CATALOGO.md); o nome fixo na release do `build_id` continua valendo."""
-    return package_files(cat) + [conformance.FILE, conformance.SHA_FILE]
+    """Os arquivos que sobem na release: os pacotes, depois o conjunto de conformidade da busca com o sha256 dele
+    (docs/CONFORMIDADE.md) e, por último, o catalogo.json desta geração (docs/CATALOGO.md), que diz o que ela tem mesmo
+    depois de o da raiz passar para a seguinte. O catálogo lista o conjunto na chave `conformance` e na lista `files`
+    do contrato comum; o nome fixo na release do `build_id` continua valendo."""
+    return package_files(cat) + [conformance.FILE, conformance.SHA_FILE, CATALOG_FILE]
 
 
 def conformance_problems(cat: dict) -> List[str]:

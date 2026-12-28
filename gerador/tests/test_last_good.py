@@ -65,6 +65,9 @@ class ReleaseGh(FakeGh):
             del self.releases[args[2]]["assets"][args[3]]
             del self.server.files[f"/{args[2]}/{args[3]}"]
             return 0, "", ""
+        if args[1] == "download":  # `--output -`: o arquivo vem na saída
+            self.commands.append(list(args))
+            return 0, self.server.files[f"/{args[2]}/{args[args.index('--pattern') + 1]}"].decode("utf-8"), ""
         answer = super().__call__(args)
         if args[1] == "upload" and answer[0] == 0:
             path = Path(args[3])
@@ -571,9 +574,13 @@ class PublishScriptTest(LiveCase):
         self.assertEqual(0, r.returncode, r.stderr)
         return r.stdout
 
-    def generation(self):
-        """Uma geração pronta em data/dist/, que passa em publishing.check. Devolve o build_id."""
-        cat = catalog.build_catalog(packages(self.dist), MUNICIPALITIES, generator_commit="abc1234")
+    def generation(self, commit="abc1234", go=None):
+        """Uma geração pronta em data/dist/, que passa em publishing.check (`go`: outro conteúdo para o pacote de
+        Goiás). Devolve o build_id, o mesmo a cada vez."""
+        made = packages(self.dist)
+        if go is not None:
+            (self.dist / "sabia-GO.sqlite.zst").write_bytes(go)
+        cat = catalog.build_catalog(made, MUNICIPALITIES, generator_commit=commit)
         (self.dist / "catalogo.json").write_text(json.dumps(cat), encoding="utf-8")
         (self.dist / "relatorio.json").write_text(json.dumps({"problems": []}), encoding="utf-8")
         conformance.save({"conformance_version": conformance.CONFORMANCE_VERSION, "build_id": cat["build_id"],
@@ -608,6 +615,67 @@ class PublishScriptTest(LiveCase):
             out = self.run_script()
         self.assertIn("::warning::a última cópia boa das fontes não foi guardada, vale a de antes: sem espaço", out)
         self.assertEqual(["README.md", "catalogo.json"], self.published_files())
+
+    def test_not_even_an_unexpected_error_stops_the_publication(self):
+        """A release já está no ar: um erro que ninguém previu nas cópias deixava o catálogo velho na raiz."""
+        self.read_all()
+        (config.RAW / sources.ANP_FILE).write_text("[1]", encoding="utf-8")  # anp.essential: AttributeError
+        self.generation()
+        out = self.run_script()
+        self.assertIn("::warning::a última cópia boa das fontes não foi guardada, vale a de antes: AttributeError", out)
+        self.assertEqual(["README.md", "catalogo.json"], self.published_files())
+
+    def test_a_readme_without_the_markers_stops_before_the_release(self):
+        self.generation()
+        (self.repo / "README.md").write_text("sem a tabela\n", encoding="utf-8")
+        with self.assertRaises(SystemExit) as cm:
+            self.run_script()
+        self.assertEqual(1, cm.exception.code)
+        self.assertEqual({}, self.gh.releases)
+
+    def fall_before_the_push(self):
+        """Uma publicação que cai com a release no ar e o catálogo da raiz ainda o de antes. Devolve o build_id."""
+        build_id = self.generation()
+        with mock.patch.object(publishing, "commit_and_push", side_effect=publishing.GitError("git push falhou")):
+            with self.assertRaises(SystemExit):
+                self.run_script()
+        self.assertFalse(self.gh.releases[build_id]["draft"])
+        self.git("checkout", "--", ".")  # o job seguinte começa de um checkout limpo
+        self.git("clean", "-fdq")
+        return build_id
+
+    def test_the_next_run_finishes_a_publication_that_fell_before_the_push(self):
+        """O segundo disparo do dia lê o mesmo extrato (mesmo build_id) e os pacotes não precisam sair iguais: o que
+        vai para a raiz é o catálogo que a release no ar traz."""
+        build_id = self.fall_before_the_push()
+        before = dict(self.gh.releases[build_id]["digests"])
+        self.assertEqual(build_id, self.generation("def5678", b"feito de novo, outros bytes"))
+        out = self.run_script()
+        self.assertIn("segue o catálogo dela", out)
+        root = json.loads(self.git("show", "main:catalogo.json", cwd=self.remote))
+        self.assertEqual("abc1234", root["generator_commit"])  # o da primeira vez
+        self.assertEqual(before, self.gh.releases[build_id]["digests"])  # a release no ar não é mexida
+        for entry in (root["base"], *root["states"].values()):
+            self.assertEqual(before[entry["file"]], entry["sha256"])
+        self.assertIn(root["states"]["GO"]["file"], self.git("show", "main:README.md", cwd=self.remote))
+
+    def test_a_release_that_does_not_match_its_catalog_is_not_adopted(self):
+        build_id = self.fall_before_the_push()
+        self.gh.releases[build_id]["digests"]["sabia-GO.sqlite.zst"] = "0" * 64
+        self.generation()
+        for said in ("não confere com o catálogo dela em sabia-GO.sqlite.zst", "não traz o catalogo.json"):
+            with self.assertRaises(SystemExit) as cm:
+                self.run_script()
+            self.assertIn(said, str(cm.exception))
+            self.gh.releases[build_id]["assets"].pop("catalogo.json", None)
+        self.assertEqual("", self.git("ls-tree", "--name-only", "main", "catalogo.json", cwd=self.remote))
+
+    def test_a_release_the_root_already_points_to_is_refused(self):
+        self.generation()
+        self.run_script()
+        with self.assertRaises(SystemExit) as cm:
+            self.run_script()
+        self.assertIn("já está publicada", str(cm.exception))
 
 
 if __name__ == "__main__":
