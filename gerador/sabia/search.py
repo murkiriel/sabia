@@ -18,7 +18,7 @@ G7e). Passos:
    letra solta, que valem inteiros, exceto a última (quem digita ainda não terminou).
    Numa busca de km ("sp 330 km 50"), dos marcos só fica o pedido (asked_km).
 6. Sem nenhum resultado, de novo com cada palavra trocada pela vizinha mais comum ("goiana" -> "goiania").
-7. Ordem: mais palavras no nome; a rua com o número da casa; do município citado; do tipo da categoria; e então uma
+7. Ordem: mais palavras no nome; do município citado; a rua com o número da casa; do tipo da categoria; e então uma
    nota que soma, com pesos, o casamento das palavras em ordem com o nome, o município no nome, quanto do nome a
    busca cobre, a importância (item.rank), a do município e, com `near`, a distância.
 
@@ -104,7 +104,7 @@ def _same_sound(a: str, b: str) -> bool:
     return a == b or any(a in g and b in g for g in SOUND_GROUPS)
 
 
-# Ordem, depois das palavras casadas, do número da casa, do município citado e do tipo da categoria: uma soma com
+# Ordem, depois das palavras casadas, do município citado, do número da casa e do tipo da categoria: uma soma com
 # estes pesos de notas de 0 a 1 (a ideia do modelo linear do Organic Maps, com os pesos calibrados nas buscas de
 # verdade de buscas.json e nos testes):
 # - W_FULL: o casamento das palavras da busca, em ordem, com o nome (name_score / 3), contando o município citado;
