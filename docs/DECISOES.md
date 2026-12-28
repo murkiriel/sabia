@@ -309,6 +309,8 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   com a quadra e o lote não achava nada, porque pede todas as palavras.
 - **No pacote (só DF).** `blocks.py` junta 22 mil quadras, conjuntos e blocos do CNEFE, com os lotes na escada de números;
   o que o mapa já tem só ganha os lotes. O banco vai de 11,1 para 18,3 MB. O pacote antigo e o app antigo seguem lendo.
+  Quando o que o mapa tem é um bairro ou um ponto com o nome da quadra ("CSB 9" é um restaurante), a quadra com lotes
+  entra ao lado: sem isso, no ensaio de 2026-12-28, 27 quadras ficavam sem os 960 lotes delas.
 - **Na busca.** (1) Sem resultado, o endereço com lote, quadra ou apartamento é procurado de novo sem eles, o lote antes
   como número da casa (`search.looser`). (2) O número que é do nome não é o da casa: "sqn 305 bloco c" trazia o bloco C
   das outras quadras, e "qng 42", a QNG 8 no lote 42.

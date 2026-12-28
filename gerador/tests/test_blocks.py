@@ -72,6 +72,16 @@ class Add(unittest.TestCase):
         self.assertGreater(len(street.numbers), 0)
         self.assertEqual(1, len(numbered.numbers))
 
+    def test_a_place_with_the_name_of_the_block_does_not_take_its_lots(self):
+        """"CSB 9" é um restaurante no mapa e "Quadra 24", um bairro: a porta 14 delas não existia na busca."""
+        items = [Item("poi", "amenity=restaurant", "CSB 9", BSB, -15.8005, -47.90),
+                 Item("place", "place=quarter", "Quadra 24", BSB, -15.8005, -47.90)]
+        count = self._run(_doors("CSB 9", 30) + _doors("QUADRA 24", 30, unit="PORTAO"), items)
+        self.assertEqual((1, 1), (count.added, count.known), "sem lote nenhum, a quadra já está no mapa")
+        (new,) = [i for i in items if i.kind == blocks.KIND]
+        self.assertEqual("CSB 9", new.name)
+        self.assertGreater(len(new.numbers), 0)
+
     def test_the_same_name_in_two_places_is_two_blocks(self):
         items = []
         self._run(_doors("QUADRA 1 CONJUNTO D", 6) +

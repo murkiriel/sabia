@@ -8,7 +8,8 @@ escreve isso no nome do logradouro, com o tipo EDF, e dá a coordenada de cada p
 - **O registro.** Um por nome e localidade ("Quadra 1 Conjunto D" existe em várias), com MIN_ADDRESSES portas ou mais,
   no ponto da porta mais central. Espalhado por mais de SPREAD_M, o nome é de lugares diferentes: fica de fora.
 - **O lote** vira a escada de números da rua (cnefe.ladder), como o número da casa: "qr 425 conjunto 1, 14".
-- **O que o mapa já tem** com o mesmo nome, a até SAME_M, não se repete: a rua dele só ganha os lotes.
+- **O que o mapa já tem** com o mesmo nome, a até SAME_M, não se repete: a rua dele só ganha os lotes. O bairro ou o
+  ponto de mesmo nome ("CSB 9" é um restaurante) não leva escada: a quadra que tem lotes entra ao lado dele.
 """
 from __future__ import annotations
 
@@ -184,7 +185,8 @@ def add(items: List[Item], blocks: List[Block], count: Count) -> None:
                      key=lambda it: geo.dist_m(it.lat, it.lng, b.lat, b.lng), default=None)
         if street is not None and not len(street.numbers):
             street.numbers.extend(ladder)
-        if same:
+        # o bairro ou o ponto com o nome da quadra não tem escada: com lotes, ela entra ao lado dele
+        if street is not None or (same and not ladder):
             if street is not None and b.locality and fold(b.locality) not in fold(street.name):
                 street.aliases.append(b.locality.capitalize())
             count.known += 1
