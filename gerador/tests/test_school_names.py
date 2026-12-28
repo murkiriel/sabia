@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia.postal_table import Accents  # noqa: E402
+from sabia.text import Accents  # noqa: E402
 from sabia.school_names import CITY, STATE, display, search_words  # noqa: E402
 
 FEDERAL, PRIVATE = 1, 4

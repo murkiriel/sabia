@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterator, List, Mapping, Optional, Sequence
 
-from . import (anac, anp, blocks, cnefe, cnes, config, database, dedup, districts, geonames, localities, memory,
-               osm_postal, osm_reader, overture, postal_codes, postal_table, prf, records, schools, snv, sources,
-               street_lines, wikidata)
+from . import (anac, anp, blocks, census_districts, cnefe, cnes, config, database, dedup, districts, geonames,
+               localities, memory, osm_postal, osm_reader, overture, postal_codes, postal_table, prf, records, schools,
+               snv, sources, street_lines, wikidata)
 from .municipalities import MunicipalityIndex
 
 
@@ -69,6 +69,17 @@ def _postal_rows(uf: str, census_file: Path, mapped: postal_codes.Pieces, items:
          f"OpenStreetMap, {stats.added} só dele, {stats.doubtful} em dúvida, {stats.dropped} descartados, "
          f"{stats.foreign} da faixa de outro estado{recoded}")
     yield from postal_table.rows(codes, items, found)
+
+
+def _census_votes(uf: str) -> Optional[census_districts.Votes]:
+    """Os votos do bairro do Censo de um estado, guardados na leitura do CNEFE; None sem ele."""
+    path = config.BUILD / f"bairros-{uf}.pickle"
+    if not path.exists():
+        return None
+    with open(path, "rb") as f:
+        votes = pickle.load(f)
+    path.unlink()
+    return votes
 
 
 def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) -> Dict[str, object]:
@@ -142,14 +153,17 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
             _log(f"[build] {uf}: sem o CNEFE ({path.name}), sem números")
             continue
         with tempfile.TemporaryDirectory(dir=config.BUILD) as tmp:
-            # a mesma leitura entrega as linhas do CEP, que esperam no disco até os números saírem da memória
-            collector = postal_codes.Collector(Path(tmp))
+            # a mesma leitura entrega as linhas do CEP, que esperam no disco até os números saírem da memória; delas sai
+            # também o bairro que o Censo dá a cada lugar
+            collector, tally = postal_codes.Collector(Path(tmp)), census_districts.Tally()
             census = cnefe.add(items, cnefe.read(path, collector.add, Path(tmp)), data.ways, uf)
             _log(f"[build] {uf}: números do CNEFE em {census.streets} ruas: de {census.addresses} endereços, "
                  f"{census.beside} na rua que passa ao lado, {census.beyond} na de mesmo nome mais perto e "
                  f"{census.left_out} de fora")
             with open(config.BUILD / f"cep-{uf}.pickle", "wb") as f:
-                pickle.dump(postal_codes.collect(collector), f)
+                pickle.dump(postal_codes.collect(collector, tally.add), f)
+            with open(config.BUILD / f"bairros-{uf}.pickle", "wb") as f:
+                pickle.dump(tally.votes(), f)
         # D19: no DF o endereço é a quadra, o conjunto e o lote
         if uf in blocks.STATES:
             done = blocks.Count()
@@ -161,7 +175,10 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
     _log(f"[build] {removed} registros repetidos juntados (o mesmo lugar, tipo e nome a até "
           f"{dedup.DUPLICATE_M:.0f} m)")
     found = districts.build(data, municipalities, states)
-    districts.assign(items, found)
+    for uf, n in districts.assign(items, found, _census_votes).items():
+        _log(f"[build] {uf}: bairro de {n.area} registros pela área, {n.census} pelo Censo, {n.point} pelo ponto mais "
+             f"perto e {n.wide} pelo distrito; {n.without} sem bairro; {n.added} bairros só do Censo; {n.both} "
+             f"registros se acham também pelo bairro do Censo")
 
     packages: Dict[str, object] = {"build_id": gid, "osm": osm, "states": {}}
     suspects = []

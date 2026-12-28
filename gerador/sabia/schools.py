@@ -28,10 +28,9 @@ from typing import Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 from . import config, geo, school_names
 from .merge import MAX_ALIASES, _Grid
 from .municipalities import MunicipalityIndex
-from .postal_table import Accents
 from .records import Item, order_key
 from .search_rules import ABBREVIATIONS
-from .text import fold
+from .text import Accents, fold
 
 KIND = "amenity=school"
 ORIGIN = "inep"

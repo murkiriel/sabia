@@ -25,9 +25,8 @@ import numpy as np
 
 from . import cnefe, geo
 from .records import Item, order_key
-from .postal_table import Accents
 from .search_rules import ABBREVIATIONS
-from .text import fold
+from .text import Accents, fold
 
 STATES = ("DF",)
 KIND = "address=block"

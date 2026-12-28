@@ -84,6 +84,7 @@ class Item:
     lng: float
     district: Optional[str] = None                     # nome do bairro (G4)
     district_id: Optional[int] = None
+    census_district: str = ""                          # o do Censo, dobrado, se for outro: só no índice de busca (D21)
     ways: List[int] = field(default_factory=list)      # índices em OsmData.ways: o traçado (G5)
     extent_m: float = 0.0
     suspect_long: bool = False

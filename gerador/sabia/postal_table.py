@@ -21,22 +21,16 @@ from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from . import cnefe, districts, geo
-from .districts import District
+from .districts import District, same_district
 from .postal_codes import CITY, STREET, PostalCode, street_key
 from .records import Item
 from .search_rules import ABBREVIATIONS
-from .text import fold, title_pt
+from .text import Accents, fold
 
 LINK_M = 2_000.0
 # A "Travessa Bom Sucesso" é outra via, ao lado da "Rua Bom Sucesso"; entre rua, avenida e estrada, o mapa e o CNEFE
 # dão tipos diferentes à mesma.
 _SMALL_WAYS = {"travessa", "beco", "viela"}
-# O tipo que um nome de bairro traz e outro não: "SANTO ANDRE" no CNEFE, "Setor Santo André" no mapa.
-DISTRICT_TYPES = {"bairro", "setor", "vila", "jardim", "parque", "residencial", "conjunto", "habitacional",
-                  "loteamento", "condominio", "nucleo"}
-# Depois destas, uma letra solta é nome ("Bloco E", "Rua A"), não ligação.
-_LETTERED = {"rua", "avenida", "travessa", "alameda", "praca", "via", "viela", "beco", "quadra", "bloco", "conjunto",
-             "lote", "modulo", "casa", "setor", "etapa", "entrada"}
 
 
 @dataclass(slots=True)
@@ -52,25 +46,6 @@ class Row:
     lat: float
     lng: float
     radius: int
-
-
-class Accents:
-    """A grafia mais comum de cada palavra nos nomes do pacote, para devolver os acentos aos nomes do CNEFE."""
-
-    def __init__(self, names: Iterable[str]) -> None:
-        forms: Dict[str, Counter] = defaultdict(Counter)
-        for name in names:
-            for word in name.split():
-                if word.isalpha():
-                    forms[fold(word)][word.lower()] += 1
-        # no empate, a ordem alfabética: a saída não depende da ordem dos nomes
-        self._best = {plain: min(c.items(), key=lambda kv: (-kv[1], kv[0]))[0] for plain, c in forms.items()}
-
-    def __call__(self, text: str) -> str:
-        """'RUA SAO JOSE' -> 'Rua São José'; 'SQN 404 BLOCO E' -> 'SQN 404 Bloco E'."""
-        words = title_pt(" ".join(self._best.get(w.lower(), w) if w.isascii() else w for w in text.split())).split()
-        return " ".join(w.upper() if len(w) == 1 and (i == len(words) - 1 or fold(words[i - 1]) in _LETTERED) else w
-                        for i, w in enumerate(words))
 
 
 def way_type(name: str) -> str:
@@ -125,17 +100,11 @@ def _neighborhood(code: PostalCode, inside: Optional[District], named: Mapping[T
     """(o bairro do pacote, ou o nome dele na fonte quando o pacote não o tem). Sem localidade na fonte, ou com o nome
     do próprio município no lugar dela, o bairro que contém o ponto."""
     source = fold(code.place or "")
-    if source in ("", municipality) or (inside is not None and _same_district(source, fold(inside.name))):
+    if source in ("", municipality) or (inside is not None and same_district(source, fold(inside.name))):
         return inside, None
     same = min(named.get((code.municipality, source), ()), default=None,
                key=lambda d: (geo.dist_m(d.lat, d.lng, code.lat, code.lng), d.id))
     return same, None if same else code.place
-
-
-def _same_district(a: str, b: str) -> bool:
-    """O mesmo nome, com o tipo a mais em um dos dois."""
-    one, other = set(a.split()), set(b.split())
-    return (one <= other or other <= one) and one ^ other <= DISTRICT_TYPES
 
 
 def _nearest(code: PostalCode, way: str, candidates: Sequence[Tuple[int, str]], items: Sequence[Item]) -> Optional[int]:

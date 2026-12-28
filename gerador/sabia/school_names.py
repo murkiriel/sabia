@@ -10,7 +10,7 @@ com as etapas de ensino coladas ("XAVIER DA SILVA C E DREF M", de "Colégio Esta
 - a escola pública sem tipo nenhum no nome ("ANCHIETA PADRE", da rede estadual de São Paulo) ganha o dela;
 - `search_words` diz o que falta no nome para "escola municipal" ou "colégio estadual" acharem a escola pela rede dela.
 
-Os acentos voltam depois, pela grafia do pacote (postal_table.Accents).
+Os acentos voltam depois, pela grafia do pacote (text.Accents).
 """
 from __future__ import annotations
 
@@ -274,7 +274,7 @@ def arrange(raw: str, state: str, network: int) -> Tuple[str, str]:
 
 def display(raw: str, state: str, network: int, accents: Callable[[str], str]) -> str:
     """O nome para mostrar: "SANDRA REGINA SIVIERO PROFESSORA EMEF" -> "EMEF Professora Sandra Regina Siviero".
-    `accents` põe a caixa de título e os acentos (postal_table.Accents)."""
+    `accents` põe a caixa de título e os acentos (text.Accents)."""
     kind, name = arrange(raw, state, network)
     words = f"{kind} {name}".split()
     out: List[str] = []

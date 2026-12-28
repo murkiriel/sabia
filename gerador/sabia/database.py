@@ -242,8 +242,8 @@ def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[
                    ((r.cep, r.kind, r.municipality, r.district, None if r.item is None else new_id[r.item], r.name,
                      r.place, _i(r.lat), _i(r.lng), r.radius) for r in postal))
     codes = db.execute("SELECT count(*) FROM postal_code").fetchone()[0]
-    texts = [(index_text(" ".join([i.name, *i.aliases])), fold(f"{names.get(i.municipality, '')} {i.district or ''}"))
-             for i in items]
+    texts = [(index_text(" ".join([i.name, *i.aliases])),
+              fold(f"{names.get(i.municipality, '')} {i.district or ''} {i.census_district}")) for i in items]
     db.executemany("INSERT INTO item_text(docid, name, area) VALUES(?,?,?)",
                    ((n, *texts[k]) for n, k in enumerate(order, 1)))
     _vocab(db, texts)

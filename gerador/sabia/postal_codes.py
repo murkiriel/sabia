@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pyarrow as pa
@@ -366,12 +366,15 @@ def join(parts: Sequence[Pieces]) -> Pieces:
     return Pieces.of({name: v[order] for name, v in whole.items()}, lists["street"], lists["place"])
 
 
-def collect(collector: Collector) -> Tuple[Pieces, Dict[int, int]]:
-    """Os pedaços e os endereços por município de uma UF, balde a balde (a memória fica a do maior)."""
+def collect(collector: Collector, each: Callable[[Rows], None] = lambda rows: None
+            ) -> Tuple[Pieces, Dict[int, int]]:
+    """Os pedaços e os endereços por município de uma UF, balde a balde (a memória fica a do maior). `each` recebe as
+    linhas de cada balde (o bairro do Censo, census_districts.py, sem ler o arquivo de novo)."""
     parts: List[Pieces] = []
     totals: Dict[int, int] = {}
     collector.close()
     for rows in collector.buckets():
+        each(rows)
         pieces, by_municipality = pieces_of(rows)
         parts.append(join([pieces]))   # só os textos usados: o balde inteiro tem milhares de ruas sem CEP próprio
         for code, n in by_municipality.items():

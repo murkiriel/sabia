@@ -1,8 +1,8 @@
 # Decisões
 
 Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
-2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e em 2026-12-28 (D20). Todas as propostas abaixo foram aceitas
-como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
+2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e em 2026-12-28 (D20 e D21). Todas as propostas abaixo foram
+aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
 
 ## Resumo
 
@@ -28,6 +28,7 @@ como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a se
 | D18 | Cidade e número (2026-12-25) | A cidade digitada vem antes da rua que tem o número na escada |
 | D19 | Quadra e lote (2026-12-25) | No DF, as quadras, os conjuntos e os blocos do CNEFE entram como ruas; na busca, a quadra e o lote que não estão no pacote saem da conta |
 | D20 | A trava das buscas e o mapa que muda (2026-12-28) | Até 2% das buscas de conferência podem falhar, como aviso; município, CEP e km de rodovia, nunca |
+| D21 | O bairro do Censo (2026-12-28) | Sem área de bairro no mapa, vale o bairro que os endereços do Censo em volta dizem; onde os dois discordam, o registro se acha pelos dois |
 
 ## D1: repositório público
 
@@ -70,7 +71,8 @@ somando cidades e vilas grandes dá menos que os 5.570 municípios.
 
 **Bairros por polígono.** As relações do OpenStreetMap trazem pouco em nomes (+1,7% de registros em Goiás), mas muito
 em bairros: 750 bairros de Goiás só existem desenhados como área. Com o polígono, o bairro de cada rua sai de "a rua
-está dentro do bairro"; o ponto de bairro mais próximo (até 3 km) fica como reserva, porque acerta em só 73% das ruas.
+está dentro do bairro". Fora das áreas, o bairro é o do Censo (D21); o ponto de bairro mais próximo, a até 500 m, é a
+reserva da reserva.
 
 ## D5: juntar os trechos de uma rua
 
@@ -337,6 +339,29 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
 - **O que ela pede de volta.** Os avisos se acumulam de uma geração para outra. Corrigir o caso em
   [`buscas.json`](../gerador/buscas.json) leva um minuto; sem isso, um dia o limite estoura e a geração para, dizendo
   quais são.
+
+## D21: o bairro do Censo (2026-12-28)
+
+- **O que acontecia.** O OpenStreetMap só tem a área de parte dos bairros. Fora delas valia o ponto de bairro mais
+  perto, a até 3 km, e a "Rua EF-5", do Residencial Eli Forte, saía no Jardim Presidente. Quem digitava o endereço como
+  ele se escreve, com o bairro, não achava nada: a busca pede todas as palavras.
+- **Quanto errava.** Contra a localidade do CNEFE, em 12.817 ruas de Goiás fora das áreas de bairro, o ponto mais perto
+  é o bairro certo em 63% até 250 m, 47% até 500, 24% até 1 km, 7% até 1,5 km e em nenhuma a mais de 2 km. A área do
+  mapa acerta de 71% a 83%; a de distrito (nível 9), 3%. Um nome escrito de outro jeito conta como erro.
+- **A regra.** Todo endereço do CNEFE diz o bairro. Os que têm a coordenada própria votam em quadrados de ~110 m, e o
+  bairro de uma rua ou de um ponto de interesse é, nesta ordem: a área do mapa; o mais votado em volta; o ponto do mapa
+  a até 500 m; o distrito. O bairro do Censo usa o nome do mapa, se há um igual por perto; os outros entram em
+  `district` só com o ponto, como já entravam os que o mapa tem sem área.
+- **Os dois nomes.** Onde a área do mapa e o Censo discordam, o registro mostra o do mapa e se acha também pelo do
+  Censo, que é o que os Correios escrevem ([`CEP.md`](CEP.md)).
+- **Medido** em Goiás. Em 600 endereços sorteados do Censo, escritos "rua, número - bairro, cidade", o primeiro
+  resultado a até 1 km foi de 24% para 54%, e os sem resultado, de 76% para 45%; sem a cidade, de 23% para 50%. Sem o
+  bairro nada mudou: 66%, o teto de hoje. 80 mil dos 145 mil registros ganharam o bairro assim, 4 mil bairros são só do
+  Censo, e o pacote foi de 13,1 para 13,8 MB, sem mais tempo nem memória.
+- **O que falta.** A avenida que passa por vários bairros se acha só pelo do meio dela: 3 dos 600 endereços que antes se
+  achavam deixaram de se achar. E "rua 10 setor oeste", sem a cidade, traz antes a "Rua 10 Oeste, Setor Sul", de
+  Goianésia: a ordem conta as palavras do nome da rua e não as do bairro.
+- **Para quem lê os pacotes.** Nada muda no formato: há mais linhas em `district`, e mais palavras em `item_text.area`.
 
 ## Medições (2026-10-01 a 2026-10-05)
 

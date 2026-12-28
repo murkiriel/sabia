@@ -121,7 +121,7 @@ dependências travadas do `requirements.txt` e sem dados baixados.
 | sources | `sabia/sources.py` | Extrato do OpenStreetMap e arquivos do IBGE (acima) |
 | build | `sabia/osm_reader.py` | Uma passada pelo extrato (pyosmium): lugares, vias com nome ou `ref`, pontos de interesse (pontos, vias e relações); um filtro de chaves no C++ descarta antes do Python o que não interessa |
 | build | `sabia/records.py` | Os registros de cada estado, cada um no município cujo polígono contém o ponto dele (`sabia/municipalities.py`) |
-| build | `sabia/districts.py` | Os bairros de cada estado e o bairro de cada registro |
+| build | `sabia/districts.py`, `sabia/census_districts.py` | Os bairros de cada estado e o bairro de cada registro: a área do mapa e, sem ela, o bairro que os endereços do CNEFE em volta dizem |
 | build | `sabia/street_lines.py` | O traçado de cada rua, simplificado a 10 m, para o "que rua é esta?" |
 | build | `sabia/cnefe.py`, `sabia/street_names.py` | A rua de cada endereço do CNEFE do Censo 2022, pelo nome e pelo traçado que passa ao lado, e a escada de números de cada rua (um zip por UF, 2,8 GB ao todo, lido uma vez, linha a linha) ([`docs/ENDERECOS.md`](../docs/ENDERECOS.md)) |
 | build | `sabia/osm_postal.py`, `sabia/postal_codes.py`, `sabia/postal_table.py` | O CEP: os do OpenStreetMap numa leitura própria do extrato (20 s); os do CNEFE na mesma leitura dos números, separados em arquivos temporários; em que ponto fica cada um; e a tabela, com a rua e o bairro do pacote ([`docs/CEP.md`](../docs/CEP.md)) |
@@ -175,11 +175,12 @@ OpenStreetMap e antes dos bairros (ganha bairro como os outros). O município é
 neighbourhood, e limites administrativos de nível 10, bairro, e 9, distrito) e os pontos de bairro sem área de mesmo
 nome no município. O distrito-sede não entra: tem o nome do município, cobre a cidade toda e tomava o lugar do ponto de
 bairro ao lado da rua (1,54 milhão de registros da geração de 2026-12-08 saíam como "Rua X, Campinas, Campinas"). O
-bairro de um registro é o do polígono que o contém (bairro antes de vizinhança, vizinhança antes
-de distrito; no mesmo nível, o menor polígono); fora de todos, o ponto de bairro mais próximo até 3 km, no mesmo
-município. Em Goiás: 3.323 bairros (2.869 com polígono); 63% das ruas e 60% dos pontos de interesse ficam com bairro
-(o resto é zona rural ou cidade sem bairro mapeado), e as 23 "Rua 10" de Goiânia ficam em 21 bairros diferentes. No
-DF: 622 bairros, 94% das ruas com bairro.
+bairro de um registro é, nesta ordem: o do polígono que o contém (bairro antes de vizinhança; no mesmo nível, o menor
+polígono); o que os endereços do CNEFE em volta dizem, nas ruas e nos pontos de interesse (`sabia/census_districts.py`,
+[`docs/DECISOES.md`](../docs/DECISOES.md), D21); o ponto de bairro mais próximo, a até 500 m, no mesmo município; e o
+polígono de distrito. Os bairros que só o CNEFE tem entram na lista com o ponto e sem polígono, e o registro cujo
+bairro no mapa é outro que o do CNEFE se acha pelos dois. Em Goiás, no ensaio de 2026-12-28: 7.513 bairros, 4.053 deles
+só do CNEFE; dos 144.607 registros que pedem um bairro, 38% têm o da área, 55% o do CNEFE e 6% ficam sem.
 
 **Traçados** (`sabia/street_lines.py`, G5, D6): cada trecho de rua com nome (e cada trecho sem nome de rodovia)
 simplificado a 10 m e cortado em pedaços de até 2 km, cada um com o quadrado do zoom 13 do meio dele. Em Goiás:

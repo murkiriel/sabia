@@ -7,7 +7,8 @@ from contextlib import closing, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tests.osm_builder import OsmBuilder, north  # noqa: E402
+from sabia import search  # noqa: E402
+from tests.osm_builder import OsmBuilder, east, north  # noqa: E402
 from tests.test_build_stage import StageFixture  # noqa: E402
 from tests.test_postal_codes import ANAPOLIS, along, write_cnefe  # noqa: E402
 
@@ -41,15 +42,32 @@ class PostalCodeStage(StageFixture):
         with closing(sqlite3.connect(self.build / "sabia-GO.sqlite")) as db:
             got = db.execute("SELECT p.cep, p.kind, p.municipality, coalesce(i.name, p.name), p.street IS NULL "
                              "FROM postal_code p LEFT JOIN item i ON i.id = p.street ORDER BY cep").fetchall()
+            census = db.execute("SELECT d.name, d.kind, d.polygon, p.district = d.id, p.place FROM item i "
+                                "JOIN district d ON d.id = i.district JOIN postal_code p ON p.street = i.id "
+                                "WHERE i.name = 'Rua 10'").fetchall()
         self.assertEqual((74120020, 0, 5208707, "Rua 10", 0), got[0], "the street of the package")
         self.assertEqual((74120030, 0, 5208707, "Rua 11", 1), got[1], "a street the map does not have")
         self.assertIn((74120095, 0, 5208707, "Rua Nova", 0), got)
         self.assertEqual((75000000, 2, 5201108, None, 1), got[-1], "the code of the whole city")
+        self.assertEqual([("Setor Oeste", "neighbourhood", None, 1, None)], census, "the district the census gives")
+        self.assertIn("GO: bairro de 0 registros pela área,", log)
         with closing(sqlite3.connect(self.build / "sabia-base.sqlite")) as db:
             self.assertEqual([(74120, 5208707), (75000, 5201108)],
                              db.execute("SELECT prefix, municipality FROM postal_area").fetchall())
         self.assertEqual(2, packages["base"]["counts"]["postal_area"])
-        self.assertEqual([], [p.name for p in self.build.iterdir() if p.name.startswith(("cep-", "tmp"))])
+        self.assertEqual([], [p.name for p in self.build.iterdir()
+                              if p.name.startswith(("cep-", "bairros-", "tmp"))])
+
+    def test_an_address_is_found_by_the_district_of_the_census(self):
+        osm = OsmBuilder()
+        osm.multipolygon([north(*east(*START, x), y) for x, y in ((-500, -50), (900, -50), (900, 50), (-500, 50))],
+                         place="suburb", name="Vila do Mapa")
+        osm.street(START, 400, "Rua 10")
+        osm.write(self.pbf)
+        self.build_go()
+        with closing(sqlite3.connect(self.build / "sabia-GO.sqlite")) as db:
+            for query in ("rua 10 vila do mapa", "rua 10, 5, setor oeste, goiania"):
+                self.assertEqual("Vila do Mapa", search.search(db, query)[0].district, query)
 
     def test_a_code_belongs_to_one_state(self):
         """Tuparendi (RS) e Mazagão (AP): a cidade do outro estado tem mais endereços com o CEP, e nem assim fica com

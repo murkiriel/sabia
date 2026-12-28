@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter, defaultdict
+from typing import Dict, Iterable
 
 
 def fold(s: str) -> str:
@@ -35,3 +37,27 @@ def title_pt(s: str) -> str:
         else:
             out.append(word[:1].upper() + word[1:].lower())
     return " ".join(out)
+
+
+# Depois destas, uma letra solta é nome ("Bloco E", "Rua A"), não ligação.
+_LETTERED = {"rua", "avenida", "travessa", "alameda", "praca", "via", "viela", "beco", "quadra", "bloco", "conjunto",
+             "lote", "modulo", "casa", "setor", "etapa", "entrada"}
+
+
+class Accents:
+    """A grafia mais comum de cada palavra nos nomes do pacote, para devolver os acentos aos nomes do CNEFE."""
+
+    def __init__(self, names: Iterable[str]) -> None:
+        forms: Dict[str, Counter] = defaultdict(Counter)
+        for name in names:
+            for word in name.split():
+                if word.isalpha():
+                    forms[fold(word)][word.lower()] += 1
+        # no empate, a ordem alfabética: a saída não depende da ordem dos nomes
+        self._best = {plain: min(c.items(), key=lambda kv: (-kv[1], kv[0]))[0] for plain, c in forms.items()}
+
+    def __call__(self, text: str) -> str:
+        """'RUA SAO JOSE' -> 'Rua São José'; 'SQN 404 BLOCO E' -> 'SQN 404 Bloco E'."""
+        words = title_pt(" ".join(self._best.get(w.lower(), w) if w.isascii() else w for w in text.split())).split()
+        return " ".join(w.upper() if len(w) == 1 and (i == len(words) - 1 or fold(words[i - 1]) in _LETTERED) else w
+                        for i, w in enumerate(words))

@@ -27,7 +27,7 @@ coluna renomeada ou removida, valor que muda de significado); tabelas e colunas 
 |---|---|---|
 | `meta` | `key`, `value` | `format_version`, `build_id`, `uf`, `osm_timestamp`, `attribution` |
 | `municipality` | `id`, `name`, `lat`, `lng` | Os municípios do estado: `id` é o código do IBGE (7 dígitos), o ponto é a sede |
-| `district` | `id`, `municipality`, `name`, `kind`, `lat`, `lng`, `polygon` | Os bairros. `kind`: `suburb`, `quarter`, `neighbourhood`, `admin_level=10`, `admin_level=9`. `polygon` NULL: bairro conhecido só por um ponto |
+| `district` | `id`, `municipality`, `name`, `kind`, `lat`, `lng`, `polygon` | Os bairros. `kind`: `suburb`, `quarter`, `neighbourhood`, `admin_level=10`, `admin_level=9`. `polygon` NULL: bairro conhecido só por um ponto, do mapa ou do Censo (`neighbourhood`) |
 | `item` | `id`, `cls`, `kind`, `name`, `municipality`, `district`, `lat`, `lng`, `cell`, `rank` | Os registros (abaixo), do mais importante ao menos |
 | `item_text` | `name`, `area` (FTS4, `docid` = `item.id`) | O índice de busca |
 | `street_line` | `item`, `cell`, `coords` | O traçado das ruas, para "que rua é esta?" |
@@ -89,7 +89,9 @@ FTS4 sem conteúdo (`content=""`), tokenizador `simple`, prefixos de 2 e 3 letra
   acha o Eixo Rodoviário; os do mesmo lugar repetido que virou um registro; e os do GeoNames e do Wikidata,
   "bonfim" acha Silvânia; o nome mostrado continua o de `item.name`), com cada número também na outra forma logo
   depois ("Rua 14" → `rua 14 quatorze catorze`; "Rua Quatorze" → `rua quatorze 14`).
-- `area`: o município e o bairro, dobrados (`goiania setor oeste`).
+- `area`: o município e o bairro, dobrados (`goiania setor oeste`). Quando os endereços do Censo dão ao registro outro
+  bairro que o do mapa, o nome dele vem depois (`goiania setor oeste vila sao jose`): `item.district` é o do mapa, e a
+  busca acha pelos dois.
 
 Como a tabela não guarda o texto, leia o nome em `item.name` (`JOIN item ON item.id = item_text.docid`).
 
