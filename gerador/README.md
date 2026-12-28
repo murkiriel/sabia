@@ -229,7 +229,10 @@ A etapa `validate` não deixa montar o catálogo se:
   [`docs/CONFORMIDADE.md`](../docs/CONFORMIDADE.md#casos-levados-às-travas) (3 no MA); e 31 com CEP: uma rua em cada UF,
   com o nome e o ponto conferidos em outra fonte ([`docs/CEP.md`](../docs/CEP.md)), e 4 de Goiás; e 3 de km de rodovia
   (dois de Goiás e um de São Paulo); e 112 com o número da casa ou com erro de digitação, de 3 a 11 por UF, os de
-  número com o ponto. O `relatorio.json` traz também o MRR (a média de 1/posição do resultado certo) e o placar de cada UF;
+  número com o ponto. O `relatorio.json` traz também o MRR (a média de 1/posição do resultado certo) e o placar de cada UF.
+  O mapa muda sozinho e tira do lugar uma busca ou outra: até 2% delas (8 das 413), e até 2 num estado (4% nos que têm
+  mais de 50), a que falha vira aviso (`missed_searches`); passando disso, todas travam. A de município, de CEP e de km
+  de rodovia, que vêm de cadastro, trava sempre ([`docs/DECISOES.md`](../docs/DECISOES.md), D20);
 - **(b) cobertura:** falta no banco do estado algum município do IBGE com polígono, ou falta ponto na base para um
   município de estado gerado;
 - **(e) SQLite antigo:** o esquema usa algo que o SQLite 3.22 (o do Android 10) não tem (FTS5, R-Tree, STRICT,
@@ -245,6 +248,9 @@ E registra no `relatorio.json`:
   sai como aviso no log do Actions e nas notas da release);
 - **fontes fora do ar:** cada fonte lida da última cópia boa, com a data dela (`last_good_copies`; não trava, e também
   vai para as notas da release);
+- **buscas que o mapa tirou do lugar:** as da trava (a) que falharam dentro do limite (`missed_searches`; não travam, e
+  também saem como aviso no log do Actions e nas notas da release). Confira o lugar no mapa e corrija o caso em
+  `buscas.json`: elas se acumulam, e a geração para quando passarem do limite;
 - o resultado de cada busca e os problemas.
 
 A **(c) queda de registros** em relação à geração publicada (mais de 5% no total de um estado, ou numa classe com pelo

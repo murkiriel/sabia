@@ -95,8 +95,9 @@ def build_stage(states: List[str], osm: Dict[str, object], today: Optional[str] 
 def validate_stage(states: List[str], packages: Dict[str, object], today: Optional[str] = None) -> List[str]:
     """As travas (sabia/validation.py) sobre os bancos de data/build/; grava data/dist/relatorio.json. Devolve os
     problemas (vazio = pode montar o catálogo). As cópias versionadas velhas (copies.stale, em `today`, padrão hoje
-    em UTC) e as fontes que não responderam, lidas da última cópia boa (last_good.used), não travam: vão para o
-    relatório e viram aviso no log do Actions (o das fontes já saiu na etapa sources)."""
+    em UTC), as fontes que não responderam, lidas da última cópia boa (last_good.used), e as poucas buscas que o mapa
+    tirou do lugar (validation.judge_searches) não travam: vão para o relatório e viram aviso no log do Actions (o das
+    fontes já saiu na etapa sources)."""
     municipalities = sources.load_municipalities(config.RAW / sources.MESH_FILE, config.RAW / sources.NAMES_FILE)
     cases = validation.load_cases(config.SEARCH_CASES, states)
     lib = sqlite_old.library_path()
@@ -107,9 +108,7 @@ def validate_stage(states: List[str], packages: Dict[str, object], today: Option
         db_path = config.BUILD / f"sabia-{uf}.sqlite"
         mine = [c for c in cases if c["uf"] == uf]
         with closing(sqlite3.connect(db_path)) as db:
-            found, rows = validation.search_gate(db, mine)
-        problems += found
-        searches += rows
+            searches += validation.search_gate(db, mine)[1]
         problems += validation.coverage_gate(db_path, municipalities, uf)
         found, version = validation.old_sqlite_gate(db_path, mine, lib)
         problems += found
@@ -118,11 +117,12 @@ def validate_stage(states: List[str], packages: Dict[str, object], today: Option
     problems += validation.base_gate(packages["base"]["counts"], states)  # type: ignore[index]
     suspects_file = config.BUILD / "ruas_suspeitas.json"
     suspects = json.loads(suspects_file.read_text(encoding="utf-8")) if suspects_file.exists() else []
-    problems = list(dict.fromkeys(problems))
+    found, missed = validation.judge_searches(searches)
+    problems = list(dict.fromkeys(found + problems))
     old_copies = copies.stale(today or datetime.now(timezone.utc).strftime("%Y-%m-%d"))
     validation.write_report(config.DIST / "relatorio.json", suspects, searches, problems, version, old_copies,
-                            last_good.used(sources_record()))
-    for warning in old_copies:
+                            last_good.used(sources_record()), missed)
+    for warning in old_copies + missed:
         print(f"::warning::{warning}")
     passed = sum(1 for s in searches if s["rank"] is not None and s["rank"] <= s["top"])
     mrr = sum(1 / s["rank"] for s in searches if s["rank"]) / len(searches) if searches else 0.0

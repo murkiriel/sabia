@@ -1,8 +1,8 @@
 # Decisões
 
 Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
-2026-11-11 (D13 e D14) e em 2026-12-24 e 25 (D15 a D17). Todas as propostas abaixo foram aceitas como estão; onde o que
-foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
+2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e em 2026-12-28 (D20). Todas as propostas abaixo foram aceitas
+como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
 
 ## Resumo
 
@@ -25,6 +25,9 @@ foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz co
 | D15 | CEP (2026-12-24) | Tabela própria, `postal_code`, do CNEFE e do OpenStreetMap; o resultado diz se o CEP é da rua, do bairro ou da cidade |
 | D16 | Escolas do INEP (2026-12-25) | Só as ativas, com ponto, que se prova serem outra que as do pacote: repetir uma escola é pior que não ter uma |
 | D17 | Km das rodovias estaduais (2026-12-25) | São Paulo e Goiás, só o km que uma segunda fonte confirma: 16.792 dos 17.046 km e 187 dos 21.415 |
+| D18 | Cidade e número (2026-12-25) | A cidade digitada vem antes da rua que tem o número na escada |
+| D19 | Quadra e lote (2026-12-25) | No DF, as quadras, os conjuntos e os blocos do CNEFE entram como ruas; na busca, a quadra e o lote que não estão no pacote saem da conta |
+| D20 | A trava das buscas e o mapa que muda (2026-12-28) | Até 2% das buscas de conferência podem falhar, como aviso; município, CEP e km de rodovia, nunca |
 
 ## D1: repositório público
 
@@ -321,6 +324,19 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
 - **Para quem porta.** As duas regras da busca são novas, no [`CONSUMO.md`](CONSUMO.md), passos 7 e 9.
 - **O que falta.** O ponto da quadra e do lote em Goiás e em Palmas: 1,6 milhão de lotes só em GO, que pedem uma tabela
   própria.
+
+## D20: a trava das buscas aguenta o mapa mudar (2026-12-28)
+
+- **O que acontecia.** Bastava uma das 413 buscas de conferência não trazer o nome esperado para nenhum estado ser
+  publicado. No ensaio de Goiás com o mapa de 2026-12-27, a "Avenida Brasil" de Anápolis tinha virado "Avenida Brasil
+  Sul", no mesmo lugar: nada quebrado, e a geração de janeiro parava ali.
+- **A regra.** Até 2% das buscas da geração (8 das 413), e até 2 num estado (4% nos que têm mais de 50), a que falha vira
+  aviso no log, no `relatorio.json` e nas notas da release. Passando disso, todas travam: uma fonte que sumiu ou uma
+  regra errada derruba várias de uma vez. A de município, de CEP e de km de rodovia trava sempre, porque esses vêm de
+  cadastro e não mudam sozinhos. Com menos de 50 buscas (um estado pequeno sozinho), nenhuma falha passa.
+- **O que ela pede de volta.** Os avisos se acumulam de uma geração para outra. Corrigir o caso em
+  [`buscas.json`](../gerador/buscas.json) leva um minuto; sem isso, um dia o limite estoura e a geração para, dizendo
+  quais são.
 
 ## Medições (2026-10-01 a 2026-10-05)
 

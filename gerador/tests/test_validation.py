@@ -106,6 +106,52 @@ class SearchGateTest(unittest.TestCase):
         self.assertEqual([], [c for c in validation.load_cases(config.SEARCH_CASES, ["DF"]) if c["uf"] != "DF"])
 
 
+class MissedSearchesTest(unittest.TestCase):
+    """O mapa muda entre duas gerações e tira do lugar uma busca ou outra; muitas juntas são coisa quebrada."""
+
+    @staticmethod
+    def rows(uf, total, missed=0, kind="highway=primary"):
+        """`total` buscas de `uf`; as `missed` primeiras não trazem o que esperavam."""
+        cases = [{"uf": uf, "query": f"busca {n}", "name": "X", "kind": kind, "top": 1} for n in range(total)]
+        return [validation.search_row(c, None if n < missed else 1, "outro") for n, c in enumerate(cases)]
+
+    def judge(self, *states):
+        problems, warnings = validation.judge_searches([row for rows in states for row in rows])
+        return len(problems), len(warnings)
+
+    def test_none_missed(self):
+        self.assertEqual((0, 0), self.judge(self.rows("GO", 400)))
+
+    def test_a_few_in_the_country_are_warnings(self):
+        problems, warnings = validation.judge_searches(self.rows("GO", 100, 1) + self.rows("MG", 11, 1))
+        self.assertEqual([], problems)
+        self.assertEqual(["GO: busca 'busca 0' não traz X até a posição 1 (achou nada; primeiro: outro)",
+                          "MG: busca 'busca 0' não traz X até a posição 1 (achou nada; primeiro: outro)"], warnings)
+
+    def test_past_two_percent_of_the_country_all_block(self):
+        states = [self.rows(uf, 10, 1) for uf in ("AC", "AL", "AM", "AP")]
+        self.assertEqual((0, 4), self.judge(self.rows("SP", 160), *states))   # 4 de 200
+        self.assertEqual((4, 0), self.judge(self.rows("SP", 159), *states))   # 4 de 199
+
+    def test_too_many_in_one_state_block(self):
+        rest = self.rows("SP", 400)
+        self.assertEqual((0, 2), self.judge(rest, self.rows("TO", 11, 2)))
+        self.assertEqual((3, 0), self.judge(rest, self.rows("TO", 11, 3)))
+        self.assertEqual((0, 4), self.judge(rest, self.rows("GO", 100, 4)))   # o que tem mais buscas perde mais
+        self.assertEqual((5, 0), self.judge(rest, self.rows("GO", 100, 5)))
+
+    def test_a_small_run_forgives_nothing(self):
+        self.assertEqual((1, 0), self.judge(self.rows("TO", 11, 1)))
+
+    def test_what_comes_from_a_registry_always_blocks(self):
+        """Município, CEP e km de rodovia não mudam sozinhos: a busca deles falhando é defeito."""
+        rest = self.rows("SP", 400)
+        for kind in ("municipality", "postal_code=street", "postal_code=city", "highway=milestone"):
+            with self.subTest(kind):
+                self.assertEqual((1, 0), self.judge(rest, self.rows("TO", 11, 1, kind)))
+        self.assertEqual((1, 1), self.judge(rest, self.rows("TO", 11, 1), self.rows("PA", 11, 1, "municipality")))
+
+
 class CoverageGateTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -217,14 +263,15 @@ class ReportTest(unittest.TestCase):
         self.assertEqual("3.22.0", data["oldest_sqlite"])
         self.assertEqual([], data["old_copies"])
 
-    def test_report_lists_old_copies(self):
+    def test_report_lists_the_warnings_that_do_not_block(self):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "relatorio.json"
             validation.write_report(dest, [], [], [], "3.22.0", old_copies=["a cópia do IBGE é velha"],
-                                    last_good_copies=["a ANP não respondeu"])
+                                    last_good_copies=["a ANP não respondeu"], missed_searches=["GO: busca 'x'"])
             data = json.loads(dest.read_text(encoding="utf-8"))
         self.assertEqual(["a cópia do IBGE é velha"], data["old_copies"])
         self.assertEqual(["a ANP não respondeu"], data["last_good_copies"])
+        self.assertEqual(["GO: busca 'x'"], data["missed_searches"])
         self.assertEqual([], data["problems"])  # não trava
 
 

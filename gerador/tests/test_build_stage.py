@@ -269,6 +269,22 @@ class ValidateStageTest(StageFixture):
         report = json.loads((self.dist / "relatorio.json").read_text(encoding="utf-8"))
         self.assertEqual(problems, report["problems"])
 
+    def test_one_missed_search_in_many_warns_without_blocking(self):
+        if not sqlite_old.library_path().exists():
+            self.skipTest("SQLite 3.22 não instalado; rode python scripts/install_sqlite.py")
+        packages = self.script.build_stage(["GO"], self.osm, today="2026-09-30")
+        out = io.StringIO()
+        found = [{"uf": "GO", "query": "rua 10 goiania", "name": "Rua 10"}] * 49
+        with self.cases(*found, {"uf": "GO", "query": "rua 10 goiania", "name": "Rua 11"}), redirect_stdout(out):
+            problems = self.script.validate_stage(["GO"], packages, today="2026-12-01")
+        self.assertEqual([], problems)
+        report = json.loads((self.dist / "relatorio.json").read_text(encoding="utf-8"))
+        self.assertEqual([], report["problems"])
+        (missed,) = report["missed_searches"]
+        self.assertIn("busca 'rua 10 goiania' não traz Rua 11", missed)
+        self.assertIn(f"::warning::{missed}", out.getvalue())
+        self.assertEqual({"passed": 49, "total": 50}, {k: report["searches"][k] for k in ("passed", "total")})
+
     def test_old_copies_warn_without_blocking(self):
         packages = self.script.build_stage(["GO"], self.osm, today="2026-09-30")
         out = io.StringIO()

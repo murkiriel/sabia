@@ -308,14 +308,15 @@ def entries(cat: dict) -> dict:
 
 def release_notes(cat: dict, report: dict) -> str:
     """As notas da release: o que ela é, o conjunto de conformidade e, no fim, os avisos do relatorio.json que não
-    travam mas pedem alguém: as fontes lidas da última cópia boa (`last_good_copies`) e as cópias versionadas velhas
-    (`old_copies`)."""
+    travam mas pedem alguém: as fontes lidas da última cópia boa (`last_good_copies`), as buscas que falharam sem travar
+    (`missed_searches`) e as cópias versionadas velhas (`old_copies`)."""
     name = conformance.FILE
     notes = (f"Busca de lugares sem internet, um banco por estado (formato {cat['format_version']}), OpenStreetMap "
              f"de {cat['osm']['timestamp']}. Índice: catalogo.json na raiz do repositório. Conjunto de conformidade "
              f"da busca (para conferir um porte da busca de referência): {name}, com o sha256 em "
              f"{name}.sha256 (docs/CONFORMIDADE.md).\n\n{config.ATTRIBUTION}")
     for title, key in (("Fontes fora do ar nesta geração", "last_good_copies"),
+                       ("Buscas de conferência que falharam (o mapa mudou?)", "missed_searches"),
                        ("Cópias de fontes para renovar", "old_copies")):
         warnings = report.get(key) or []
         if warnings:

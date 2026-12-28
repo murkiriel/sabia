@@ -266,6 +266,11 @@ class ReleaseNotesTest(unittest.TestCase):
         self.assertTrue(notes.endswith("Cópias de fontes para renovar:\n- a cópia A é de 2026-11-10 (121 dias)\n"
                                        "- a cópia B é de 2026-11-10 (121 dias)"))
 
+    def test_missed_searches_are_listed(self):
+        notes = self.notes(missed_searches=["GO: busca 'a' não traz A"], old_copies=["a cópia A é velha"])
+        self.assertTrue(notes.endswith("Buscas de conferência que falharam (o mapa mudou?):\n- GO: busca 'a' não traz A"
+                                       "\n\nCópias de fontes para renovar:\n- a cópia A é velha"))
+
 
 def sample_catalog():
     def package(file, size):

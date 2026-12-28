@@ -4,7 +4,7 @@
     nome (`name`, igual depois de dobrado, ou `name_contains`), município, bairro, tipo (`kind`), número da casa
     (`house_number`) e/ou um ponto com raio; com `near`, a busca é feita dessa posição, e `within_m` é a distância
     máxima até ela. A busca é a de referência (search.py), a mesma regra que quem consome aplica. O relatório traz o
-    MRR e o placar por UF.
+    MRR e o placar por UF. O mapa muda e tira do lugar uma busca ou outra: poucas viram aviso (`judge_searches`).
 (b) Cobertura: todos os municípios do IBGE do estado estão no banco do estado, com o registro do município; na base,
     só pode faltar ponto para um município de estado não gerado.
 (c) Queda de registros em relação à geração publicada (`drops`, aplicada na publicação, com --accept-drop).
@@ -22,7 +22,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from . import geo, search, sqlite_old
+from . import geo, search, snv, sqlite_old
 from .sources import Municipality
 from .text import fold
 
@@ -32,6 +32,15 @@ from .text import fold
 MAX_DROP = 0.05
 DROP_MIN_CLASS = 1000
 CLASSES = ("place", "street", "road", "poi", "postal_code")
+
+# O OpenStreetMap muda entre duas gerações sem nada estar quebrado: em três semanas de 2026-12, a "Avenida Brasil" de
+# Anápolis virou "Avenida Brasil Sul", e a busca que a esperava falhou no mesmo lugar. Até estes limites, a busca que
+# falha é aviso. Acima deles, trava: uma fonte que sumiu ou uma regra errada derruba várias de uma vez.
+MAX_MISSED = 0.02         # das buscas da geração (8 das 413)
+MAX_MISSED_STATE = 0.04   # das buscas do estado, ou MIN_MISSED_STATE
+MIN_MISSED_STATE = 2
+# O que vem de cadastro não muda sozinho: a busca de município, de CEP ou de km de rodovia que falha trava sempre.
+REGISTRY_KINDS = ("municipality", "postal_code=", snv.KIND)
 
 
 def load_cases(path: Path, states: Sequence[str]) -> List[dict]:
@@ -64,21 +73,40 @@ def _near(case: dict) -> Optional[Tuple[float, float]]:
     return (case["near"][0], case["near"][1]) if "near" in case else None
 
 
+def search_row(case: dict, rank: Optional[int], first: Optional[str]) -> dict:
+    """A linha de um caso no relatório: a posição do esperado (None, não veio) e o primeiro resultado. A busca que
+    falhou tem `problem`, a mensagem, e `registry`, se o esperado vem de cadastro (REGISTRY_KINDS)."""
+    top = case.get("top", 1)
+    row = {"uf": case["uf"], "query": case["query"], "rank": rank, "top": top, "first": first}
+    if rank is None or rank > top:
+        expected = (case.get("name") or case.get("name_contains") or case.get("kind")
+                    or f"({case.get('lat')}, {case.get('lng')})")
+        row["problem"] = (f"{case['uf']}: busca '{case['query']}' não traz {expected} até a posição {top} "
+                          f"(achou {rank or 'nada'}; primeiro: {first})")
+        row["registry"] = case.get("kind", "").startswith(REGISTRY_KINDS)
+    return row
+
+
 def search_gate(db, cases: Sequence[dict]) -> Tuple[List[str], List[dict]]:
     """(problemas, uma linha por caso com a posição achada e o primeiro resultado)."""
-    problems, rows = [], []
+    rows = []
     for case in cases:
         found = search.search(db, case["query"], near=_near(case), limit=max(case.get("top", 1), 5))
         rank = next((n for n, r in enumerate(found, 1) if _matches(case, r)), None)
-        first = found[0].label if found else None
-        rows.append({"uf": case["uf"], "query": case["query"], "rank": rank, "top": case.get("top", 1),
-                     "first": first})
-        if rank is None or rank > case.get("top", 1):
-            expected = (case.get("name") or case.get("name_contains") or case.get("kind")
-                        or f"({case.get('lat')}, {case.get('lng')})")
-            problems.append(f"{case['uf']}: busca '{case['query']}' não traz {expected} até a posição "
-                            f"{case.get('top', 1)} (achou {rank or 'nada'}; primeiro: {first})")
-    return problems, rows
+        rows.append(search_row(case, rank, found[0].label if found else None))
+    return [r["problem"] for r in rows if "problem" in r], rows
+
+
+def judge_searches(rows: Sequence[dict]) -> Tuple[List[str], List[str]]:
+    """(problemas, avisos) das buscas de todos os estados da geração: as poucas que o mapa tirou do lugar são aviso;
+    passando de MAX_MISSED no total ou de MAX_MISSED_STATE num estado, todas travam."""
+    moved = [r for r in rows if "problem" in r and not r["registry"]]
+    of_state, lost = Counter(r["uf"] for r in rows), Counter(r["uf"] for r in moved)
+    if (len(moved) > MAX_MISSED * len(rows)
+            or any(n > max(MIN_MISSED_STATE, MAX_MISSED_STATE * of_state[uf]) for uf, n in lost.items())):
+        moved = []
+    warnings = [r["problem"] for r in moved]
+    return [r["problem"] for r in rows if "problem" in r and r["problem"] not in warnings], warnings
 
 
 def coverage_gate(db_path: Path, municipalities: Sequence[Municipality], uf: str) -> List[str]:
@@ -167,9 +195,11 @@ def old_sqlite_gate(path: Path, cases: Sequence[dict], lib_path: Optional[Path] 
 
 
 def write_report(dest: Path, suspects: Sequence[dict], searches: Sequence[dict], problems: Sequence[str],
-                 oldest_sqlite: str, old_copies: Sequence[str] = (), last_good_copies: Sequence[str] = ()) -> None:
+                 oldest_sqlite: str, old_copies: Sequence[str] = (), last_good_copies: Sequence[str] = (),
+                 missed_searches: Sequence[str] = ()) -> None:
     """data/dist/relatorio.json: o que conferir a cada geração. Os avisos que não travam: `old_copies`, de cópia
-    versionada velha (copies.stale), e `last_good_copies`, de fonte que não respondeu (last_good.used)."""
+    versionada velha (copies.stale), `last_good_copies`, de fonte que não respondeu (last_good.used), e
+    `missed_searches`, de busca que o mapa tirou do lugar (judge_searches)."""
     def ok(s: dict) -> bool:
         return s["rank"] is not None and s["rank"] <= s.get("top", 1)
 
@@ -190,6 +220,7 @@ def write_report(dest: Path, suspects: Sequence[dict], searches: Sequence[dict],
         "oldest_sqlite": oldest_sqlite,
         "old_copies": list(old_copies),
         "last_good_copies": list(last_good_copies),
+        "missed_searches": list(missed_searches),
     }
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
