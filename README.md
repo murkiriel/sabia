@@ -11,14 +11,12 @@ pequeno por estado, pronto para buscar no celular sem sinal. O nome vem do troca
 
 ## Situação
 
-Em 2026-11-11:
-
 | Item | Como está |
 |---|---|
-| Geração publicada | `2026-11-10-c17dff60`: OpenStreetMap de 2026-11-09, formato 1, com todas as fontes da seção [Licença e atribuição](#licença-e-atribuição). A mais recente está sempre em [Baixar e usar](#baixar-e-usar) e no `built_at` do [`catalogo.json`](catalogo.json) |
-| Próxima geração | Por volta de 2026-12-09: uma a cada 29 dias ([Geração e reprodutibilidade](#geração-e-reprodutibilidade)) |
-| Pacotes | 28 arquivos por geração (a base e os 27 estados): 376 MB para baixar, 1,35 GB descompactados |
-| Gerações no ar | As 3 mais recentes; hoje são 2 |
+| Geração publicada | A mais recente está sempre em [Baixar e usar](#baixar-e-usar), que cada geração reescreve, e no `built_at` do [`catalogo.json`](catalogo.json); as fontes, em [Licença e atribuição](#licença-e-atribuição) |
+| Próxima geração | 29 dias depois dela ([Geração e reprodutibilidade](#geração-e-reprodutibilidade)) |
+| Pacotes | 28 arquivos por geração (a base e os 27 estados); na 2026-12-08-ce43353d, 379 MB para baixar e 1,37 GB descompactados |
+| Gerações no ar | As 3 mais recentes |
 | Formato | SQLite com FTS4, compactado em zstd: [`docs/FORMATO.md`](docs/FORMATO.md) (tabelas novas são acrescentadas sem mudar a versão); catálogo no `schema` 1 |
 | Repositório | Público desde 2026-11-11; as decisões e as medições que levaram ao formato estão em [`docs/DECISOES.md`](docs/DECISOES.md) |
 
