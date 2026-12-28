@@ -2,7 +2,8 @@
 
 - **Lista.** As áreas de bairro do OpenStreetMap (relações e vias fechadas com `place` suburb, quarter ou
   neighbourhood, ou limite administrativo de nível 10 ou 9), cada uma no município do ponto central dela; mais os
-  pontos de bairro (nós `place=`) que não têm área de mesmo nome no mesmo município.
+  pontos de bairro (nós `place=`) que não têm área de mesmo nome no mesmo município. O distrito-sede fica de fora
+  (`_is_seat`): ele tem o nome do município e cobre a cidade toda.
 - **Bairro de um registro.** O do polígono que contém o ponto dele: bairro antes de vizinhança, vizinhança antes de
   distrito (kinds.DISTRICT_RANK) e, no mesmo nível, o menor polígono. Fora de todos os polígonos, o ponto de bairro mais
   próximo, até 3 km e no mesmo município (a reserva da medição: com o ponto só, o bairro acerta a menos de 3 km em
@@ -31,6 +32,8 @@ from .text import fold
 # A reserva: ponto de bairro mais próximo, até esta distância.
 FALLBACK_MAX_M = 3000.0
 _GRID_DEG = 0.05  # grade dos pontos de bairro para a reserva (> 3 km em qualquer latitude do Brasil)
+# O distrito-sede, quando não é o próprio nome do município.
+_SEAT_NAMES = {"sede", "distrito sede", "sede municipal"}
 
 
 class Located(Protocol):
@@ -51,16 +54,24 @@ class District:
     id: int = 0                        # 1, 2, ... dentro do estado
 
 
+def _is_seat(kind: str, name: str, municipality: str) -> bool:
+    """O distrito-sede (nível 9 com o nome do município, ou "Sede"): não diz em que bairro a rua está, e por cobrir a
+    cidade toda tomava o lugar do ponto de bairro ao lado dela ("Rua X, Campinas, Campinas")."""
+    return (kind == "admin_level=9" and name == municipality) or (kind.startswith("admin_level=")
+                                                                  and name in _SEAT_NAMES)
+
+
 def build(data: OsmData, municipalities: Sequence[Municipality], states: Sequence[str]) -> Dict[str, List[District]]:
     """{UF: bairros}, em ordem fixa (município, nome, posição), com `id` a partir de 1 em cada estado."""
     wanted = set(states)
     index = MunicipalityIndex([m for m in municipalities if m.uf in wanted])
+    names = {m.code: fold(m.name) for m in municipalities if m.uf in wanted}
     found: List[District] = []
     centers = [a.geometry.representative_point() for a in data.district_areas]
     area_mun = index.locate([c.y for c in centers], [c.x for c in centers])
     with_polygon = set()
     for area, center, code in zip(data.district_areas, centers, area_mun):
-        if code is None:
+        if code is None or _is_seat(area.kind, fold(area.name), names[code]):
             continue
         found.append(District(area.name, code, area.kind, center.y, center.x, area.geometry))
         with_polygon.add((code, fold(area.name)))

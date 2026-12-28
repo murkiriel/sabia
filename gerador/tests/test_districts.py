@@ -81,6 +81,33 @@ class PolygonTest(unittest.TestCase):
         items, _ = run(osm)
         self.assertEqual("Pequeno", district_of(items, "Rua 5"))
 
+    def test_seat_district_with_the_name_of_the_municipality_says_nothing(self):
+        """O distrito-sede tem o nome do município e cobre a cidade toda: ele não toma a rua do ponto de bairro."""
+        osm = OsmBuilder()
+        osm.multipolygon(square(LAT - 0.05, LNG - 0.05, 0.1), boundary="administrative", admin_level="9",
+                         place="district", name="Goiânia")
+        osm.multipolygon(square(LAT, LNG, 0.01), boundary="administrative", admin_level="10", name="Centro")
+        osm.node(*north(LAT, LNG, 2000), place="suburb", name="Setor Oeste")
+        osm.street((LAT + 0.005, LNG + 0.001), 300, "Rua 3")
+        osm.street(north(LAT, LNG, 2500), 300, "Rua 10")
+        osm.street(north(LAT, LNG, -4000), 300, "Rua Afastada")
+        items, found = run(osm)
+        self.assertEqual("Centro", district_of(items, "Rua 3"))
+        self.assertEqual("Setor Oeste", district_of(items, "Rua 10"))
+        self.assertIsNone(district_of(items, "Rua Afastada"))
+        self.assertEqual(["Centro", "Setor Oeste"], [d.name for d in found["GO"]])
+
+    def test_seat_district_called_sede_says_nothing_either(self):
+        for name in ("Sede", "Distrito Sede", "Sede Municipal"):
+            with self.subTest(name):
+                osm = OsmBuilder()
+                osm.multipolygon(square(LAT, LNG, 0.03), boundary="administrative", admin_level="9", name=name)
+                osm.node(LAT + 0.02, LNG + 0.001, place="suburb", name="Vila Nova")
+                osm.street((LAT + 0.015, LNG + 0.001), 200, "Rua 5")
+                items, found = run(osm)
+                self.assertEqual("Vila Nova", district_of(items, "Rua 5"))
+                self.assertEqual(["Vila Nova"], [d.name for d in found["GO"]])
+
     def test_poi_gets_a_district_too_and_the_suburb_place_does_not(self):
         osm = OsmBuilder()
         osm.multipolygon(square(LAT, LNG, 0.01), place="suburb", name="Setor Marista")

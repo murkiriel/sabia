@@ -173,7 +173,9 @@ OpenStreetMap e antes dos bairros (ganha bairro como os outros). O município é
 
 **Bairros** (`sabia/districts.py`, G4): as áreas de bairro (relações e vias fechadas com `place` suburb, quarter ou
 neighbourhood, e limites administrativos de nível 10, bairro, e 9, distrito) e os pontos de bairro sem área de mesmo
-nome no município. O bairro de um registro é o do polígono que o contém (bairro antes de vizinhança, vizinhança antes
+nome no município. O distrito-sede não entra: tem o nome do município, cobre a cidade toda e tomava o lugar do ponto de
+bairro ao lado da rua (1,54 milhão de registros da geração de 2026-12-08 saíam como "Rua X, Campinas, Campinas"). O
+bairro de um registro é o do polígono que o contém (bairro antes de vizinhança, vizinhança antes
 de distrito; no mesmo nível, o menor polígono); fora de todos, o ponto de bairro mais próximo até 3 km, no mesmo
 município. Em Goiás: 3.323 bairros (2.869 com polígono); 63% das ruas e 60% dos pontos de interesse ficam com bairro
 (o resto é zona rural ou cidade sem bairro mapeado), e as 23 "Rua 10" de Goiânia ficam em 21 bairros diferentes. No
