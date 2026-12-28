@@ -455,6 +455,16 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   ([`CONSUMO.md`](CONSUMO.md), passo 7).
 - **Medido** nos 25 de Goiás, com a cidade: a até 150 m do endereço, de 0 para 11; sem nada, de 20 para 4. Dos que
   erram, 3 estão na rua de mesmo nome em outro bairro, que só o bairro digitado separa.
+- **As duas regras juntas** (D24 e D25), em endereços sorteados do Censo escritos com a rua, o número, o bairro e a
+  cidade (antes → com elas):
+
+  | | A até 1 km | A mais de 1 km | Nada |
+  |---|---:|---:|---:|
+  | Goiás (600) | 53,5% → 69,2% | 1,5% → 1,8% | 45,0% → 29,0% |
+  | Maranhão (400) | 59,7% → 70,0% | 2,2% → 2,5% | 38,0% → 27,5% |
+  | Pernambuco (400) | 61,0% → 67,0% | 0,8% → 1,5% | 38,2% → 31,5% |
+  | Paraíba (400) | 57,3% → 62,0% | 0,0% → 0,0% | 42,8% → 38,0% |
+
 - **Junto com ela.** Sem a quadra, "quadra 138, 17, planaltina" virava a Rua 17: um número sozinho não diz mais uma rua.
 - **Para quem porta (D23 a D25).** O formato dos pacotes não muda, e as três regras valem também nos pacotes de antes.
   São passos novos da busca, com `before_state`, `letter_number` e `closest` nas funções puras do conjunto de

@@ -133,8 +133,9 @@ dependências travadas do `requirements.txt` e sem dados baixados.
 
 Cada geração grava `data/dist/geracao.json` (`sabia/run_record.py`): minutos de cada etapa, pico de disco em `data/`
 e o resultado. Enquanto roda, existe a marca `data/dist/GERACAO_EM_ANDAMENTO`; se ela sobrar, a geração caiu no meio e
-a publicação recusa. Geração completa aqui (DF e GO, extrato do Centro-Oeste, `--osm-file`): 0,8 min, pico de 0,26 GB
-em `data/`.
+a publicação recusa. Medido num computador comum em 2026-12-28 (com `--osm-file`, as fontes já baixadas): DF e GO em 4,5
+min, com 2,7 GB de memória; São Paulo, o maior estado (20,8 milhões de endereços do CNEFE), em 15 min, com 3,5 GB de
+memória e 0,83 GB em `data/` além das fontes.
 
 **Registros** (`sabia/records.py`, tipos em `sabia/kinds.py`):
 
