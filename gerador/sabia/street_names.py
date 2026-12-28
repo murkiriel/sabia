@@ -2,8 +2,9 @@
 docs/ENDERECOS.md)
 
 Um nome vira o tipo do logradouro e as palavras que contam: sem acento, com as abreviações expandidas, o número por
-extenso em algarismo, a letra colada no número separada, sem zeros à esquerda e sem preposição. Assim, são o mesmo nome
-"RUA CENTO E TRINTA E OITO" e "Rua 138", "RUA 010 A" e "Rua 10A", "AVENIDA DO LAGO" e "Av. Lago".
+extenso ou em romano em algarismo (numerals.py), a letra colada no número separada, sem zeros à esquerda e sem
+preposição. Assim, são o mesmo nome "RUA CENTO E TRINTA E OITO" e "Rua 138", "RUA XV DE NOVEMBRO" e "Rua Quinze de
+Novembro", "RUA 1 DE MAIO" e "Rua Primeiro de Maio", "RUA 010 A" e "Rua 10A", "AVENIDA DO LAGO" e "Av. Lago".
 
 Dois nomes diferentes ainda podem ser a mesma rua: "RUA LUIZ BORTOLIERO" e "Rua Luís Bortoliero", "AVENIDA MARECHAL
 CASTELO BRANCO" e "Avenida Marechal Humberto Castelo Branco", "RUA 225 OU ANTONIO TEODORO" e "Rua 225". Sozinho, o nome
@@ -15,7 +16,8 @@ import re
 from functools import lru_cache
 from typing import List, NamedTuple, Sequence, Tuple
 
-from .search_rules import ABBREVIATIONS, NUMBERS
+from . import numerals
+from .search_rules import ABBREVIATIONS, ORDINALS
 from .text import fold
 
 TYPES = {"rua", "avenida", "alameda", "travessa", "rodovia", "estrada", "praca", "largo", "viela", "via", "beco",
@@ -31,8 +33,8 @@ SAME, SAME_NAME, ALIKE, OTHER = 0, 1, 2, 3
 
 Words = Tuple[str, ...]
 
-_VALUES = {word: n for n, words in NUMBERS.items() for word in words}
-_VALUES["cento"] = 100
+# "1ª Travessa" e "1º Tenente" (dobrados, "1a" e "1o") são "Primeira Travessa" e "Primeiro Tenente".
+_ORDINALS = {f"{n}{letter}": word for n, words in ORDINALS.items() for letter, word in zip("oa", words)}
 _PREPOSITIONS = {"de", "da", "do", "das", "dos"}
 _ROMAN = re.compile("[ivx]+")
 # A pista de uma via, no fim do nome dela no mapa: "Rodovia Presidente Dutra (Pista Lateral)", "... (Marginal Oeste)".
@@ -49,36 +51,17 @@ class Name(NamedTuple):
 
 
 def _in_digits(words: Sequence[str]) -> List[str]:
-    """Os números por extenso em algarismo: "cento e trinta e oito" -> "138", "sete de setembro" -> "7 de setembro"."""
-    out: List[str] = []
-    i = 0
-    while i < len(words):
-        value = _VALUES.get(words[i])
-        i += 1
-        if value is None:
-            out.append(words[i - 1])
-            continue
-        last = value
-        while True:
-            k = i + 1 if words[i:i + 1] == ["e"] else i
-            more = _VALUES.get(words[k]) if k < len(words) else None
-            if more is None:
-                break
-            if more == 1000 and value < 1000:
-                value *= 1000
-            elif 0 < more < last and (last >= 100 or (last >= 20 and more < 10)):
-                value += more
-            else:
-                break
-            last, i = more, k + 1
-        out.append(str(value))
-    return out
+    """Os números em algarismo, seja como for que o nome os escreva (numerals.py): "cento e trinta e oito" -> "138",
+    "sete de setembro" -> "7 de setembro", "xv de novembro" -> "15 de novembro"."""
+    return [str(numerals.VALUES[w]) if w in numerals.VALUES else w for w in numerals.in_digits(words)]
 
 
 def parse(name: str) -> Name:
     """'R. CENTO E DOIS A' -> Name("rua", ("102", "a")). A letra sozinha no fim é o nome da rua, não uma abreviação:
     "Rua S" não é "Rua São"."""
     raw = fold(name).split()
+    # no fim do nome, "1a" não é ordinal: a "Rua 1A" é a rua 1, letra A
+    raw = [_ORDINALS.get(w, w) if n + 1 < len(raw) else w for n, w in enumerate(raw)]
     words = [ABBREVIATIONS.get(w, w) if len(w) > 1 or n + 1 < len(raw) else w for n, w in enumerate(raw)]
     kind = words[0] if words and words[0] in TYPES else ""
     while len(words) > 1 and words[0] in TYPES:

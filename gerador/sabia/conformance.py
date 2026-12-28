@@ -327,7 +327,10 @@ _FOLD_INPUTS = [
 _INFORMATIVE_FOLD = {"ΟΔΟΣ", "٣", "किताब", "한국", "ŀ", "Ⅻ"}
 
 _INDEX_TEXT_INPUTS = ["Rua 14", "Rua Quatorze", "Avenida 1", "Rua Um", "Rua 014", "Avenida T-63", "Rua 1000",
-                      "Rua 21", "Praça Dez de Novembro", "BR-153 km 120"]
+                      "Rua 21", "Praça Dez de Novembro", "BR-153 km 120", "Rua Vinte e Cinco de Março",
+                      "Rua Cento e Nove", "Rua Dois Mil e Três", "Rua Quinze Dezesseis", "Praça João XXIII",
+                      "Rua XV de Novembro", "Rua V", "Rua Bem-te-vi", "Rua Primeiro de Maio", "Rua 1º de Maio",
+                      "Rua Um de Maio", "Rua Dom Pedro Segundo", "Avenida Pio X", "Rua João V da Silva"]
 _EDIT_DISTANCE_INPUTS = [("goiana", "goiania"), ("otel", "hotel"), ("ab", "ba"), ("ca", "abc"), ("", "abc"),
                          ("abc", ""), ("kitten", "sitting"), ("anhanguera", "anhaguera"), ("bueno", "beuno"),
                          ("abcdef", "badcfe"), ("pirenopolis", "pirinopolis"), ("rua", "rua"), ("aa", "aaaa")]
@@ -338,7 +341,8 @@ _HOUSE_NUMBER_INPUTS = [
 ]
 _OPTIONS_INPUTS = [("av", False), ("av", True), ("10", False), ("10", True), ("doutor", False), ("setor", False),
                    ("st", False), ("rodoviaria", False), ("s", False), ("s", True), ("sao", True), ("um", False),
-                   ("quatorze", False), ("14", False), ("bombeiros", False), ("goiania", True), ("dra", False)]
+                   ("quatorze", False), ("14", False), ("bombeiros", False), ("goiania", True), ("dra", False),
+                   ("1a", False), ("primeira", True), ("xv", False), ("vi", True)]
 _NAME_INPUTS = [
     (["rua", "10"], "Rua 10", True), (["rua", "10"], "Rua 10 Setor Oeste", True),
     (["setor", "oeste"], "Rua 10 Setor Oeste", True), (["av", "goias"], "Avenida Goiás", True),
@@ -348,6 +352,11 @@ _NAME_INPUTS = [
     (["rodoviaria", "goiania"], "Terminal Rodoviário de Goiânia", True),
     (["jardim", "america"], "Pet shop - banho e tosa - Jardim América", True), (["st"], "Styles", True),
     (["setor"], "St. Central", True), ([], "Rua 10", True),
+    (["rua", "25", "marco"], "Rua Vinte e Cinco de Março", True),
+    (["rua", "vinte", "cinco", "marco"], "Rua Vinte e Cinco de Março", True),
+    (["rua", "5", "marco"], "Rua Vinte e Cinco de Março", True), (["praca", "joao", "23"], "Praça João XXIII", True),
+    (["rua", "1", "maio"], "Rua Primeiro de Maio", True), (["rua", "1o", "maio"], "Rua Primeiro de Maio", True),
+    (["rua", "xv", "novembro"], "Rua Quinze de Novembro", True),
 ]
 _PARSE_INPUTS = ["cidade de goias", "posto de saude vila nova", "posto ipiranga", "ipiranga", "feira de santana",
                  "rua 10 aparecida de goiania", "avenida anhanguera goiania", "rua 90 goiania", "goiania",

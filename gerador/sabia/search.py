@@ -30,9 +30,10 @@ import itertools
 import math
 import struct
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from . import config, database, geo, postal_search, ranks, street_lines
+from . import config, database, geo, numerals, postal_search, ranks, street_lines
 from .records import Item
 from .text import fold
 
@@ -438,32 +439,41 @@ def _token_match(rules: _Rules, word: str, token: str, last: bool) -> int:
     return best
 
 
+@lru_cache(maxsize=1 << 14)
+def _name_readings(name: str) -> Tuple[Tuple[str, ...], ...]:
+    """As palavras do nome sem as vazias: como está escrito e, se muda, com os números em algarismo (numerals.py), para
+    a "Rua Vinte e Cinco de Março" valer o mesmo que a "Rua 25 de Março" em "rua 25 de marco"."""
+    words = fold(name).split()
+    readings = (tuple(w for w in reading if w not in STOPWORDS) for reading in (words, numerals.in_digits(words)))
+    return tuple(tokens for tokens in dict.fromkeys(readings) if tokens)
+
+
 def name_score(rules: _Rules, words: Sequence[str], name: str, prefix_last: bool = True) -> int:
     """Como as palavras da busca, em ordem, casam com o nome (sem as palavras vazias): 3 o nome é a busca, palavra
     por palavra inteira; 2 o nome começa com ela; 1 ela está no meio do nome; 0 o resto (palavras soltas)."""
-    tokens = [t for t in fold(name).split() if t not in STOPWORDS]
     best = 0
-    for start in range(0, len(tokens) - len(words) + 1 if words else 0):
-        found = [_token_match(rules, w, tokens[start + j], prefix_last and j == len(words) - 1)
-                 for j, w in enumerate(words)]
-        if all(found):
-            if start > 0:
-                best = max(best, 1)
-            elif len(words) == len(tokens) and all(m == 2 for m in found):
-                return 3
-            else:
-                best = 2
+    for tokens in _name_readings(name):
+        for start in range(0, len(tokens) - len(words) + 1 if words else 0):
+            found = [_token_match(rules, w, tokens[start + j], prefix_last and j == len(words) - 1)
+                     for j, w in enumerate(words)]
+            if all(found):
+                if start > 0:
+                    best = max(best, 1)
+                elif len(words) == len(tokens) and all(m == 2 for m in found):
+                    return 3
+                else:
+                    best = 2
     return best
 
 
 def name_cover(rules: _Rules, words: Sequence[str], name: str, prefix_last: bool = True) -> float:
-    """A fração das palavras do nome (sem as vazias) que alguma palavra da busca casa."""
-    tokens = [t for t in fold(name).split() if t not in STOPWORDS]
-    if not tokens:
-        return 0.0
-    hit = sum(1 for t in tokens if any(_token_match(rules, w, t, prefix_last and n == len(words) - 1)
-                                       for n, w in enumerate(words)))
-    return hit / len(tokens)
+    """A fração das palavras do nome (sem as vazias) que alguma palavra da busca casa; a melhor das leituras dele."""
+    best = 0.0
+    for tokens in _name_readings(name):
+        hit = sum(1 for t in tokens if any(_token_match(rules, w, t, prefix_last and n == len(words) - 1)
+                                           for n, w in enumerate(words)))
+        best = max(best, hit / len(tokens))
+    return best
 
 
 def _closeness(meters: float) -> float:
@@ -667,10 +677,10 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
         in_name = bool(category_words) and _name_hits(rules, category_words, name) > 0
         return hits + int(kind in kinds or in_name) + int(row[0] in whole)
 
-    # "sqn 305 bloco c", "qng 42": o que parece o número da casa é do nome de um lugar que tem a busca toda. Ele vem
-    # antes da "SQN 102 Bloco C", e o 42 não é uma porta dele
+    # "sqn 305 bloco c", "qng 42", "praca joao 23": o que parece o número da casa é do nome de um lugar que tem a busca
+    # toda. Ele vem antes da "SQN 102 Bloco C", e o 42 não é uma porta dele
     whole = {rid for rid in complete if house_number is not None and found[rid][1] != "poi"
-             and str(house_number[0]) in fold(found[rid][3]).split()}
+             and str(house_number[0]) in database.index_text(found[rid][3]).split()}
     hits = {rid: hits_of(row) for rid, row in found.items()}
     houses: Dict[int, Tuple[float, float]] = {}
     if house_number is not None:

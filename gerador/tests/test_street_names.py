@@ -61,6 +61,20 @@ class RankTest(unittest.TestCase):
                                ("RUA VINTE E UM DE ABRIL", "Rua 21 de Abril"), ("AVENIDA LAGO", "Avenida do Lago")):
             self.assertEqual(SAME, self.rank(census, street), census)
 
+    def test_the_same_number_in_words_digits_or_roman(self):
+        """No Censo, "PRIMEIRO DE" (107 ruas de PB, AL e SC), "1 DE" (64) e "UM DE" (53) são a mesma data."""
+        for census, street in (("RUA 1 DE MAIO", "Rua Primeiro de Maio"), ("RUA UM DE MAIO", "Rua 1º de Maio"),
+                               ("RUA XV DE NOVEMBRO", "Rua Quinze de Novembro"),
+                               ("RUA DOM PEDRO 2", "Rua Dom Pedro II"), ("RUA DOM PEDRO SEGUNDO", "Rua Dom Pedro II"),
+                               ("RUA PAPA PIO X", "Rua Papa Pio Dez"),
+                               ("RUA JOAO VINTE E TRES", "Rua João XXIII"), ("RUA BEM TE VI", "Rua Bem-te-vi"),
+                               ("1A TRAVESSA SAO JOSE", "Primeira Travessa São José"),
+                               ("RUA PRIMEIRO TENENTE SILVA", "Rua 1º Tenente Silva")):
+            self.assertEqual(SAME, self.rank(census, street), census)
+        for census, street in (("RUA DOM PEDRO I", "Rua Dom Pedro II"), ("RUA 1A", "Rua Primeira"),
+                               ("RUA PIO XII", "Rua Pio XI"), ("SEGUNDA TRAVESSA SAO JOSE", "1ª Travessa São José")):
+            self.assertEqual(OTHER, self.rank(census, street), census)
+
     def test_the_same_name_with_another_kind(self):
         self.assertEqual(SAME_NAME, self.rank("AVENIDA BRASIL", "Rua Brasil"))
         self.assertEqual(SAME_NAME, self.rank("AVENIDA PERIMETRAL NORTE", "Perimetral Norte"))

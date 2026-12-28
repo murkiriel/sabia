@@ -123,11 +123,12 @@ cidade com o nome que ele traz, sem a pista, que é o nome que se procura: sem i
 144 rio de janeiro" deixava de achar o número. Nos 27 estados isso muda 18 ruas (12 em São Paulo, 4 no Rio, 2 no
 Paraná). O ponto do número é o do endereço do CNEFE, numa ou noutra.
 
-O **mesmo nome** (`sabia/street_names.py`) é comparado sem acento, com as abreviações expandidas ("km" é
-"quilômetro"), o número por extenso em algarismo, a letra separada do número, sem zero à esquerda e sem preposição, e
-vale o nome alternativo da rua no mapa. **Parecido** é uma letra de diferença por palavra (duas, nas de 7 ou mais),
-palavras a mais num dos dois, a inicial no lugar da palavra, o espaço ou um dos nomes de "X ou Y"; os números têm de
-ser os mesmos, e travessa, viela e beco nunca são a rua de mesmo nome.
+O **mesmo nome** (`sabia/street_names.py`) é comparado sem acento, com as abreviações expandidas ("km" é "quilômetro"),
+o número por extenso ou em romano em algarismo ("XV de Novembro" é "Quinze de Novembro", e "1 de Maio", "Primeiro de
+Maio"), a letra separada do número, sem zero à esquerda e sem preposição, e vale o nome alternativo da rua no mapa.
+**Parecido** é uma letra de diferença por palavra (duas, nas de 7 ou mais), palavras a mais num dos dois, a inicial no
+lugar da palavra, o espaço ou um dos nomes de "X ou Y"; os números têm de ser os mesmos, e travessa, viela e beco nunca
+são a rua de mesmo nome.
 
 A escada é **uma por rua**, seja qual for a grafia, e se quebra onde não se pode interpolar: onde dois números
 seguidos ficam a mais de 300 m, e onde **outro endereço do mesmo nome e tipo na cidade**, de outra rua ou de nenhuma,

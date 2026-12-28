@@ -50,7 +50,7 @@ import zstandard
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.geometry.base import BaseGeometry
 
-from . import config, geo, ranks, search_rules
+from . import config, geo, numerals, ranks, search_rules
 from .districts import District
 from .postal_table import Row
 from .records import Item, Ladder
@@ -114,11 +114,13 @@ def _i(v: float) -> int:
 
 def index_text(name: str) -> str:
     """O nome como vai para o índice: dobrado, e cada número com a outra forma logo depois ('Rua 14' ->
-    'rua 14 quatorze')."""
+    'rua 14 quatorze'). O que não é de uma palavra da tabela ganha o algarismo no fim dele (numerals.py): 'Praça João
+    XXIII' -> 'praca joao xxiii 23'."""
+    words = fold(name).split()
+    values = {number.end: str(number.value) for number in numerals.find(words)}
     out: List[str] = []
-    for token in fold(name).split():
-        out.append(token)
-        out.extend(search_rules.number_forms(token))
+    for n, word in enumerate(words, 1):
+        out += [word, *search_rules.number_forms(word), *([values[n]] if n in values else [])]
     return " ".join(out)
 
 
@@ -242,7 +244,7 @@ def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[
                    ((r.cep, r.kind, r.municipality, r.district, None if r.item is None else new_id[r.item], r.name,
                      r.place, _i(r.lat), _i(r.lng), r.radius) for r in postal))
     codes = db.execute("SELECT count(*) FROM postal_code").fetchone()[0]
-    texts = [(index_text(" ".join([i.name, *i.aliases])),
+    texts = [(" ".join(map(index_text, [i.name, *i.aliases])),
               fold(f"{names.get(i.municipality, '')} {i.district or ''} {i.census_district}")) for i in items]
     db.executemany("INSERT INTO item_text(docid, name, area) VALUES(?,?,?)",
                    ((n, *texts[k]) for n, k in enumerate(order, 1)))

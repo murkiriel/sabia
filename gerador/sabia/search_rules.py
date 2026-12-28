@@ -7,7 +7,8 @@ busca sem trocar o código de quem consome.
 |---------------|------------------------|
 | `abbr`        | nos dois sentidos: "dr" digitado casa com "doutor"; "doutor" digitado casa com nome que traz "dr" |
 | `form`        | a palavra também casa com a outra forma: "rodoviaria" -> "rodoviario" |
-| `number`      | número e número por extenso casam ("14" e "quatorze"); o gerador já grava os dois no índice |
+| `number`      | número e número por extenso casam ("14" e "quatorze"); o gerador já grava os dois no índice. Também o
+|               | ordinal ("1a" e "primeira"), nos dois sentidos, e o romano digitado ("xv" casa com "15") |
 | `drop_prefix` | a expressão no começo da busca pode ser ignorada: "cidade de goias" -> "goias" |
 
 `category` (palavra ou frase, tipos): a palavra vira filtro de `kind` (separados por vírgula) e a busca passa a ser por
@@ -53,6 +54,16 @@ NUMBERS = {
     400: ["quatrocentos"], 500: ["quinhentos"], 600: ["seiscentos"], 700: ["setecentos"], 800: ["oitocentos"],
     900: ["novecentos"], 1000: ["mil"],
 }
+# Ordinais: o mapa escreve "Primeira Travessa" e "1ª Travessa" (dobrado, "1a").
+ORDINALS = {1: ("primeiro", "primeira"), 2: ("segundo", "segunda"), 3: ("terceiro", "terceira"),
+            4: ("quarto", "quarta"), 5: ("quinto", "quinta"), 6: ("sexto", "sexta"), 7: ("setimo", "setima"),
+            8: ("oitavo", "oitava"), 9: ("nono", "nona"), 10: ("decimo", "decima")}
+# Romanos de II a XXXIX ("João XXIII", "Rua XV de Novembro"). O de uma letra só é o nome da rua: "Rua V", "Rua X".
+ROMANS = {"x" * (n // 10) + ("", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix")[n % 10]: n
+          for n in range(2, 40) if n not in (5, 10)}
+# Os que são também o começo de outras palavras ("Ivo", "Vila", "Xingu"): na tabela, "rua vi", ainda sendo digitado,
+# traria a Rua 6.
+_BEGIN_WORDS = {"iv", "vi", "xi"}
 # "um" e "uma" são artigo antes de número: no índice, só "1" -> "um" (nunca "um" -> "1", que poria "1" em todo nome
 # com "uma"). Na tabela, os dois sentidos valem só com a palavra inteira.
 _WORD_TO_NUMBER = {w: str(n) for n, words in NUMBERS.items() for w in words if w not in ("um", "uma")}
@@ -126,6 +137,11 @@ def word_forms() -> List[Tuple[str, str, str]]:
     for n, words in NUMBERS.items():
         for w in words:
             rows += [(str(n), w, "number"), (w, str(n), "number")]
+    for n, (masculine, feminine) in ORDINALS.items():
+        for digits, w in ((f"{n}o", masculine), (f"{n}a", feminine)):
+            rows += [(digits, w, "number"), (w, digits, "number")]
+    # só do romano para o algarismo: o nome em romano já vai para o índice com o algarismo junto (numerals.py)
+    rows += [(roman, str(n), "number") for roman, n in ROMANS.items() if roman not in _BEGIN_WORDS]
     rows += [(p, "", "drop_prefix") for p in DROP_PREFIXES]
     return sorted(set(rows))
 

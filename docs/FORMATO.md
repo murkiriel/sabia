@@ -88,7 +88,9 @@ FTS4 sem conteúdo (`content=""`), tokenizador `simple`, prefixos de 2 e 3 letra
   `old_name`, `official_name`, `loc_name`, `name:pt`, `reg_name` e `nickname`, de todos os trechos de uma rua, "eixao"
   acha o Eixo Rodoviário; os do mesmo lugar repetido que virou um registro; e os do GeoNames e do Wikidata,
   "bonfim" acha Silvânia; o nome mostrado continua o de `item.name`), com cada número também na outra forma logo
-  depois ("Rua 14" → `rua 14 quatorze catorze`; "Rua Quatorze" → `rua quatorze 14`).
+  depois ("Rua 14" → `rua 14 quatorze catorze`; "Rua Quatorze" → `rua quatorze 14`). O que não é de uma palavra só
+  ganha o algarismo no fim dele: "Rua Vinte e Cinco de Março" → `rua vinte 20 e cinco 5 25 de marco`; "Praça João
+  XXIII" → `praca joao xxiii 23`; "Rua Primeiro de Maio" → `rua primeiro 1 de maio` (`sabia/numerals.py`).
 - `area`: o município e o bairro, dobrados (`goiania setor oeste`). Quando os endereços do Censo dão ao registro outro
   bairro que o do mapa, o nome dele vem depois (`goiania setor oeste vila sao jose`): `item.district` é o do mapa, e a
   busca acha pelos dois.
@@ -135,7 +137,7 @@ Tudo dobrado. Ver as regras de uso em [`CONSUMO.md`](CONSUMO.md).
 |---|---|---|
 | `abbr` | `dr` → `doutor` | Nos dois sentidos |
 | `form` | `rodoviaria` → `rodoviario` | A outra forma da mesma palavra |
-| `number` | `14` → `quatorze` | Número e número por extenso (o índice já tem os dois) |
+| `number` | `14` → `quatorze` | Número e número por extenso (o índice já tem os dois), só a palavra inteira; também o ordinal (`1a` → `primeira`), nos dois sentidos, e o romano digitado (`xv` → `15`) |
 | `drop_prefix` | `cidade de` → (vazio) | Expressão que pode ser ignorada no começo da busca |
 
 `category.kinds`: os `kind` da palavra, separados por vírgula (`oficina` → `shop=car_repair,shop=motorcycle_repair`).

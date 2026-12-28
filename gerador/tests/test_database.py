@@ -303,6 +303,17 @@ class IndexTextTest(unittest.TestCase):
         self.assertEqual("avenida t 63", database.index_text("Avenida T-63"))
         self.assertEqual("rua 1001", database.index_text("Rua 1001"))
 
+    def test_a_number_the_table_does_not_solve_also_goes_in_digits(self):
+        """Quem procura "rua 25 de marco" acha a Rua Vinte e Cinco de Março."""
+        self.assertEqual("rua vinte 20 e cinco 5 25 de marco", database.index_text("Rua Vinte e Cinco de Março"))
+        self.assertEqual("rua cento e nove 9 109", database.index_text("Rua Cento e Nove"))
+        self.assertEqual("praca joao xxiii 23", database.index_text("Praça João XXIII"))
+        self.assertEqual("rua primeiro 1 de maio", database.index_text("Rua Primeiro de Maio"))
+        self.assertEqual("rua 1o 1 de maio", database.index_text("Rua 1º de Maio"))
+        self.assertEqual("rua dom pedro segundo 2", database.index_text("Rua Dom Pedro Segundo"))
+        self.assertEqual("rua v", database.index_text("Rua V"))
+        self.assertEqual("rua um", database.index_text("Rua Um"))
+
 
 if __name__ == "__main__":
     unittest.main()

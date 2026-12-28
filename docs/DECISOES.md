@@ -1,7 +1,7 @@
 # Decisões
 
 Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
-2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e em 2026-12-28 (D20 e D21). Todas as propostas abaixo foram
+2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e em 2026-12-28 (D20 a D22). Todas as propostas abaixo foram
 aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
 
 ## Resumo
@@ -29,6 +29,7 @@ aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D1
 | D19 | Quadra e lote (2026-12-25) | No DF, as quadras, os conjuntos e os blocos do CNEFE entram como ruas; na busca, a quadra e o lote que não estão no pacote saem da conta |
 | D20 | A trava das buscas e o mapa que muda (2026-12-28) | Até 2% das buscas de conferência podem falhar, como aviso; município, CEP e km de rodovia, nunca |
 | D21 | O bairro do Censo (2026-12-28) | Sem área de bairro no mapa, vale o bairro que os endereços do Censo em volta dizem; onde os dois discordam, o registro se acha pelos dois |
+| D22 | O número dentro do nome (2026-12-28) | "Rua Vinte e Cinco de Março", "Praça João XXIII" e "Rua Primeiro de Maio" se acham também em algarismo |
 
 ## D1: repositório público
 
@@ -362,6 +363,36 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   achavam deixaram de se achar. E "rua 10 setor oeste", sem a cidade, traz antes a "Rua 10 Oeste, Setor Sul", de
   Goianésia: a ordem conta as palavras do nome da rua e não as do bairro.
 - **Para quem lê os pacotes.** Nada muda no formato: há mais linhas em `district`, e mais palavras em `item_text.area`.
+
+## D22: o número dentro do nome (2026-12-28)
+
+- **O que acontecia.** O índice tinha as duas formas só do número de uma palavra ("Rua Quatorze" e "Rua 14"). Quem
+  digitava "rua 25 de março", em São Paulo, não achava a Rua Vinte e Cinco de Março; "rua 1º de maio" não achava nada
+  onde o mapa escreve "Rua Primeiro de Maio"; e "praça joão 23" trazia o número 23 de outra Praça João. Nas 1,6 milhão
+  de ruas da geração 2026-12-08-ce43353d, 6 mil com número composto, 8 mil com ordinal e 5 mil com romano não se
+  achavam pelo algarismo.
+- **A regra** (`sabia/numerals.py`). O nome vai para o índice com o algarismo junto quando traz um número de mais de uma
+  palavra, um romano de II a XXXIX, o dia primeiro do mês ou o ordinal ou a letra que fecha o nome de um rei ou de um
+  papa ("Dom Pedro Segundo", "Pio X"). A letra sozinha é o nome da rua ("Rua V"), e o bem-te-vi não é o sexto. "1ª" e
+  "primeira", e o romano digitado ("xv" por "15"), são linhas novas de `word_form`.
+- **A ordem.** Escrito de um jeito ou de outro, o nome vale o mesmo; e o número que é do nome não é o da casa.
+- **O CNEFE** mistura as formas: em três estados, 107 ruas "PRIMEIRO DE", 64 "1 DE" e 53 "UM DE" algum mês. A mesma
+  função passou a casar a rua dele com a do mapa: a 1ª, a 5ª e as outras avenidas de Goiânia ganharam os números.
+- **Medido** nas ruas com esses nomes, digitadas em algarismo (250 de cada estado; em Goiás, com a cidade e sem posição):
+
+  | | Entre as 10 primeiras | Em primeiro | Nada |
+  |---|---:|---:|---:|
+  | Antes | 54% | 26% | 25% |
+  | Pacote novo, com a busca de antes | 95% | 52% | 0% |
+  | Pacote e busca novos | 99% | 61% | 0% |
+
+  Sem a cidade, com a posição: 17%, 23% e 100% entre as 10 primeiras. No Acre, em Alagoas e na Paraíba, de 66% a 77%
+  para 100%. Com números de casa, 50 ruas a mais e 4 a menos em Goiás; 68 e 4 em Alagoas.
+- **O que falta.** "rua vinte e cinco de março", digitada por extenso, não acha a "Rua 25 de Março": com o algarismo
+  escrito por extenso no índice, "rua cinco" traria a Rua 25.
+- **Para quem lê os pacotes.** O formato não muda, e quem ainda busca como antes já acha essas ruas; para a ordem, o
+  porte repete `database.index_text`, `search.name_score`, `search.name_cover` e o critério do número que é do nome
+  ([`CONSUMO.md`](CONSUMO.md)).
 
 ## Medições (2026-10-01 a 2026-10-05)
 

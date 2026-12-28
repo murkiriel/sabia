@@ -613,5 +613,67 @@ class WhichStreetTest(unittest.TestCase):
         self.assertIsNone(search.which_street(self.db, LAT - 0.4, LNG - 0.2))
 
 
+class NumbersInNamesTest(unittest.TestCase):
+    """O nome por extenso ou em romano e a busca em algarismo (sabia/numerals.py)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        osm = OsmBuilder()
+        names = {"Rua Vinte e Cinco de Março": "primary", "Rua 25 de Março": "residential", "Rua Vinte": "residential",
+                 "Rua Cinco de Março": "residential", "Rua Quinze de Novembro": "residential", "Rua 1": "residential",
+                 "Rua Primeiro de Maio": "primary", "Rua Dom Pedro II": "residential", "Rua Dom Pedro": "primary",
+                 "Praça João XXIII": "residential", "Praça João Pessoa": "primary",
+                 "Primeira Travessa São José": "residential", "2ª Travessa São José": "residential"}
+        for n, (name, highway) in enumerate(names.items()):
+            osm.street((LAT - 0.015 * n, LNG), 400, name, highway=highway)
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        for item in items["GO"]:
+            if item.name in ("Praça João Pessoa", "Rua Dom Pedro"):   # têm o 23 e o 2 na escada
+                item.numbers = records.Ladder([(n % 2, 0, n, item.lat, item.lng) for n in (2, 40, 1, 41)])
+        cls.path = folder / "sabia-GO.sqlite"
+        meta = {"build_id": "x", "osm_timestamp": "y"}
+        database.write_state(cls.path, "GO", items["GO"], [], [], MUNICIPALITIES, meta)
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def names(self, query, n=10):
+        return [r.label.replace(", Goiânia", "") for r in search.search(self.db, query, limit=n)]
+
+    def test_the_date_in_words_is_as_good_as_in_digits(self):
+        """A mais importante vem antes: por extenso, ela sumia da busca ("rua 25 de marco sao paulo")."""
+        self.assertEqual(["Rua Vinte e Cinco de Março", "Rua 25 de Março"], self.names("rua 25 de marco"))
+        self.assertEqual(["Rua Vinte e Cinco de Março", "Rua 25 de Março"], self.names("rua 25 de marco goiania"))
+
+    def test_part_of_a_number_is_another_number(self):
+        """O "5" casa com o "cinco" de "vinte e cinco", mas a Rua Cinco vem antes, mesmo menos importante."""
+        self.assertEqual("Rua Cinco de Março", self.names("rua 5 de marco goiania")[0])
+        self.assertEqual("Rua Vinte", self.names("rua 20 goiania")[0])
+
+    def test_the_first_of_may(self):
+        for query in ("rua 1 de maio", "rua 1º de maio", "rua primeiro de maio"):
+            self.assertEqual(["Rua Primeiro de Maio"], self.names(query), query)
+        self.assertEqual("Rua 1", self.names("rua 1 goiania")[0])
+
+    def test_a_roman_numeral_is_not_the_house_number(self):
+        """"praca joao 23" é a João XXIII, não o número 23 da João Pessoa."""
+        self.assertEqual("Praça João XXIII", self.names("praca joao 23")[0])
+        self.assertEqual("Rua Dom Pedro II", self.names("rua dom pedro 2")[0])
+        self.assertEqual("Praça João Pessoa, 23", self.names("praca joao pessoa 23")[0])
+
+    def test_a_roman_numeral_typed(self):
+        self.assertEqual(["Rua Quinze de Novembro"], self.names("rua xv de novembro"))
+
+    def test_ordinals(self):
+        self.assertEqual(["Primeira Travessa São José"], self.names("1a travessa sao jose"))
+        self.assertEqual(["2ª Travessa São José"], self.names("segunda travessa sao jose"))
+
+
 if __name__ == "__main__":
     unittest.main()

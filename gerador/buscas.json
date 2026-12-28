@@ -410,7 +410,7 @@
   {"top": 3, "uf": "SP", "query": "av guarulhos 1407 guarulhos", "name": "Avenida Guarulhos", "house_number": 1407, "municipality": "Guarulhos", "lat": -23.4807, "lng": -46.5402, "radius_m": 150},
   {"top": 3, "uf": "SP", "query": "avenida 9 de julho 3000 sao paulo", "name": "Avenida Nove de Julho", "house_number": 3000, "municipality": "São Paulo", "lat": -23.5665, "lng": -46.6588, "radius_m": 150},
   {"top": 3, "uf": "SP", "query": "av reboucas 1000 sao paulo", "name": "Avenida Rebouças", "house_number": 1000, "municipality": "São Paulo", "lat": -23.5605, "lng": -46.6716, "radius_m": 150},
-  {"top": 3, "uf": "SP", "query": "rua vinte e cinco de marco 700 sao paulo", "name": "Rua Vinte e Cinco de Março", "house_number": 700, "municipality": "São Paulo", "lat": -23.5439, "lng": -46.6319, "radius_m": 150},
+  {"top": 3, "uf": "SP", "query": "rua 25 de marco 700 sao paulo", "name": "Rua Vinte e Cinco de Março", "house_number": 700, "municipality": "São Paulo", "lat": -23.5439, "lng": -46.6319, "radius_m": 150},
   {"top": 3, "uf": "SP", "query": "rua augusta 1508", "near": [-23.5614, -46.6559], "name": "Rua Augusta", "house_number": 1508, "municipality": "São Paulo", "lat": -23.5567, "lng": -46.6586, "radius_m": 150},
   {"top": 3, "uf": "SP", "query": "avenida paulista 900", "near": [-23.5614, -46.6559], "name": "Avenida Paulista", "house_number": 900, "municipality": "São Paulo", "lat": -23.5658, "lng": -46.6516, "radius_m": 150},
   {"top": 1, "uf": "SP", "query": "parque ibirapuear", "name": "Parque Ibirapuera", "kind": "tourism=attraction", "municipality": "São Paulo"},

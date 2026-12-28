@@ -67,7 +67,8 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
 6. **Alternativas de cada palavra** (`word_form`): a própria palavra; nas linhas `abbr`, a forma por extenso de uma
    abreviação digitada ("dr" → "doutor") e, no outro sentido, a abreviação de uma palavra digitada por extenso
    ("capitao" → "cap"), esta **só como palavra inteira** (para "setor" → "st" não casar com "styles"); as linhas
-   `form` e `number`, estas também **só como palavra inteira** ("10" casa com "dez", nunca com "dezesseis").
+   `form` e `number`, estas também **só como palavra inteira** ("10" casa com "dez", nunca com "dezesseis"; "1a", com
+   "primeira"; "xv", com "15").
 7. **Número da casa:** o último número da busca, quando vem depois de outra palavra, é o número da casa ("rua 10,
    152, setor oeste"; "rua 10 nº 152": `n`, `no`, `nr`, `num` e `numero` logo antes dele saem junto). Não é número da
    casa o que vem logo depois de uma palavra que leva número no nome (`rua`, `avenida`, `quadra`, `lote`, `km`, `br`,
@@ -108,12 +109,15 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
 
 9. **Ordenar**, nesta ordem de critérios:
    1. quantas palavras da busca casam com uma palavra do **nome** (com as alternativas; a categoria conta uma vez,
-      pelo `kind` ou pela palavra dela no nome, menos na busca só pela categoria com a posição conhecida).
+      pelo `kind` ou pela palavra dela no nome, menos na busca só pela categoria com a posição conhecida). O nome vale
+      como vai para o índice (`database.index_text`), com cada número nas duas formas: "rua 25 de marco" casa inteira
+      com a Rua Vinte e Cinco de Março.
       As palavras do município citado não contam aqui, a não ser que a busca seja só o nome dele; o número da casa
       também não. Se as palavras do município também estão antes dele ("avenida itapemirim 30 itapemirim"), as
       primeiras são do nome da rua e contam: só a última de cada uma diz a cidade.
-      O registro (menos ponto de interesse) que casou a busca **inteira**, com o número, e tem esse número como palavra
-      do nome ganha uma palavra a mais, e o número não é uma porta dele: "qng 42" é a QNG 42, e não a QNG 8 no 42;
+      O registro (menos ponto de interesse) que casou a busca **inteira**, com o número, e tem esse número no nome, do
+      mesmo jeito, ganha uma palavra a mais, e o número não é uma porta dele: "qng 42" é a QNG 42, e não a QNG 8 no
+      42; "praca joao 23" é a Praça João XXIII;
    2. registros do município citado primeiro (ou cujo nome tem as palavras dele: "avenida anapolis" é também a
       Avenida Anápolis de Goiânia; com o nome repetido, "avenida anapolis 30 anapolis", só os do município);
    3. a rua que tem o número da casa na escada;
@@ -123,7 +127,9 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
       - `W_FULL` 0,2 × o casamento das palavras da busca, **em ordem**, com o nome (sem as palavras vazias), contando
         as do município citado: 1 o nome é a busca, palavra por palavra inteira; 2/3 o nome começa com ela (ou é ela
         com a última palavra pela metade); 1/3 ela está no meio do nome; 0 o resto. Com categoria, o nome igual às
-        outras palavras sem a da categoria também vale 1 ("posto ipiranga" e o posto chamado "Ipiranga");
+        outras palavras sem a da categoria também vale 1 ("posto ipiranga" e o posto chamado "Ipiranga"). O nome é
+        lido como está escrito e com os números em algarismo (`numerals.in_digits`), e vale a leitura que casa
+        melhor, aqui, em `W_NAME` e em `W_COVER`;
       - `W_NAME` 0,4 × o mesmo casamento sem as palavras do município citado;
       - `W_MUNICIPALITY` 0,1 × a fração das palavras do município citado que estão no nome;
       - `W_COVER` 0,2 × a fração das palavras do nome (sem as vazias) que alguma palavra da busca casa (o nome

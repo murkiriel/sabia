@@ -56,7 +56,7 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
 | `fn` | `args` | `expected` | Na referência |
 |---|---|---|---|
 | `fold` | `text` | texto dobrado | `text.fold` |
-| `index_text` | `name` | o nome como vai para o índice, com a outra forma dos números | `database.index_text` (o critério 1 da ordem casa com ele) |
+| `index_text` | `name` | o nome como vai para o índice, com a outra forma dos números | `database.index_text`, com `numerals.find` (o critério 1 da ordem casa com ele) |
 | `edit_distance` | `a`, `b` | inteiro | `search.edit_distance` |
 | `max_errors` | `length` | erros aceitos pelo tamanho | `search.max_errors` |
 | `same_sound` | `a`, `b` (uma letra) | booleano | `search._same_sound` |
@@ -314,7 +314,12 @@ Os casos das funções puras cobrem estes pontos:
   separam palavras, "ß", "æ", "ø" e "đ" ficam. Os casos de outras escritas são `informative`.
 - **Números:** "dígito" é o decimal do Unicode, como o `str.isdigit` do Python (na prática, 0 a 9 depois do `fold`);
   um número por extenso casa só inteiro ("10" e "dez", nunca "dezesseis"); no índice, "um" e "uma" não ganham o "1"
-  (`index_text("Rua Um")` é `"rua um"`), só o "1" ganha o "um".
+  (`index_text("Rua Um")` é `"rua um"`), só o "1" ganha o "um". A exceção é o dia primeiro: `"Rua Um de Maio"` é
+  `"rua um 1 de maio"`.
+- **O número de mais de uma palavra, o romano e o ordinal** (`numerals.find`): o algarismo entra depois da última palavra
+  do número, e as formas de cada palavra continuam (`"rua vinte 20 e cinco 5 25 de marco"`). "Quinze Dezesseis" são dois
+  números; o romano de uma letra só conta no fim do nome, depois de "Pedro", "João", "Paulo" ou "Pio"; e o "vi" de
+  "Bem-te-vi" não conta. `name_score` e `name_cover` leem o nome dos dois jeitos e ficam com o melhor.
 - **Distância de edição:** a de transposição simples (OSA), não a de Damerau completa: `edit_distance("ca", "abc")` é 3.
 - **Tamanhos por code point**, não por unidade UTF-16 (`String.length` do Kotlin e do JavaScript), em `max_errors`, no
   prefixo da última palavra e no desempate pelo tamanho do nome.

@@ -125,7 +125,7 @@ dependências travadas do `requirements.txt` e sem dados baixados.
 | build | `sabia/street_lines.py` | O traçado de cada rua, simplificado a 10 m, para o "que rua é esta?" |
 | build | `sabia/cnefe.py`, `sabia/street_names.py` | A rua de cada endereço do CNEFE do Censo 2022, pelo nome e pelo traçado que passa ao lado, e a escada de números de cada rua (um zip por UF, 2,8 GB ao todo, lido uma vez, linha a linha) ([`docs/ENDERECOS.md`](../docs/ENDERECOS.md)) |
 | build | `sabia/osm_postal.py`, `sabia/postal_codes.py`, `sabia/postal_table.py` | O CEP: os do OpenStreetMap numa leitura própria do extrato (20 s); os do CNEFE na mesma leitura dos números, separados em arquivos temporários; em que ponto fica cada um; e a tabela, com a rua e o bairro do pacote ([`docs/CEP.md`](../docs/CEP.md)) |
-| build | `sabia/database.py` | Os bancos SQLite (FTS4, tabelas de busca de `sabia/search_rules.py`, `meta`) e a compactação zstd 19; formato em [`docs/FORMATO.md`](../docs/FORMATO.md) |
+| build | `sabia/database.py` | Os bancos SQLite (FTS4, tabelas de busca de `sabia/search_rules.py`, números dos nomes em algarismo de `sabia/numerals.py`, `meta`) e a compactação zstd 19; formato em [`docs/FORMATO.md`](../docs/FORMATO.md) |
 | build | `sabia/build.py` | A etapa inteira: lê o extrato uma vez, grava os bancos em `data/build/` e os pacotes e o `pacotes.json` em `data/dist/` |
 | validate | `sabia/validation.py` | As travas (abaixo) e o `data/dist/relatorio.json` |
 | conformance | `sabia/conformance.py` | O conjunto de conformidade da busca, `data/dist/sabia-conformidade.json.zst` e o `.sha256` ao lado, que sobem na release; a referência roda contra ele antes de gravar ([`docs/CONFORMIDADE.md`](../docs/CONFORMIDADE.md)) |
