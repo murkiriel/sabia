@@ -9,22 +9,20 @@
 # confere a data e para.
 # Três jobs: interval -> generate -> notify. O notify roda no fim de todo disparo agendado e mexe na issue fixa "Geração
 # falhando" (rótulo alerta-geracao): abre ou comenta quando o interval ou o generate falha ou é cancelado (passar do
-# tempo), fecha quando uma geração publica. Sem isso, as 12 gerações agendadas que falharam de 2026-11-04 a 2026-11-10 passaram sem ninguém saber. O que
-# este workflow não vê de dentro (ele desligado ou sem disparar, a publicação velha, uma cópia vencendo) é do vigia.yml.
+# tempo), fecha quando uma geração publica. Sem isso, as 12 gerações agendadas que falharam de 2026-11-04 a 2026-11-10
+# passaram sem ninguém saber. O que este workflow não vê de dentro (ele desligado ou sem disparar, a publicação velha,
+# uma cópia vencendo) é do vigia.yml.
 # Também pode ser disparado à mão (Actions -> gerar -> Run workflow), a qualquer momento; à mão, só publica se
 # "publish" for marcado; sem isso, gera e confere (os logs, o relatório das travas e as medições ficam nos artefatos).
 #
-# Medido no Actions (executor de 2 CPUs e 7,7 GiB de RAM; `/usr/bin/time -v` em data/tempo.txt, no artefato): a
-# geração publicada 2026-11-10-c17dff60 (run 42796975627) levou 90 min, com pico de RSS de 7.487.172 kB (7,1 GiB) e
-# até 7,5 GiB de swap; depois da redução de memória (commits 59c5176, f958a96 e ae20f4f; run 42882573549, sem
-# publicar), 75 min e 7.194.332 kB (6,9 GiB, o "pico" do log do build), com até 2,2 GiB de swap. O extrato do Brasil
-# tem ~2,3 GB e o pyosmium guarda as coordenadas dos nós na memória (SABIA_NODE_STORAGE muda); por isso o job tem
-# swap e registra memória, swap e disco a cada 30 s.
-# Essas medições são do executor de repositório privado, pequeno (2 CPUs, 7,7 GiB de RAM, ~14 GB livres em /). O
-# repositório é público desde 2026-11-11, e o GitHub dá a repositório público um executor maior (4 CPUs, 16 GB de
-# RAM, pela documentação dele), ainda não medido aqui: o swap e a limpeza de disco continuam, que não custam nada se
-# sobrar. O job libera espaço apagando ferramentas pré-instaladas e põe os dados e o swap no disco com mais espaço
-# livre (/ ou o disco temporário em /mnt, quando a máquina tem um), como os outros geradores do mesmo molde.
+# Medido no executor de repositório público (4 CPUs, 15 GiB de RAM, 85 GB livres em /, 114 depois da limpeza): a geração
+# publicada 2026-12-08-ce43353d (run 48190014522) levou 60 min, 64 com o resto do job, com pico de RSS de 8,2 GB e até
+# 8,4 GB em data/ (data/tempo.txt e data/recursos.log, no artefato). O extrato do Brasil tem ~2,3 GB e o pyosmium guarda
+# as coordenadas dos nós na memória (SABIA_NODE_STORAGE muda).
+# Até 2026-11-11 o repositório era privado, com um executor de 2 CPUs, 7,7 GiB de RAM e ~14 GB livres em /: 75 a 90 min,
+# 6,9 a 7,1 GiB de RSS e de 2,2 a 7,5 GiB de swap. É por ele que o job apaga ferramentas pré-instaladas, liga o swap,
+# põe os dois no disco com mais espaço livre (/ ou o temporário em /mnt, quando a máquina tem um) e registra memória,
+# swap e disco a cada 30 s: não custa nada se sobrar.
 # As actions vão fixadas pelo SHA do commit, com a tag em comentário só para ler: uma tag pode ser movida para outro
 # código. Para trocar de versão, resolva a tag nova até o commit (gh api repos/<dono>/<ação>/git/ref/tags/<tag>; se
 # for tag anotada, siga o objeto até o commit) e troque o SHA e o comentário juntos.
@@ -41,8 +39,9 @@ on:
         type: boolean
         default: false
 
+# Só o job generate escreve no repositório (a release, o catálogo), e só o notify nas issues.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: generate
@@ -80,8 +79,10 @@ jobs:
     if: needs.interval.outputs.run == 'true'
     # Imagem fixa, não ubuntu-latest: o passo que compila o SQLite 3.22 só foi pensado para a imagem testada.
     runs-on: ubuntu-24.04
-    # O máximo de um executor do GitHub, com folga: a geração do Brasil inteiro leva 75 a 90 min (medido acima).
+    # O máximo de um executor do GitHub, com folga: a geração do Brasil inteiro leva ~1 h (medido acima).
     timeout-minutes: 360
+    permissions:
+      contents: write
     env:
       PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
       SWAP_GB: "12"

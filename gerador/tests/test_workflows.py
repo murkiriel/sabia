@@ -176,8 +176,9 @@ class ScheduledGenerationTest(unittest.TestCase):
         return m.group(1) if m else ""
 
     def test_frees_disk_before_anything_else(self):
-        """O executor de repositório privado chegava com ~14 GB livres em / (o público, desde 2026-11-11, ainda não foi
-        medido): sem apagar as ferramentas que a geração não usa, o extrato, os bancos e o swap não cabem."""
+        """O executor de repositório privado chegava com ~14 GB livres em /: sem apagar as ferramentas que a geração não
+        usa, o extrato, os bancos e o swap não cabiam. O público (medido em 2026-12-08) tem ~100 GB, e a limpeza não
+        custa nada."""
         free = self.step("Liberar disco")
         self.assertIn("sudo rm -rf /usr/share/dotnet /usr/local/lib/android", free)
         self.assertIn("docker image prune", free)
@@ -245,7 +246,12 @@ class NotifyJobTest(unittest.TestCase):
     def test_only_this_job_writes_issues(self):
         self.assertRegex(self.notify, r"(?m)^    permissions:\n      contents: read\n      issues: write\n")
         self.assertNotIn("issues:", self.text.replace(self.notify, ""), "issues: write só no job notify")
-        self.assertRegex(self.text, r"(?m)^permissions:\n  contents: write\n\nconcurrency:")
+
+    def test_only_the_generation_writes_to_the_repository(self):
+        """O `interval` só lê uma data: o token dele, e o de um job novo, não escreve no repositório público."""
+        self.assertRegex(self.text, r"(?m)^permissions:\n  contents: read\n\nconcurrency:")
+        self.assertRegex(job(self.text, "generate"), r"(?m)^    permissions:\n      contents: write\n    env:")
+        self.assertEqual(1, len(re.findall(r"(?m)^\s+contents: write$", self.text)))
 
     def test_needs_no_dependency_install(self):
         """Só a stdlib: o job não instala nada."""

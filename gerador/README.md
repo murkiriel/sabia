@@ -334,10 +334,12 @@ O job da geração liga 12 GB de swap (`SWAP_GB`), instala as dependências e o 
 inteiro (sem `--osm-file` nem `--states`), guarda como artefato os logs, o `relatorio.json` das travas, o
 `geracao.json` e as medições de memória, swap e disco a cada 30 s, e publica pelo
 `scripts/publish.py --release --commit --push`. O repositório das releases é o do próprio Actions
-(`GITHUB_REPOSITORY`). Medido no Actions (executor de 2 CPUs e 7,7 GiB de RAM): a geração publicada
-2026-11-10-c17dff60 levou 90 min, com pico de 7,1 GiB de RSS e até 7,5 GiB de swap; depois da redução de memória
-(`sabia/memory.py`, leitura do extrato em duas passadas), 75 min e 6,9 GiB, com até 2,2 GiB de swap. Os números de
-cada run estão no comentário do começo do workflow e no artefato `relatorio-da-geracao`.
+(`GITHUB_REPOSITORY`). Só ele escreve no repositório: o token dos outros jobs só lê (e o do `notify` mexe nas issues).
+Medido no executor de repositório público (4 CPUs, 15 GiB de RAM, 114 GB livres depois da limpeza): a geração publicada
+2026-12-08-ce43353d levou 60 min, com pico de 8,2 GB de RSS e até 8,4 GB em `data/`. No de repositório privado, até
+2026-11-11 (2 CPUs e 7,7 GiB), foram 90 min, 7,1 GiB e até 7,5 GiB de swap, e 75 min e 6,9 GiB depois da redução de
+memória (`sabia/memory.py`, leitura do extrato em duas passadas). Os números estão no comentário do começo do workflow e
+no artefato `relatorio-da-geracao` de cada run.
 
 ## Convenções
 
