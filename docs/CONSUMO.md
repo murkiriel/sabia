@@ -33,6 +33,26 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
 
 1. **Dobrar o texto** como o gerador: minúsculas, sem acento (decomposição NFKD sem as marcas), tudo o que não é letra
    ou dígito vira espaço.
+   **O estado no fim** ("Avenida Brasil, 100 - Jundiaí, Anápolis - GO"): todo registro é do estado do pacote
+   (`meta.uf`) e nenhum o diz, então, com ele, a busca não acharia nada. Se o texto termina com a sigla ou o nome desse
+   estado, com ou sem "brasil" ou "brazil" depois (`search.before_state`), procure (`search._readings`; os nomes de
+   lugar se comparam dobrados e já com os erros de digitação trocados):
+   - **só o que vem antes do estado**, se é a **sigla** e isso termina com o nome inteiro de um lugar do pacote
+     (`cls = 'place'`: cidade, vila, bairro): "campina grande pb", "hotel campina grande pb". O **nome** do estado é
+     também o de ruas, bairros e hotéis: com ele, isso tem de ser, inteiro, o nome de um município ou de uma cidade ou
+     vila (`place=city`, `place=town`, `place=village`: "campina grande paraiba", "trancoso bahia"), ou terminar com o
+     de um município, com mais que o tipo de uma rua antes ("rua 2 campina grande paraiba", mas não "avenida campina
+     grande paraiba");
+   - São Paulo, Rio de Janeiro e Goiás são também **cidades**, e nesses estados o nome do estado pode ser o dela. O
+     município que tem o nome de um bairro (`district`) dessa cidade cai no caso seguinte: "pacaembu sao paulo" é o da
+     capital. E, com uma rua antes do município, o texto inteiro vem primeiro, sem o que se tenta quando nada se acha, e
+     só vale se o primeiro resultado é dessa cidade: "rua barao de mesquita rio de janeiro" fica na Tijuca, e "rua 90
+     goiania goias", em Goiânia;
+   - **senão, o texto inteiro**, com todos os passos, e, se ele não acha nada, o que vem antes do estado: "hotel
+     paraiba", "avenida paulista 1000 apto 51 sao paulo".
+
+   Com vários pacotes, no primeiro caso só responde o desse estado: nos outros, a sigla ainda seria uma palavra a
+   casar. Na base nada muda, porque o texto dela traz a sigla e o nome dos estados.
    **Erros de digitação** (com a tabela `vocab`; pacote sem ela, pule): cada palavra só de letras que não está em
    `vocab` nem nas tabelas de busca (`category`, as duas colunas de `word_form`, as palavras de `drop_prefix`, as
    palavras vazias, `n`/`no`/`nr`/`num`/`numero` e as que levam número no nome) é trocada pela mais parecida. A última
@@ -81,8 +101,23 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    palavras, no ponto do número; sem pedaço que o cerque, a rua continua no resultado, no ponto dela e sem número.
    Se nada foi achado e a busca traz um lote, uma quadra ou um apartamento seguido de número ou letra, procure de novo,
    até achar (`search.looser`): sem o apartamento (`UNIT_WORDS`) e com "lote N", "lt N" ou "casa N" trocado por "n N"
-   ("qr 425 conjunto 1 lote 14" → "qr 425 conjunto 1 n 14"); sem o lote; sem a quadra. Com vários pacotes, só passe ao
-   passo seguinte quando nenhum deles achou nada.
+   ("qr 425 conjunto 1 lote 14" → "qr 425 conjunto 1 n 14"); sem o lote; sem a quadra. Pule o texto em que, fora a
+   cidade, só sobrou um número: "quadra 138, 17, planaltina" não é a Rua 17. Com vários pacotes, só passe ao passo
+   seguinte quando nenhum deles achou nada.
+   **A rua perto do bairro** (`search._around_district`): se nem assim, e as palavras do fim, antes da cidade, são o nome
+   inteiro de um bairro de `district` (todas elas são dele e todas as dele estão ali, menos as vazias e, dele, o tipo
+   de `DISTRICT_FILLERS`; vale a sequência mais comprida), procure o que vem antes, com a cidade, e fique só com o que
+   está a até `DISTRICT_REACH_M` (1.000 m) do ponto do bairro. O bairro de uma rua é o do meio dela: "avenida t 63 setor
+   bueno goiania" não achava a avenida, que está no Jardim América. O ponto do bairro é a posição dessa busca, e a
+   distância até uma rua é a do traçado dela (os pedaços de `street_line` nos 9 quadrados em volta do ponto); sem o
+   número da casa, a rua vem no lugar do traçado mais perto do bairro (`street_lines.closest`), e não no meio dela. Sem
+   a cidade no texto, tente até `DISTRICT_TRIES` (3) bairros com o nome, do mais perto de quem procura (sem a posição,
+   do município mais importante), cada um com a cidade dele. Antes do bairro tem de haver um nome ou um número, e não só
+   o tipo da rua. Faça isso com o texto inteiro e, sem nada, com os de `looser`.
+   **A rua com nome de letra** (`search.letter_number`), por último: o número logo depois de uma letra solta é do nome
+   ("avenida t 63"), mas, se nada se achou, é o da casa. Ponha `n` antes do último número da busca ("rua b 100 goiania"
+   → "rua b n 100 goiania"), leia até `LETTER_ROWS` (50) resultados e fique só com os de nome acabado nessa letra: a Rua
+   B-5 é outra. Também com os textos de `looser` e, em cada um, primeiro a busca comum e depois a rua perto do bairro.
 8. **As consultas:** uma `MATCH` por combinação de alternativas (o gerador limita a 16), cada uma só com termos
    separados por espaço, que o FTS junta com AND. **Não use `OR` nem parênteses dentro de uma `MATCH`**: a precedência
    do OR muda entre a sintaxe padrão e a estendida do FTS, e o SQLite do aparelho pode ter qualquer uma das duas.

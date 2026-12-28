@@ -35,7 +35,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from . import database, geo, postal_search, ranks, search, search_rules, street_lines, validation
+from . import config, database, geo, postal_search, ranks, search, search_rules, street_lines, validation
 from .text import fold
 
 CONFORMANCE_VERSION = 1
@@ -71,6 +71,8 @@ KNOWN_GAPS = {"GO": ("-16.68, -49.25",)}
 # Endereços por quadra (D19): o número que é do nome da quadra, o lote, e a rua com quadra e lote.
 BLOCK_ADDRESSES = {"DF": ("sqn 305 bloco c", "qr 425 conjunto 1 lote 14", "sqs 111 bloco d apto 302 brasilia"),
                    "GO": ("rua 14 quadra 5 lote 3 goiania", "avenida t 63 qd 142 lt 10 goiania")}
+# A avenida que passa pelo bairro e tem o meio noutro, e a rua que o endereço põe no bairro vizinho (D24).
+DISTRICT_ADDRESSES = {"GO": ("avenida t 63 setor bueno goiania", "Avenida T-63, 1200 - Setor Bueno, Goiânia - GO")}
 # Os jeitos de escrever um CEP, em rodízio pela posição da UF.
 POSTAL_STYLES = ("{0}-{1}", "{0}{1}", "CEP {0}-{1}", "{0} {1}", "{2}.{3}-{1}")
 # A busca na base: além do município de cada UF, as rodovias federais.
@@ -198,10 +200,12 @@ def result_dict(r: search.Result) -> Dict[str, Any]:
 
 
 def trace(db, query: str, near: Optional[Tuple[float, float]], limit: int) -> Dict[str, Any]:
-    """As etapas da análise da busca de referência (search.search), na mesma ordem: o texto dobrado, corrigido
-    (erros de digitação), a troca forçada quando a busca não achou nada, e o que _parse tirou dele."""
+    """As etapas da análise da busca de referência (search.search), na mesma ordem: o texto dobrado, corrigido (já sem
+    o estado do fim, e com os erros de digitação trocados), a troca forçada quando a busca não achou nada, e o que
+    _parse tirou dele."""
     rules = search._Rules(db)
-    words = fold(query).split()
+    typed = fold(query).split()
+    words = search._answer(db, rules, typed, near, limit)[0]
     corrected = " ".join(rules.correct_words(words))
     used, forced = corrected, None
     if rules.has_vocab and not search._search(db, rules, corrected, near, limit):
@@ -210,7 +214,7 @@ def trace(db, query: str, near: Optional[Tuple[float, float]], limit: int) -> Di
             used = forced = candidate
     parsed = search._parse(rules, used)
     house = search.house_number_in(parsed.text)
-    return {"folded": " ".join(words), "corrected": corrected, "forced": forced, "words": parsed.words,
+    return {"folded": " ".join(typed), "corrected": corrected, "forced": forced, "words": parsed.words,
             "text": parsed.text, "kinds": parsed.kinds, "category_words": parsed.category_words,
             "municipality": rules.names.get(parsed.target) if parsed.target else None,
             "house_number": house[0] if house else None}
@@ -299,6 +303,9 @@ def constants_section() -> Dict[str, Any]:
         "postal_text_rows": search.POSTAL_TEXT_ROWS, "district_fillers": search.DISTRICT_FILLERS.split(),
         "postal_neighbors": postal_search.NEIGHBORS, "nearby_min_m": postal_search.NEARBY_MIN_M,
         "nearby_spreads": postal_search.NEARBY_SPREADS, "nearby_alone_m": postal_search.NEARBY_ALONE_M,
+        "states": config.STATES, "country_words": sorted(search.COUNTRY_WORDS), "town_kinds": sorted(search.TOWN_KINDS),
+        "district_reach_m": search.DISTRICT_REACH_M, "district_rows": search.DISTRICT_ROWS,
+        "district_tries": search.DISTRICT_TRIES, "letter_rows": search.LETTER_ROWS,
     }
 
 
@@ -361,6 +368,12 @@ _NAME_INPUTS = [
 _PARSE_INPUTS = ["cidade de goias", "posto de saude vila nova", "posto ipiranga", "ipiranga", "feira de santana",
                  "rua 10 aparecida de goiania", "avenida anhanguera goiania", "rua 90 goiania", "goiania",
                  "caixa eletronico", "drogasil centro", "de", "hospital de base brasilia", "municipio de anapolis"]
+_STATE_INPUTS = [("campina grande pb", "PB"), ("campina grande paraiba", "PB"), ("campina grande pb brasil", "PB"),
+                 ("natal rio grande do norte brazil", "RN"), ("pb", "PB"), ("paraiba", "PB"), ("campina grande", "PB"),
+                 ("campina grande pb", "PE"), ("campo grande mato grosso do sul", "MT"), ("avenida brasil", "GO"),
+                 ("sao paulo sao paulo", "SP"), ("hospital de base", "base"), ("", "GO")]
+_LETTER_NUMBER_INPUTS = ["rua b 100 goiania", "rua 17 a 40", "rua b n 100", "rua 10 100", "b 100", "avenida t 63",
+                         "avenida t 63 1200", "rua b"]
 _CORRECT_INPUTS = [("goiana", False, False), ("goiana", False, True), ("otel", False, False),
                    ("anhagu", True, False), ("beuno", False, False), ("xyz", False, False), ("postp", True, False),
                    ("socorro", False, False), ("pirenopols", False, False), ("brasilai", False, False),
@@ -395,6 +408,10 @@ def unit_inputs() -> List[Dict[str, Any]]:
         add("same_sound", {"a": a, "b": b})
     for q in _HOUSE_NUMBER_INPUTS:
         add("house_number_in", {"words": q.split()})
+    for q in _LETTER_NUMBER_INPUTS:
+        add("letter_number", {"words": q.split()})
+    for text, uf in _STATE_INPUTS:
+        add("before_state", {"words": text.split(), "uf": uf})
     for word, last in _OPTIONS_INPUTS:
         add("options", {"word": word, "last": last})
     for words, name, prefix_last in _NAME_INPUTS:
@@ -420,6 +437,7 @@ def unit_inputs() -> List[Dict[str, Any]]:
     line = [[-16.68, -49.26], [-16.68, -49.25], [-16.67, -49.25]]
     for lat, lng in [(-16.6801, -49.255), (-16.675, -49.2499), (-16.69, -49.27), (-16.68, -49.26)]:
         add("distance_to_line", {"lat": lat, "lng": lng, "coords": line})
+        add("closest", {"lat": lat, "lng": lng, "coords": line})
     scores: List[Dict[str, Any]] = [
         {"full": 3, "partial": 3, "rank": 149, "place_rank": 149, "mun_hits": 0, "mun_words": 0, "cover": 1.0,
          "distance_m": None},
@@ -478,6 +496,10 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
     if fn == "house_number_in":
         found = search.house_number_in(a["words"])
         return None if found is None else {"number": found[0], "words": found[1]}
+    if fn == "letter_number":
+        return search.letter_number(a["words"])
+    if fn == "before_state":
+        return search.before_state(a["words"], a["uf"])
     if fn == "ladder_position":
         return search.ladder_position(a["rungs"], a["number"])
     if fn == "cell":
@@ -490,6 +512,8 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
         return search._closeness(a["meters"])
     if fn == "distance_to_line":
         return street_lines.distance_to_line(a["lat"], a["lng"], [tuple(p) for p in a["coords"]])
+    if fn == "closest":
+        return street_lines.closest(a["lat"], a["lng"], [tuple(p) for p in a["coords"]])
     if fn == "score":
         return search.score(a["full"], a["partial"], a["rank"], a["place_rank"], a["mun_hits"], a["mun_words"],
                             a["cover"], a["distance_m"])
@@ -515,8 +539,8 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
     raise ValueError(f"função desconhecida: {fn}")
 
 
-UNIT_TOLERANCE = {"dist_m": 1e-6, "distance_to_line": 1e-6, "closeness": FLOAT_TOL, "score": FLOAT_TOL,
-                  "name_cover": FLOAT_TOL, "ladder_position": 1e-9}
+UNIT_TOLERANCE = {"dist_m": 1e-6, "distance_to_line": 1e-6, "closest": 1e-6, "closeness": FLOAT_TOL,
+                  "score": FLOAT_TOL, "name_cover": FLOAT_TOL, "ladder_position": 1e-9}
 
 
 def unit_cases(rules: Mapping[str, Any], fixtures: Mapping[str, Any]) -> List[Dict[str, Any]]:
@@ -684,6 +708,8 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
                     "LIMIT 1")
     if second:
         out.append({"type": "municipio", "query": fold(second[0])})
+        out.append({"type": "municipio_estado", "query": f"{second[0]} - {uf}"})
+        out.append({"type": "municipio_estado", "query": f"{second[0]}, {config.STATES[uf]}, Brasil"})
     out.append({"type": "normalizacao", "query": styled(capital, NORMALIZATION_STYLES[index % 4])})
     out.append({"type": "erro_digitacao", "query": typo(cap)})
     suburb = _one(db, "SELECT name FROM item WHERE municipality = ? AND kind IN ('place=suburb', "
@@ -706,6 +732,7 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
     out.append({"type": "frase_categoria", "query": PHRASE_ROTATION[index % len(PHRASE_ROTATION)], "near": near})
     house = _house_case(db, code, capital)
     out += house
+    out += [{"type": "numero_casa_estado", "query": f"{c['query']} {uf.lower()}"} for c in house[:1]]
     out += [c for c in (_house_variants(house[0], capital, near) if house else []) if _finds_house(db, c)]
     other = _one(db, "SELECT municipality, name FROM item WHERE kind = 'municipality' AND municipality != ? "
                      "ORDER BY rank DESC, id LIMIT 1", [code])
@@ -715,6 +742,7 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
     if road:
         out.append({"type": "rodovia", "query": f"{road[0].lower()} {fold(road[1])}"})
     out += [{"type": "quadra_lote", "query": query} for query in BLOCK_ADDRESSES.get(uf, ())]
+    out += [{"type": "rua_e_bairro", "query": query} for query in DISTRICT_ADDRESSES.get(uf, ())]
     for query in KNOWN_GAPS.get(uf, ()):
         out.append({"type": "lacuna", "query": query, "known_gap": True})
     return out

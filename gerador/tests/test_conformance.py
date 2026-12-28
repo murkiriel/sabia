@@ -211,7 +211,8 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([0.0], [c["near"][0] + 16.67 for c in searches.values() if c["id"] == "trava-GO-002"])
         types = {c["type"] for c in searches.values()}
         for t in ("municipio", "normalizacao", "erro_digitacao", "bairro", "rua", "prefixo", "categoria",
-                  "categoria_perto", "marca", "frase_categoria", "numero_casa", "numero_casa_perto", "lacuna"):
+                  "categoria_perto", "marca", "frase_categoria", "numero_casa", "numero_casa_perto", "lacuna",
+                  "municipio_estado", "numero_casa_estado", "rua_e_bairro"):
             self.assertIn(t, types)
         for c in searches.values():
             self.assertEqual({"order_exact", "same_set", "score_tol", "coord_tol_m", "distance_tol_m"},
@@ -228,6 +229,21 @@ class BuildTest(unittest.TestCase):
                                                                                        "house")))
         self.assertTrue(all(c.get("known_gap") and c["expected"] == [] for c in searches.values()
                             if c["type"] == "lacuna"))
+
+    def test_the_state_at_the_end_of_the_query(self):
+        """O município e a rua com o estado, escritos como num endereço: a resposta é a mesma de sem ele, e a etapa
+        que o tira aparece no `trace`."""
+        searches = {c["id"]: c for c in self.doc["search"]}
+        first, second = searches["GO-municipio_estado"], searches["GO-municipio_estado-2"]
+        self.assertEqual(("Anápolis - GO", "Anápolis, Goiás, Brasil"), (first["query"], second["query"]))
+        self.assertEqual(("anapolis go", "anapolis"), (first["trace"]["folded"], first["trace"]["corrected"]))
+        self.assertEqual("anapolis goias brasil", second["trace"]["folded"])
+        plain = next(c for c in searches.values() if c["type"] == "municipio" and c["query"] == "anapolis")
+        self.assertEqual([plain["expected"]] * 2, [first["expected"], second["expected"]])
+        self.assertEqual("Anápolis", plain["expected"][0]["name"])
+        house = searches["GO-numero_casa_estado"]
+        self.assertEqual("rua 10 4 goiania go", house["query"])
+        self.assertEqual(searches["GO-numero_casa"]["expected"], house["expected"])
 
     def test_a_house_number_the_reference_does_not_find_stays_out(self):
         found = {"type": "numero_casa_erro", "query": "rua 10 6 goiania"}

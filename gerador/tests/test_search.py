@@ -727,5 +727,282 @@ class CitedDistrictTest(unittest.TestCase):
         self.assertEqual({2}, {(r.criteria or {})["hits"] for r in found})
 
 
+class StateAtTheEndTest(unittest.TestCase):
+    """Endereço brasileiro termina com o estado ("Avenida Brasil, 100 - Jundiaí, Anápolis - GO"), que nenhum registro
+    do pacote dele tem no texto: todos são desse estado."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        towns = [Municipality("5208905", "Goiás", "GO", box(-50.2, -16.0, -50.0, -15.8)),
+                 Municipality("5218904", "Rubiataba", "GO", box(-49.9, -15.3, -49.7, -15.1))]
+        osm = OsmBuilder()
+        osm.node(-15.16, -49.80, place="town", name="Rubiataba", population="18000")
+        osm.multipolygon([(-15.93, -50.13), (-15.93, -50.12), (-15.92, -50.12), (-15.92, -50.13)], place="suburb",
+                         name="Rubiataba")
+        osm.node(-16.33, -48.95, place="city", name="Anápolis", population="390000")
+        osm.node(-15.93, -50.14, place="town", name="Goiás", population="22000")
+        osm.street((-16.32, -48.95), 400, "Avenida Brasil")
+        osm.node(-16.34, -48.96, amenity="university", name="Faculdade Anápolis GO")
+        osm.node(-16.30, -48.90, place="village", name="Souzânia")
+        osm.node(-16.301, -48.90, tourism="hotel", name="Pousada Goiás de Souzânia GO")
+        osm.node(LAT, LNG, tourism="hotel", name="Hotel Goiás")
+        osm.street((-15.94, -50.14), 400, "Rua Anápolis")       # na cidade de Goiás
+        for lat, lng, highway in ((-15.95, -50.14, "residential"), (-16.33, -48.96, "primary")):   # Goiás e Anápolis
+            osm.street((lat, lng), 300, "Rua Moretti Foggia", highway=highway)
+            osm.street((lat - 0.005, lng), 300, "Rua Barão de Anápolis", highway=highway)
+        osm.multipolygon([(-16.36, -48.99), (-16.36, -48.98), (-16.35, -48.98), (-16.35, -48.99)], place="suburb",
+                         name="Jardim Goiás")       # em Anápolis, com uma das duas
+        osm.street((-16.355, -48.988), 300, "Rua Dois")
+        osm.street((-16.28, -48.95), 300, "Rua Dois", highway="primary")
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        places = [*MUNICIPALITIES, *towns]
+        items = records.build(data, places, ["GO"])
+        found = districts.build(data, places, ["GO"])
+        districts.assign(items, found)
+        avenue = next(i for i in items["GO"] if i.name == "Avenida Brasil")
+        avenue.numbers = [(0, 0, 2, -16.32, -48.95), (0, 0, 200, -16.32, -48.948)]
+        cls.path = folder / "sabia-GO.sqlite"
+        meta = {"build_id": "x", "osm_timestamp": "y"}
+        database.write_state(cls.path, "GO", items["GO"], found["GO"], [], places, meta)
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def labels(self, query):
+        return [r.label for r in search.search(self.db, query)]
+
+    def test_the_city_and_its_state(self):
+        """Sem a regra, a faculdade com a sigla no nome vinha antes da cidade."""
+        for query in ("anapolis go", "Anápolis - GO", "Anápolis/GO", "Anápolis, Goiás", "Anápolis - GO, Brasil",
+                      "anapols go"):
+            self.assertEqual("Anápolis", self.labels(query)[0], query)
+
+    def test_the_state_changes_nothing_in_an_address(self):
+        for query in ("avenida brasil 100 anapolis", "av. Brasil, 100, Anápolis", "hotel souzania", "goiania"):
+            for state in (" - GO", " go brasil"):
+                self.assertEqual(self.labels(query), self.labels(query + state), query + state)
+        self.assertEqual("Avenida Brasil, 100, Anápolis", self.labels("Avenida Brasil, 100 - Anápolis - GO")[0])
+
+    def test_a_village_is_a_place_of_the_state(self):
+        for query in ("souzania go", "souzania goias"):
+            self.assertEqual("Souzânia, Anápolis", self.labels(query)[0], query)
+
+    def test_the_name_of_the_state_can_be_in_the_name(self):
+        """"Goiás" é o hotel e a cidade, até onde a busca inteira acha alguma coisa."""
+        self.assertEqual("Hotel Goiás, Goiânia", self.labels("hotel goias")[0])
+        self.assertEqual("Goiás", self.labels("cidade de goias")[0])
+        self.assertEqual("Avenida Brasil, 100, Anápolis", self.labels("avenida brasil 100 anapolis goias")[0])
+        self.assertEqual("Avenida Brasil, Anápolis", self.labels("avenida brasil goias")[0])
+
+    def test_a_street_named_like_a_city_in_the_city_named_like_the_state(self):
+        """"rua campinas sao paulo" é uma rua da capital; "rua 90 campinas sao paulo", uma rua de Campinas."""
+        self.assertEqual("Rua Anápolis, Goiás", self.labels("rua anapolis goias")[0])
+        self.assertEqual(["Rua Dois, Anápolis", "Rua Dois, Jardim Goiás, Anápolis"],
+                         self.labels("rua dois anapolis goias"))
+        self.assertEqual("Rua Dois, Jardim Goiás, Anápolis", self.labels("rua dois jardim goias")[0])
+        # "rua barao de mesquita rio de janeiro" é a rua da Tijuca, e não uma rua de Mesquita
+        self.assertEqual("Rua Barão de Anápolis, Goiás", self.labels("rua barao de anapolis goias")[0])
+        self.assertEqual("Rua Barão de Anápolis, Anápolis", self.labels("rua barao de anapolis go")[0])
+
+    def test_the_city_named_like_the_state_stays_when_the_unit_leaves(self):
+        """"avenida paulista 1000 apto 51 sao paulo": sem o apartamento, a cidade ainda é a digitada."""
+        self.assertEqual("Rua Moretti Foggia, Goiás", self.labels("rua moretti foggia goias")[0])
+        for query in ("rua moretti foggia apto 5 goias", "Rua Moretti Foggia, Qd. 3, Lt. 7, Goiás"):
+            self.assertEqual("Rua Moretti Foggia, Goiás", self.labels(query)[0], query)
+
+    def test_the_name_of_the_state_after_a_city(self):
+        """"Rua Dois, Anápolis, Paraíba" não é a Rua Dois da Vila Paraíba: o nome do estado, que aqui não é o de uma
+        cidade, vem depois de um município."""
+        osm = OsmBuilder()
+        osm.multipolygon([(-16.33, -48.95), (-16.33, -48.94), (-16.32, -48.94), (-16.32, -48.95)], place="suburb",
+                         name="Vila Paraíba")
+        osm.street((-16.325, -48.948), 300, "Rua Dois")
+        osm.street((-16.28, -48.95), 300, "Rua Dois", highway="primary")
+        with tempfile.TemporaryDirectory() as tmp:
+            data = osm_reader.read(osm.write(Path(tmp) / "x.osm.pbf"))
+            items = records.build(data, MUNICIPALITIES, ["GO"])
+            found = districts.build(data, MUNICIPALITIES, ["GO"])
+            districts.assign(items, found)
+            path = Path(tmp) / "sabia-PB.sqlite"
+            meta = {"build_id": "x", "osm_timestamp": "y"}
+            database.write_state(path, "PB", items["GO"], found["GO"], [], MUNICIPALITIES, meta)
+            db = sqlite3.connect(path)
+            try:
+                for query in ("rua dois anapolis", "rua dois anapolis paraiba", "rua dois anapolis pb"):
+                    self.assertEqual(["Rua Dois, Anápolis", "Rua Dois, Vila Paraíba, Anápolis"],
+                                     [r.label for r in search.search(db, query)], query)
+                self.assertEqual(["Rua Dois, Vila Paraíba, Anápolis"],
+                                 [r.label for r in search.search(db, "rua dois vila paraiba")])
+            finally:
+                db.close()
+
+    def test_a_district_of_the_city_named_like_the_state(self):
+        """"pacaembu sao paulo" é o bairro da capital, e não o município do interior. Com a sigla não há dúvida."""
+        self.assertEqual("Rubiataba, Goiás", self.labels("rubiataba goias")[0])
+        self.assertEqual("Rubiataba", self.labels("rubiataba go")[0])
+
+    def test_another_state_is_just_a_word(self):
+        self.assertEqual([], self.labels("anapolis sp"))
+        self.assertEqual((["anapolis"], True), search.before_state(["anapolis", "go"], "GO"))
+        self.assertEqual(([], False), search.before_state(["anapolis", "sp"], "GO"))
+        self.assertEqual(([], False), search.before_state(["go"], "GO"))
+        self.assertEqual(([], False), search.before_state(["hospital", "de", "base"], "base"))
+
+
+class AroundDistrictTest(unittest.TestCase):
+    """O bairro de uma rua no pacote é um só, o do meio dela. A avenida que atravessa outro, e a rua que quem escreve o
+    endereço põe no bairro vizinho, não tinham resultado nenhum com o nome dele na busca."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        osm = OsmBuilder()
+        # o último, em Anápolis
+        for name, lat, lng, size in (("Setor Bueno", LAT, LNG, 0.01), ("Jardim América", LAT, LNG + 0.02, 0.01),
+                                     ("13 de Julho", LAT + 0.011, LNG + 0.006, 0.004),
+                                     ("Setor Bueno", -16.34, -48.96, 0.01)):
+            osm.multipolygon([(lat, lng), (lat, lng + size), (lat + size, lng + size), (lat + size, lng)],
+                             place="suburb", name=name)
+        # começa a 320 m do ponto do Setor Bueno e tem o meio a 2,2 km dele, no Jardim América
+        osm.street((LAT + 0.005, LNG + 0.008), 3800, "Avenida T-63", highway="primary")
+        osm.street((LAT + 0.04, LNG + 0.005), 300, "Rua das Acácias")                     # a 4 km do Setor Bueno
+        osm.street((LAT + 0.005, LNG + 0.012), 300, "Rua Curitiba")
+        osm.street((LAT + 0.05, LNG + 0.05), 300, "Rua Curitiba")                         # a outra, a 7 km
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        found = districts.build(data, MUNICIPALITIES, ["GO"])
+        districts.assign(items, found)
+        avenue = next(i for i in items["GO"] if i.name == "Avenida T-63")
+        avenue.numbers = [(0, 0, 2, LAT + 0.005, LNG + 0.008), (0, 0, 1200, LAT + 0.005, LNG + 0.019),
+                          (0, 0, 3800, LAT + 0.005, LNG + 0.0435)]
+        cls.path = folder / "sabia-GO.sqlite"
+        meta = {"build_id": "x", "osm_timestamp": "y"}
+        lines = street_lines.build(items["GO"], data)
+        database.write_state(cls.path, "GO", items["GO"], found["GO"], lines, MUNICIPALITIES, meta)
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def labels(self, query, near=None):
+        return [r.label for r in search.search(self.db, query, near=near)]
+
+    def test_the_avenue_that_crosses_the_cited_district(self):
+        for query in ("avenida t 63 setor bueno goiania", "Av. T-63 - Bueno, Goiânia", "avenida t 63 setor bueno"):
+            self.assertEqual(["Avenida T-63, Jardim América, Goiânia"], self.labels(query), query)
+        self.assertEqual(["Avenida T-63, 102, Jardim América, Goiânia"],
+                         self.labels("Avenida T-63, 102 - Setor Bueno, Goiânia - GO"))
+        self.assertEqual([], self.labels("Avenida T-63, 3800 - Setor Bueno, Goiânia"), "o número é longe dali")
+
+    def test_the_place_of_the_street_is_the_one_near_the_district(self):
+        """Quem diz o bairro quer a avenida ali, e não no meio dela, a 2 km. Com o número, o ponto é o dele."""
+        found = search.search(self.db, "avenida t 63 setor bueno goiania")[0]
+        self.assertLess(geo.dist_m(found.lat, found.lng, LAT + 0.005, LNG + 0.008), 5.0)
+        found = search.search(self.db, "avenida t 63 602 setor bueno goiania")[0]
+        self.assertAlmostEqual(LNG + 0.0135, found.lng, 4)
+
+    def test_block_lot_and_unit_leave_too(self):
+        self.assertEqual(["Avenida T-63, Jardim América, Goiânia"],
+                         self.labels("Avenida T-63, Qd. 5, Lt. 102 - Setor Bueno, Goiânia"))
+        self.assertEqual(["Avenida T-63, 102, Jardim América, Goiânia"],
+                         self.labels("avenida t 63 102 apto 5 setor bueno goiania"))
+
+    def test_a_district_named_with_a_number(self):
+        self.assertEqual(["Avenida T-63, 102, Jardim América, Goiânia"],
+                         self.labels("avenida t 63 102 13 de julho goiania"))
+
+    def test_only_what_is_near_the_district(self):
+        self.assertEqual([], self.labels("rua das acacias setor bueno goiania"))
+        self.assertEqual(["Rua Curitiba, Goiânia"], self.labels("rua curitiba setor bueno goiania"))
+
+    def test_the_district_of_the_cited_city(self):
+        """O Setor Bueno de Anápolis não serve para uma rua de Goiânia, nem o de Goiânia para a busca em Anápolis."""
+        self.assertEqual([], self.labels("avenida t 63 setor bueno anapolis"))
+        # sem a cidade, vale o bairro que tem a rua por perto, a começar pelo mais perto de quem procura
+        self.assertEqual(["Avenida T-63, Jardim América, Goiânia"],
+                         self.labels("avenida t 63 setor bueno", (-16.33, -48.95)))
+
+    def test_the_distance_is_from_who_searches(self):
+        near = (LAT, LNG + 0.05)
+        found = search.search(self.db, "rua curitiba setor bueno goiania", near=near)
+        self.assertAlmostEqual(geo.dist_m(found[0].lat, found[0].lng, *near), found[0].distance_m or 0.0, 3)
+
+    def test_a_district_with_nothing_before_it_is_not_a_street(self):
+        """"rua setor bueno" não diz rua nenhuma: não vira qualquer rua por perto."""
+        self.assertEqual([], self.labels("rua setor bueno goiania"))
+
+
+class LetterStreetTest(unittest.TestCase):
+    """"Rua B, 100": o número depois de uma letra solta quase sempre é do nome ("avenida t 63"), e as ruas com nome de
+    letra não se achavam com o número da casa. São 4% dos endereços com número de Goiás."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        osm = OsmBuilder()
+        for name, lng in (("Setor Bueno", LNG), ("Jardim América", LNG + 0.012)):
+            osm.multipolygon([(LAT, lng), (LAT, lng + 0.01), (LAT + 0.01, lng + 0.01), (LAT + 0.01, lng)],
+                             place="suburb", name=name)
+        streets = {"Rua B": (LAT + 0.005, LNG + 0.0125, "residential"),
+                   "Rua B-5": (LAT + 0.006, LNG + 0.0125, "primary"),
+                   "Rua 17 A": (LAT + 0.007, LNG + 0.014, "residential"), "Rua 17": (LAT + 0.03, LNG, "residential"),
+                   "Avenida T-9": (LAT + 0.008, LNG + 0.014, "primary")}
+        for name, (lat, lng, highway) in streets.items():
+            osm.street((lat, lng), 400, name, highway=highway)
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        found = districts.build(data, MUNICIPALITIES, ["GO"])
+        districts.assign(items, found)
+        for item in items["GO"]:
+            if item.name in streets:
+                lat, lng, _ = streets[item.name]
+                item.numbers = [(side, 0, n, lat, lng + n / 100_000) for side in (0, 1) for n in (2 + side, 200 + side)]
+        cls.path = folder / "sabia-GO.sqlite"
+        meta = {"build_id": "x", "osm_timestamp": "y"}
+        lines = street_lines.build(items["GO"], data)
+        database.write_state(cls.path, "GO", items["GO"], found["GO"], lines, MUNICIPALITIES, meta)
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def labels(self, query):
+        return [r.label for r in search.search(self.db, query)]
+
+    def test_the_house_number_after_the_letter(self):
+        """Só a rua com o nome acabado na letra: a Rua B-5 também tem o 100, e é outra."""
+        for query in ("rua b 100 goiania", "Rua B, 100, Goiânia - GO", "rua b 100", "rua b, 100 apto 3, goiania"):
+            self.assertEqual(["Rua B, 100, Jardim América, Goiânia"], self.labels(query), query)
+        self.assertEqual(["Rua 17 A, 40, Jardim América, Goiânia"], self.labels("rua 17 a 40 goiania"))
+
+    def test_near_the_cited_district(self):
+        self.assertEqual(["Rua B, 100, Jardim América, Goiânia"], self.labels("Rua B, 100 - Setor Bueno, Goiânia"))
+
+    def test_the_number_of_the_name_is_not_a_house(self):
+        self.assertEqual(["Avenida T-9, Jardim América, Goiânia"], self.labels("avenida t 9 goiania"))
+        self.assertEqual([], self.labels("avenida t 63 goiania"), "o 63 da T-9 não é a Avenida T-63")
+
+    def test_letter_number(self):
+        self.assertEqual((["rua", "b", "n", "100", "goiania"], "b"), search.letter_number("rua b 100 goiania".split()))
+        for text in ("rua 10 100 goiania", "b 100", "rua b", "rua b n 100", "avenida t 63 1200", ""):
+            self.assertEqual(([], ""), search.letter_number(text.split()), text)
+
+    def test_only_a_number_is_not_a_street(self):
+        """"Quadra 138, 17, Planaltina" virava a Rua 17: sem a quadra, sobra um número solto."""
+        self.assertEqual([], self.labels("quadra 138, 17, goiania"))
+        self.assertEqual("Rua 17, Goiânia", self.labels("rua 17 quadra 138 goiania")[0])
+
+
 if __name__ == "__main__":
     unittest.main()

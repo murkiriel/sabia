@@ -1,8 +1,9 @@
 # Decisões
 
 Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
-2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e em 2026-12-28 (D20 a D22). Todas as propostas abaixo foram
-aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como ficou.
+2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e na revisão de 2026-12-28 (D20 a D25). As propostas até a D19
+foram aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como
+ficou.
 
 ## Resumo
 
@@ -30,6 +31,9 @@ aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D1
 | D20 | A trava das buscas e o mapa que muda (2026-12-28) | Até 2% das buscas de conferência podem falhar, como aviso; município, CEP e km de rodovia, nunca |
 | D21 | O bairro do Censo (2026-12-28) | Sem área de bairro no mapa, vale o bairro que os endereços do Censo em volta dizem; onde os dois discordam, o registro se acha pelos dois |
 | D22 | O número dentro do nome (2026-12-28) | "Rua Vinte e Cinco de Março", "Praça João XXIII" e "Rua Primeiro de Maio" se acham também em algarismo |
+| D23 | O estado no fim da busca (2026-12-28) | "Campina Grande - PB" é a cidade: o estado do pacote, depois de um lugar, não é palavra a procurar |
+| D24 | A rua perto do bairro citado (2026-12-28) | Sem nada com o bairro digitado, a rua a até 1 km dele: "avenida t 63 setor bueno" |
+| D25 | A rua com nome de letra (2026-12-28) | Sem nada, o número depois de uma letra solta é o da casa: "rua b, 100" |
 
 ## D1: repositório público
 
@@ -397,6 +401,64 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
 - **Para quem lê os pacotes.** O formato não muda, e quem ainda busca como antes já acha essas ruas; para a ordem, o
   porte repete `database.index_text`, `search.name_score`, `search.name_cover` e o critério do número que é do nome
   ([`CONSUMO.md`](CONSUMO.md)).
+
+## D23: o estado no fim da busca (2026-12-28)
+
+- **O que acontecia.** O endereço brasileiro termina com o estado ("Avenida Brasil, 100 - Jundiaí, Anápolis - GO"), e é
+  assim que ele chega num site ou numa mensagem. Todo registro de um pacote é do mesmo estado, e por isso nenhum o diz;
+  a busca, que pede todas as palavras, não achava nada, ou achava outra coisa: "campina grande pb" trazia uma faculdade
+  com a sigla no nome, e "petropolis rio de janeiro", uma rua.
+- **A regra.** O estado do pacote, no fim do texto e depois do nome de um lugar, não é palavra a procurar. Se pode ser
+  parte de um nome ("hotel paraíba"), a busca inteira vem antes. São Paulo, Rio de Janeiro e Goiás são também cidades, e
+  nelas ficam o "pacaembu são paulo" e a "rua barão de mesquita rio de janeiro". Os casos estão no
+  [`CONSUMO.md`](CONSUMO.md), passo 1.
+- **Medido** em sete estados (PB, DF, GO, MA, PE, RJ e SP), em 60 municípios, 40 vilas e 60 ruas com número de cada um: o
+  primeiro resultado certo.
+
+  | | Cidade | Vila | Rua e cidade |
+  |---|---:|---:|---:|
+  | Sem o estado | 100% | 95% a 100% | 95% a 100% |
+  | Com a sigla, antes | 0% a 22% | 0% a 25% | 0% a 37% |
+  | Com a sigla, agora | 100% | 95% a 100% | 95% a 100% |
+  | Com o nome do estado, antes | 0% a 20% | 0% a 38% | 0% a 28% |
+  | Com o nome do estado, agora | 98% a 100% | 95% a 100% | 95% a 100% |
+
+- **O que falta.** O estado escrito no meio ("goiânia go centro") continua sendo uma palavra.
+
+## D24: a rua perto do bairro citado (2026-12-28)
+
+- **O que acontecia.** O bairro de uma rua no pacote é um só, o do meio dela. "Avenida T-63 - Setor Bueno, Goiânia" não
+  achava nada: a avenida atravessa o Setor Bueno e tem o meio no Jardim América. O mesmo com a rua da divisa, que quem
+  escreve o endereço põe no bairro vizinho.
+- **A regra.** Só quando nada tem todas as palavras, e as do fim, antes da cidade, são o nome inteiro de um bairro: a
+  rua, sem ele, a até 1 km do ponto dele, medido até o traçado; sem o número da casa, ela vem no trecho mais perto do
+  bairro, e não no meio ([`CONSUMO.md`](CONSUMO.md), passo 7).
+- **Medido** em 600 endereços sorteados do Censo em Goiás, escritos "rua, número - bairro, cidade". O alcance de 1 km
+  acha o mesmo que os maiores e erra menos:
+
+  | Alcance | A até 1 km do endereço | A mais de 1 km | Nada |
+  |---|---:|---:|---:|
+  | Sem a regra | 53,5% | 1,5% | 45,0% |
+  | 750 m | 64,5% | 1,7% | 33,8% |
+  | **1.000 m** | 66,3% | 1,7% | 32,0% |
+  | 1.500 m | 66,5% | 2,5% | 31,0% |
+  | 2.000 m | 66,6% | 2,7% | 30,7% |
+
+- **O que falta.** A avenida comprida citada com um bairro a mais de 1 km dela não se acha com ele.
+
+## D25: a rua com nome de letra (2026-12-28)
+
+- **O que acontecia.** O número depois de uma letra solta é do nome ("Avenida T-63"), e por isso "Rua B, 100" não achava
+  nada. Os loteamentos têm muitas ruas assim: são 25 dos 600 endereços sorteados de Goiás, 10 dos 400 de Pernambuco e 7
+  dos 400 do Maranhão.
+- **A regra.** Se nada se acha, o número é o da casa, e só vale a rua com o nome acabado na letra: a "Rua B-5" é outra
+  ([`CONSUMO.md`](CONSUMO.md), passo 7).
+- **Medido** nos 25 de Goiás, com a cidade: a até 150 m do endereço, de 0 para 11; sem nada, de 20 para 4. Dos que
+  erram, 3 estão na rua de mesmo nome em outro bairro, que só o bairro digitado separa.
+- **Junto com ela.** Sem a quadra, "quadra 138, 17, planaltina" virava a Rua 17: um número sozinho não diz mais uma rua.
+- **Para quem porta (D23 a D25).** O formato dos pacotes não muda, e as três regras valem também nos pacotes de antes.
+  São passos novos da busca, com `before_state`, `letter_number` e `closest` nas funções puras do conjunto de
+  [conformidade](CONFORMIDADE.md).
 
 ## Medições (2026-10-01 a 2026-10-05)
 

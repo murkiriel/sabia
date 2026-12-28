@@ -190,7 +190,49 @@
   "postal_neighbors": 5,
   "nearby_min_m": 1500,
   "nearby_spreads": 3,
-  "nearby_alone_m": 15000
+  "nearby_alone_m": 15000,
+  "states": {
+   "AC": "Acre",
+   "AL": "Alagoas",
+   "AM": "Amazonas",
+   "AP": "Amapá",
+   "BA": "Bahia",
+   "CE": "Ceará",
+   "DF": "Distrito Federal",
+   "ES": "Espírito Santo",
+   "GO": "Goiás",
+   "MA": "Maranhão",
+   "MG": "Minas Gerais",
+   "MS": "Mato Grosso do Sul",
+   "MT": "Mato Grosso",
+   "PA": "Pará",
+   "PB": "Paraíba",
+   "PE": "Pernambuco",
+   "PI": "Piauí",
+   "PR": "Paraná",
+   "RJ": "Rio de Janeiro",
+   "RN": "Rio Grande do Norte",
+   "RO": "Rondônia",
+   "RR": "Roraima",
+   "RS": "Rio Grande do Sul",
+   "SC": "Santa Catarina",
+   "SE": "Sergipe",
+   "SP": "São Paulo",
+   "TO": "Tocantins"
+  },
+  "country_words": [
+   "brasil",
+   "brazil"
+  ],
+  "town_kinds": [
+   "place=city",
+   "place=town",
+   "place=village"
+  ],
+  "district_reach_m": 1000.0,
+  "district_rows": 50,
+  "district_tries": 3,
+  "letter_rows": 50
  },
  "rules": {
   "word_form": [
@@ -2710,6 +2752,365 @@
      "152"
     ]
    }
+  },
+  {
+   "id": "letter_number-01",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "rua",
+     "b",
+     "100",
+     "goiania"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "b",
+     "n",
+     "100",
+     "goiania"
+    ],
+    "b"
+   ]
+  },
+  {
+   "id": "letter_number-02",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "rua",
+     "17",
+     "a",
+     "40"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "17",
+     "a",
+     "n",
+     "40"
+    ],
+    "a"
+   ]
+  },
+  {
+   "id": "letter_number-03",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "rua",
+     "b",
+     "n",
+     "100"
+    ]
+   },
+   "expected": [
+    [],
+    ""
+   ]
+  },
+  {
+   "id": "letter_number-04",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "rua",
+     "10",
+     "100"
+    ]
+   },
+   "expected": [
+    [],
+    ""
+   ]
+  },
+  {
+   "id": "letter_number-05",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "b",
+     "100"
+    ]
+   },
+   "expected": [
+    [],
+    ""
+   ]
+  },
+  {
+   "id": "letter_number-06",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "avenida",
+     "t",
+     "63"
+    ]
+   },
+   "expected": [
+    [
+     "avenida",
+     "t",
+     "n",
+     "63"
+    ],
+    "t"
+   ]
+  },
+  {
+   "id": "letter_number-07",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "avenida",
+     "t",
+     "63",
+     "1200"
+    ]
+   },
+   "expected": [
+    [],
+    ""
+   ]
+  },
+  {
+   "id": "letter_number-08",
+   "fn": "letter_number",
+   "args": {
+    "words": [
+     "rua",
+     "b"
+    ]
+   },
+   "expected": [
+    [],
+    ""
+   ]
+  },
+  {
+   "id": "before_state-01",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "campina",
+     "grande",
+     "pb"
+    ],
+    "uf": "PB"
+   },
+   "expected": [
+    [
+     "campina",
+     "grande"
+    ],
+    true
+   ]
+  },
+  {
+   "id": "before_state-02",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "campina",
+     "grande",
+     "paraiba"
+    ],
+    "uf": "PB"
+   },
+   "expected": [
+    [
+     "campina",
+     "grande"
+    ],
+    false
+   ]
+  },
+  {
+   "id": "before_state-03",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "campina",
+     "grande",
+     "pb",
+     "brasil"
+    ],
+    "uf": "PB"
+   },
+   "expected": [
+    [
+     "campina",
+     "grande"
+    ],
+    true
+   ]
+  },
+  {
+   "id": "before_state-04",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "natal",
+     "rio",
+     "grande",
+     "do",
+     "norte",
+     "brazil"
+    ],
+    "uf": "RN"
+   },
+   "expected": [
+    [
+     "natal"
+    ],
+    false
+   ]
+  },
+  {
+   "id": "before_state-05",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "pb"
+    ],
+    "uf": "PB"
+   },
+   "expected": [
+    [],
+    false
+   ]
+  },
+  {
+   "id": "before_state-06",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "paraiba"
+    ],
+    "uf": "PB"
+   },
+   "expected": [
+    [],
+    false
+   ]
+  },
+  {
+   "id": "before_state-07",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "campina",
+     "grande"
+    ],
+    "uf": "PB"
+   },
+   "expected": [
+    [],
+    false
+   ]
+  },
+  {
+   "id": "before_state-08",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "campina",
+     "grande",
+     "pb"
+    ],
+    "uf": "PE"
+   },
+   "expected": [
+    [],
+    false
+   ]
+  },
+  {
+   "id": "before_state-09",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "campo",
+     "grande",
+     "mato",
+     "grosso",
+     "do",
+     "sul"
+    ],
+    "uf": "MT"
+   },
+   "expected": [
+    [],
+    false
+   ]
+  },
+  {
+   "id": "before_state-10",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "avenida",
+     "brasil"
+    ],
+    "uf": "GO"
+   },
+   "expected": [
+    [],
+    false
+   ]
+  },
+  {
+   "id": "before_state-11",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "sao",
+     "paulo",
+     "sao",
+     "paulo"
+    ],
+    "uf": "SP"
+   },
+   "expected": [
+    [
+     "sao",
+     "paulo"
+    ],
+    false
+   ]
+  },
+  {
+   "id": "before_state-12",
+   "fn": "before_state",
+   "args": {
+    "words": [
+     "hospital",
+     "de",
+     "base"
+    ],
+    "uf": "base"
+   },
+   "expected": [
+    [],
+    false
+   ]
+  },
+  {
+   "id": "before_state-13",
+   "fn": "before_state",
+   "args": {
+    "words": [],
+    "uf": "GO"
+   },
+   "expected": [
+    [],
+    false
+   ]
   },
   {
    "id": "options-01",
@@ -5465,6 +5866,34 @@
    "tol": 1e-06
   },
   {
+   "id": "closest-01",
+   "fn": "closest",
+   "args": {
+    "lat": -16.6801,
+    "lng": -49.255,
+    "coords": [
+     [
+      -16.68,
+      -49.26
+     ],
+     [
+      -16.68,
+      -49.25
+     ],
+     [
+      -16.67,
+      -49.25
+     ]
+    ]
+   },
+   "expected": [
+    11.131999999983236,
+    -16.68,
+    -49.254999999999995
+   ],
+   "tol": 1e-06
+  },
+  {
    "id": "distance_to_line-02",
    "fn": "distance_to_line",
    "args": {
@@ -5486,6 +5915,34 @@
     ]
    },
    "expected": 10.663874780759215,
+   "tol": 1e-06
+  },
+  {
+   "id": "closest-02",
+   "fn": "closest",
+   "args": {
+    "lat": -16.675,
+    "lng": -49.2499,
+    "coords": [
+     [
+      -16.68,
+      -49.26
+     ],
+     [
+      -16.68,
+      -49.25
+     ],
+     [
+      -16.67,
+      -49.25
+     ]
+    ]
+   },
+   "expected": [
+    10.663874780759215,
+    -16.675,
+    -49.25
+   ],
    "tol": 1e-06
   },
   {
@@ -5513,6 +5970,34 @@
    "tol": 1e-06
   },
   {
+   "id": "closest-03",
+   "fn": "closest",
+   "args": {
+    "lat": -16.69,
+    "lng": -49.27,
+    "coords": [
+     [
+      -16.68,
+      -49.26
+     ],
+     [
+      -16.68,
+      -49.25
+     ],
+     [
+      -16.67,
+      -49.25
+     ]
+    ]
+   },
+   "expected": [
+    1541.4986437502696,
+    -16.68,
+    -49.26
+   ],
+   "tol": 1e-06
+  },
+  {
    "id": "distance_to_line-04",
    "fn": "distance_to_line",
    "args": {
@@ -5534,6 +6019,34 @@
     ]
    },
    "expected": 0.0,
+   "tol": 1e-06
+  },
+  {
+   "id": "closest-04",
+   "fn": "closest",
+   "args": {
+    "lat": -16.68,
+    "lng": -49.26,
+    "coords": [
+     [
+      -16.68,
+      -49.26
+     ],
+     [
+      -16.68,
+      -49.25
+     ],
+     [
+      -16.67,
+      -49.25
+     ]
+    ]
+   },
+   "expected": [
+    0.0,
+    -16.68,
+    -49.26
+   ],
    "tol": 1e-06
   },
   {

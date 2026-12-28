@@ -96,18 +96,25 @@ def build(items: Sequence[Item], data: OsmData) -> List[StreetLine]:
     return out
 
 
-def distance_to_line(lat: float, lng: float, coords: Coords) -> float:
-    """Metros do ponto até o segmento mais próximo da linha (plano local no ponto)."""
+def closest(lat: float, lng: float, coords: Coords) -> Tuple[float, float, float]:
+    """(metros do ponto até a linha, o lugar dela mais perto dele), num plano local no ponto."""
     k = geo.M_PER_DEG * math.cos(math.radians(lat))
     px, py = lng * k, lat * geo.M_PER_DEG
-    best = math.inf
+    best = (math.inf, coords[0][0], coords[0][1])
     for (alat, alng), (blat, blng) in zip(coords, coords[1:]):
         ax, ay, bx, by = alng * k, alat * geo.M_PER_DEG, blng * k, blat * geo.M_PER_DEG
         dx, dy = bx - ax, by - ay
         seg2 = dx * dx + dy * dy
         t = 0.0 if seg2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / seg2))
-        best = min(best, math.hypot(px - (ax + t * dx), py - (ay + t * dy)))
+        meters = math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+        if meters < best[0]:
+            best = (meters, alat + t * (blat - alat), alng + t * (blng - alng))
     return best
+
+
+def distance_to_line(lat: float, lng: float, coords: Coords) -> float:
+    """Metros do ponto até o segmento mais próximo da linha."""
+    return closest(lat, lng, coords)[0]
 
 
 def nearest(lines: Sequence[StreetLine], lat: float, lng: float) -> Optional[StreetLine]:

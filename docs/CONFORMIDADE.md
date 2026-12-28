@@ -61,6 +61,8 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
 | `max_errors` | `length` | erros aceitos pelo tamanho | `search.max_errors` |
 | `same_sound` | `a`, `b` (uma letra) | booleano | `search._same_sound` |
 | `house_number_in` | `words` | `{"number", "words"}` ou `null` | `search.house_number_in` |
+| `letter_number` | `words` | `[as palavras com "n" antes do último número, a letra que vem antes dele]`; `[[], ""]` se não vem uma letra solta | `search.letter_number` |
+| `before_state` | `words`, `uf` | `[as palavras antes do estado, se é a sigla]`; `[[], false]` sem ele | `search.before_state` |
 | `options` | `word`, `last` | `[[termo, inteiro?], ...]`, na ordem | `_Rules.options` (com `rules`) |
 | `name_score` | `words`, `name`, `prefix_last` | 0 a 3 | `search.name_score` |
 | `name_cover` | `words`, `name`, `prefix_last` | 0 a 1 | `search.name_cover` |
@@ -73,6 +75,7 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
 | `dist_m` | `lat1`, `lng1`, `lat2`, `lng2` | metros | `geo.dist_m` |
 | `closeness` | `meters` | 0 a 1 | `search._closeness` |
 | `distance_to_line` | `lat`, `lng`, `coords` (`[[lat, lng], ...]`) | metros | `street_lines.distance_to_line` |
+| `closest` | os mesmos | `[metros, lat, lng]`, com o lugar da linha mais perto do ponto | `street_lines.closest` |
 | `score` | `full`, `partial`, `rank`, `place_rank`, `mun_hits`, `mun_words`, `cover` (`null`: busca só pela categoria), `distance_m` (`null`: sem posição) | a nota | `search.score` |
 | `label` | `name`, `kind`, `house_number`, `district`, `municipality` | o rótulo | `search.Result.label` |
 
@@ -105,10 +108,10 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
   **critérios da ordem** ([`CONSUMO.md`](CONSUMO.md), passo 9): `hits` (palavras casadas no nome ou no bairro citado),
   `house` (a rua com o número na escada), `elsewhere` (fora do município citado), `kind_match` (do tipo da categoria) e
   `score` (a nota, arredondada a 9 casas, como na ordenação).
-- **`trace`**, as etapas da análise da referência, para diagnóstico: o texto dobrado, o corrigido (erros de
-  digitação), o da troca forçada quando a busca não achou nada (`forced`), as palavras sem as vazias (`words`), as de
-  texto (`text`), os tipos da categoria ou marca (`kinds`), as palavras da categoria, o município citado e o número da
-  casa. Não é comparado como falha: quando uma busca falha, o verificador mostra a primeira etapa que difere.
+- **`trace`**, as etapas da análise da referência, para diagnóstico: o texto dobrado, o corrigido (sem o estado do fim
+  e com os erros de digitação trocados), o da troca forçada quando a busca não achou nada (`forced`), as palavras sem as
+  vazias (`words`), as de texto (`text`), os tipos da categoria ou marca (`kinds`), as palavras da categoria, o
+  município citado e o número da casa. Não é comparado como falha: quando uma busca falha, o verificador mostra a primeira etapa que difere.
 
 ### `which_street`: "que rua é esta?"
 
@@ -171,6 +174,7 @@ Os casos de busca vêm de duas fontes, nesta ordem (uma busca repetida, mesmo ba
 | `type` | O caso |
 |---|---|
 | `municipio` | A capital escrita como o IBGE escreve ("Florianópolis", acento e maiúscula); e o município mais importante depois dela (no DF, o lugar mais importante), dobrado |
+| `municipio_estado` | Esse segundo município com o estado no fim, dos dois jeitos: "Anápolis - GO" e "Anápolis, Goiás, Brasil" |
 | `normalizacao` | A capital escrita de outro jeito, em rodízio: maiúsculas ("GOIÂNIA"), letras matemáticas em negrito ("𝐌𝐚𝐜𝐞𝐢𝐨́"), largura total ("Ｍａｎａｕｓ") e "Cidade de Campo-Grande." (pontuação e a expressão dispensável) |
 | `erro_digitacao` | A capital e o bairro (com a capital) com um erro: na palavra mais longa só de letras, de 4 letras ou mais, as duas letras do meio trocadas de lugar ("goiania" → "goainia"; iguais, a do meio sai) |
 | `bairro` | O bairro (`place=suburb`, `neighbourhood` ou `quarter`) mais importante da capital, com a capital |
@@ -182,10 +186,13 @@ Os casos de busca vêm de duas fontes, nesta ordem (uma busca repetida, mesmo ba
 | `marca` | Da sede, em rodízio: "ipiranga", "shell", "petrobras", "posto shell" |
 | `frase_categoria` | Da sede, em rodízio: "posto de saude", "pronto socorro", "caixa eletronico", "lava jato", "posto de gasolina", "area de descanso" |
 | `numero_casa` | Na rua da capital com escada do CNEFE mais importante em que a referência acha o número (das 30 primeiras): um par entre os dois degraus do meio do primeiro pedaço do lado par (interpolado) com a capital ("avenida castelo branco 202 goiania"), e o degrau do meio do lado ímpar com "n" antes ("avenida castelo branco n 669") |
+| `numero_casa_estado` | O primeiro `numero_casa` com a sigla do estado no fim ("avenida castelo branco 202 goiania go") |
 | `numero_casa_erro` | O primeiro `numero_casa` com um erro no nome da rua, feito como o do `erro_digitacao` ("avenida catselo branco 202 goiania"); só entra se a referência acha o número (em 2026-12, 23 das 27 UFs) |
 | `numero_casa_perto` | O mesmo endereço, certo e sem a cidade, da sede da capital ("avenida castelo branco 202") |
 | `numero_casa_interior` | O número par da regra do `numero_casa`, no município mais importante da UF depois da capital (o DF não tem) |
 | `rodovia` | A BR do município mais importante da UF que tem uma, com o município ("br-101 joinville") |
+| `quadra_lote` | Endereços por quadra e lote do DF e de GO, em que o número é do nome da quadra ou o lote não está no pacote |
+| `rua_e_bairro` | Em GO, a avenida que passa pelo bairro citado e tem o meio noutro ("avenida t 63 setor bueno goiania"), também com o número e o endereço inteiro |
 | `lacuna` | As [lacunas conhecidas](#lacunas-conhecidas) (em GO) |
 | `cep_rua` | O CEP de uma rua da capital: a mais importante com CEP e números em que a referência acha pelo CEP um número do meio da escada. Escrito de um jeito em rodízio: "74120-020", "74120020", "CEP 74120-020", "74120 020", "74.120-020" |
 | `cep_numero`, `cep_endereco`, `cep_e_busca` | O mesmo CEP com o número da casa; no fim do endereço inteiro ("Alameda das Sibipirunas, 3096 - Aldeia do Vale, Goiânia - GO, 74680-510, Brasil"); e com "farmacia" na frente, da sede da capital |

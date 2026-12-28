@@ -4,8 +4,9 @@ travas de buscas de verdade (G7a) medirem o pacote do jeito que ele vai ser usad
 `db` é qualquer coisa com `execute(sql, params)` que devolve linhas (sqlite3.Connection ou o SQLite 3.22 da trava
 G7e). Passos:
 
-1. Dobrar o texto (sem acento, minúsculo); trocar a palavra que não está no pacote pela mais parecida (`vocab`:
-   erros de digitação); tirar a expressão dispensável do começo (`word_form`, `drop_prefix`).
+1. Dobrar o texto (sem acento, minúsculo); tirar o estado que fecha um endereço (`before_state`); trocar a palavra que
+   não está no pacote pela mais parecida (`vocab`: erros de digitação); tirar a expressão dispensável do começo
+   (`word_form`, `drop_prefix`).
 2. Achar o município citado: a sequência de palavras que é o nome inteiro de um município (o mais longo) puxa os
    registros dele para cima.
 3. Tirar as palavras vazias ("de", "da", "do", "dos", "das", "e").
@@ -17,7 +18,9 @@ G7e). Passos:
    entre a sintaxe padrão e a estendida do FTS), juntadas por UNION. Toda palavra é prefixo (`termo*`), menos número e
    letra solta, que valem inteiros, exceto a última (quem digita ainda não terminou).
    Numa busca de km ("sp 330 km 50"), dos marcos só fica o pedido (asked_km).
-6. Sem nenhum resultado, de novo com cada palavra trocada pela vizinha mais comum ("goiana" -> "goiania").
+6. Sem nenhum resultado, de novo com cada palavra trocada pela vizinha mais comum ("goiana" -> "goiania"); sem o lote,
+   a quadra e o apartamento (`looser`); a rua sem o bairro, perto dele (`_around_district`); e o número depois de uma
+   letra solta como o da casa (`letter_number`).
 7. Ordem: mais palavras no nome ou no bairro citado; do município citado; a rua com o número da casa; do tipo da
    categoria; e então uma nota que soma, com pesos, o casamento das palavras em ordem com o nome, o município no nome,
    quanto do nome a busca cobre, a importância (item.rank), a do município e, com `near`, a distância.
@@ -30,8 +33,8 @@ import itertools
 import math
 import struct
 from dataclasses import dataclass
-from functools import lru_cache
-from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
+from functools import cached_property, lru_cache
+from typing import Any, Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from . import config, database, geo, numerals, postal_search, ranks, street_lines
 from .records import Item
@@ -73,6 +76,17 @@ BLOCK_WORDS = {"quadra", "qd"}
 # POSTAL_TEXT_ROWS da busca comum: o que está longe sai depois.
 POSTAL_TEXT_M = 1_000.0
 POSTAL_TEXT_ROWS = 50
+# O que fecha um endereço depois do estado ("Goiânia - GO, Brasil").
+COUNTRY_WORDS = {"brasil", "brazil"}
+# Os lugares que o nome do estado por extenso, e não só a sigla, situa ("Trancoso, Bahia"), além dos municípios.
+TOWN_KINDS = {"place=city", "place=town", "place=village"}
+# Sem nada com o bairro da busca, a rua é procurada a até isto do ponto dele, em até DISTRICT_TRIES bairros com o nome
+# (docs/DECISOES.md, D24).
+DISTRICT_REACH_M = 1_000.0
+DISTRICT_ROWS = 50
+DISTRICT_TRIES = 3
+# Quantos resultados se leem para ficar só com as ruas de nome acabado na letra ("rua b 100").
+LETTER_ROWS = 50
 # O tipo do bairro, que a fonte do CEP muitas vezes não escreve: quem digita "Setor Coimbra" não diz mais que "Coimbra".
 # Sozinho, ele também não cita um bairro ("rua 10 setor").
 DISTRICT_FILLERS = "bairro setor residencial conjunto habitacional loteamento"
@@ -193,13 +207,24 @@ class _Rules:
         self.municipalities = {fold(name): (mid, name)
                                for mid, name in db.execute("SELECT id, name FROM municipality")}
         self.names = {mid: name for _, (mid, name) in self.municipalities.items()}
+        self.uf = next((str(value) for value, in db.execute("SELECT value FROM meta WHERE key = 'uf'")), "") \
+            if _has_table(db, "meta") else ""
         self.districts: Dict[int, str] = (dict(db.execute("SELECT id, name FROM district"))
                                           if _has_table(db, "district") else {})
+        self._options: Dict[Tuple[str, bool], List[Tuple[str, bool]]] = {}
         # palavras que a busca entende sem estar nos nomes: nunca são "corrigidas" e servem de candidatas
         self.known: Set[str] = set(self.categories) | set(self.alternatives) | STOPWORDS | HOUSE_NUMBER_CONNECTORS
         self.known |= {f for forms in self.alternatives.values() for f, _ in forms} | NAME_NUMBER_WORDS
         self.known |= {w for phrase in self.drop for w in phrase.split()}
         self.known |= {t for _, tokens in self.category_phrases for t in tokens} | set(self.brands)
+
+    @cached_property
+    def district_points(self) -> List[Tuple[str, int, float, float]]:
+        """(nome, município, lat, lng) de cada bairro."""
+        if not self.districts:
+            return []
+        return [(name, mun, lat / database.SCALE, lng / database.SCALE)
+                for name, mun, lat, lng in self.db.execute("SELECT name, municipality, lat, lng FROM district")]
 
     def correct_words(self, words: Sequence[str], force: bool = False) -> List[str]:
         return [self.correct(w, n == len(words) - 1, force) for n, w in enumerate(words)]
@@ -260,9 +285,12 @@ class _Rules:
     def options(self, word: str, last: bool) -> List[Tuple[str, bool]]:
         """(termo, inteiro?) de uma palavra digitada: ela mesma e as alternativas. Número e letra solta valem
         inteiros, menos na última palavra (quem digita ainda não terminou)."""
-        own = (word, (word.isdigit() or len(word) == 1) and not last)
-        others = sorted(a for a in self.alternatives.get(word, set()) if a[0] and a[0] != word)
-        return [own] + [(a, exact or ((a.isdigit() or len(a) == 1) and not last)) for a, exact in others]
+        if (word, last) not in self._options:
+            own = (word, (word.isdigit() or len(word) == 1) and not last)
+            others = sorted(a for a in self.alternatives.get(word, set()) if a[0] and a[0] != word)
+            self._options[word, last] = [own] + [(a, exact or ((a.isdigit() or len(a) == 1) and not last))
+                                                 for a, exact in others]
+        return self._options[word, last]
 
 
 def _has_table(db, name: str) -> bool:
@@ -351,6 +379,16 @@ def house_number_in(words: Sequence[str]) -> Optional[Tuple[int, List[str]]]:
     return None
 
 
+def letter_number(words: Sequence[str]) -> Tuple[List[str], str]:
+    """("rua b n 100", "b") de "rua b 100": o último número vem logo depois de uma letra solta. Ele costuma ser do nome
+    ("avenida t 63"); se nada se acha assim, é o da casa, numa rua com o nome acabado na letra. ([], "") sem isso."""
+    at = next((i for i in range(len(words) - 1, 1, -1) if words[i].isdigit()), 0)
+    letter = words[at - 1] if at else ""
+    if len(letter) != 1 or not letter.isalpha() or letter in HOUSE_NUMBER_CONNECTORS:
+        return [], ""
+    return [*words[:at], "n", *words[at:]], letter
+
+
 def _without_pairs(words: Sequence[str], heads: Set[str], instead: str = "") -> List[str]:
     """As palavras sem cada uma de `heads` que leva um número ou uma letra, e sem o que ela leva; com `instead`, só o
     lugar dela muda ("lote 14" -> "n 14"), se é número."""
@@ -396,6 +434,54 @@ def other_marker(name: str, asked: Tuple[Optional[Tuple[str, int]], int]) -> boo
     return words[-1] != str(km) or (road is not None and (words[0], int(words[1])) != road)
 
 
+def before_state(words: Sequence[str], uf: str) -> Tuple[List[str], bool]:
+    """(as palavras antes do estado `uf`, se quem o diz é a sigla) de uma busca que termina com ele: "campina grande pb"
+    e "campina grande paraiba brasil", no pacote da Paraíba, dão "campina grande". ([], False) sem o estado no fim, ou
+    só com ele."""
+    if uf not in config.STATES:
+        return [], False
+    end = list(words[:-1] if words and words[-1] in COUNTRY_WORDS else words)
+    for state, by_initials in (([uf.lower()], True), (fold(config.STATES[uf]).split(), False)):
+        if len(end) > len(state) and end[-len(state):] == state:
+            return end[:-len(state)], by_initials
+    return [], False
+
+
+def _readings(db, rules: _Rules, words: List[str]) -> List[Tuple[List[str], str]]:
+    """As leituras de uma busca que pode terminar com o estado, a segunda só se a primeira não responde: as palavras a
+    procurar e, se houver, a cidade em que o primeiro resultado tem de estar. Todo registro é do estado do pacote e
+    nenhum o diz: depois do nome de um lugar ("hotel campina grande pb"), ele não é palavra a procurar.
+
+    O nome do estado é também o de ruas, de bairros e de hotéis: ele só é o estado depois do nome de um município ("rua
+    dois campina grande paraiba") ou do nome inteiro de uma cidade ou vila ("trancoso bahia"). São Paulo, Rio de Janeiro
+    e Goiás são ainda cidades: o "pacaembu sao paulo" e a "rua barao de mesquita rio de janeiro", um bairro e uma rua
+    com nome de município, ficam na capital, se ela os tem."""
+    place, by_initials = before_state(words, rules.uf)
+    if not place:
+        return [(words, "")]
+    fixed = rules.correct_words(place)
+    phrases = [" ".join(fixed[i:]) for i in range(len(fixed))]
+    # onde começa, no fim das palavras, o nome do lugar
+    start = next((i for i, phrase in enumerate(phrases) if phrase in rules.municipalities), None)
+    if start is None:
+        rows = _rows(db, "SELECT i.name, i.kind FROM item_text JOIN item i ON i.id = item_text.docid "
+                         f"WHERE item_text MATCH ? AND i.cls = 'place' LIMIT {MAX_ROWS}", [f"name:{fixed[-1]}"])
+        names = {fold(name) for name, kind in rows if by_initials or kind in TOWN_KINDS}
+        start = next((i for i, phrase in enumerate(phrases) if phrase in names and (by_initials or i == 0)), None)
+    mun, capital = rules.municipalities.get(fold(config.STATES[rules.uf]), (None, ""))
+    if start is not None and (by_initials or start == 0 and not any(
+            m == mun and fold(name) == phrases[0] for name, m, _, _ in rules.district_points)):
+        return [(place, "")]
+    if start and _says_street(fixed[:start]):
+        return [(words, capital), (place, "")] if capital else [(place, "")]
+    return [(words, ""), (place, "")]
+
+
+def _says_street(words: Sequence[str]) -> bool:
+    """As palavras dizem uma rua, com um nome ou um número, e não só o tipo dela?"""
+    return any(w not in NAME_NUMBER_WORDS and w not in STOPWORDS for w in words)
+
+
 def _combinations(rules: _Rules, words: Sequence[str], prefix_last: bool = True) -> List[str]:
     options = []
     for n, w in enumerate(words):
@@ -429,11 +515,17 @@ def _name_hits(rules: _Rules, words: Sequence[str], name: str, last_word: str = 
     return hits
 
 
+@lru_cache(maxsize=1 << 15)
+def _district_words(name: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    """(as palavras do bairro sem as vazias, as que o dizem: sem o tipo dele)."""
+    tokens = tuple(t for t in fold(name).split() if t not in STOPWORDS)
+    return tokens, tuple(t for t in tokens if t not in DISTRICT_FILLERS.split()) or tokens
+
+
 def _cited(rules: _Rules, words: Sequence[str], district: str, last_word: str = "") -> List[str]:
     """As palavras da busca que são do bairro, se ela o cita: traz todas as palavras dele, menos o tipo ("rua 10 setor
     oeste" cita o Setor Oeste; "rua 10 setor", não)."""
-    tokens = [t for t in fold(district).split() if t not in STOPWORDS]
-    names = [t for t in tokens if t not in DISTRICT_FILLERS.split()] or tokens
+    tokens, names = _district_words(district)
     if not names or not all(any(_token_match(rules, w, t, w == last_word) for w in words) for t in names):
         return []
     return [w for w in words if any(_token_match(rules, w, t, w == last_word) for t in tokens)]
@@ -525,7 +617,24 @@ def search(db, query: str, near: Optional[Tuple[float, float]] = None, limit: in
     if code is not None:
         return _postal_search(db, code, near, limit)
     rules = _Rules(db)
-    words = fold(query).split()
+    return _answer(db, rules, fold(query).split(), near, limit)[1]
+
+
+def _answer(db, rules: _Rules, typed: List[str], near: Optional[Tuple[float, float]],
+            limit: int) -> Tuple[List[str], List[Result]]:
+    """(as palavras da leitura que respondeu, os resultados dela)."""
+    rest: Tuple[List[str], List[Result]] = (typed, [])
+    for words, city in _readings(db, rules, typed):
+        found = _search(db, rules, " ".join(rules.correct_words(words)), near, limit) if city \
+            else _steps(db, rules, words, near, limit)
+        if found and city in ("", found[0].municipality):
+            return words, found
+        rest = rest if rest[1] else (words, found)
+    return rest
+
+
+def _steps(db, rules: _Rules, words: Sequence[str], near: Optional[Tuple[float, float]], limit: int) -> List[Result]:
+    """A busca de um texto e, enquanto nada tem todas as palavras dele, o que se tenta depois, em ordem."""
     # cada palavra que não está no pacote, trocada pela mais parecida (erro de digitação); daqui em diante, só esta
     folded = " ".join(rules.correct_words(words))
     found = _search(db, rules, folded, near, limit)
@@ -534,11 +643,86 @@ def search(db, query: str, near: Optional[Tuple[float, float]] = None, limit: in
         forced = " ".join(rules.correct_words(words, force=True))
         if forced != folded:
             found = _search(db, rules, forced, near, limit)
-    for simpler in looser(folded.split()) if not found else ():
-        found = _search(db, rules, " ".join(simpler), near, limit)
-        if found:
+    return found or next(filter(None, _fallbacks(db, rules, folded.split(), near, limit)), [])
+
+
+def _fallbacks(db, rules: _Rules, words: List[str], near: Optional[Tuple[float, float]],
+               limit: int) -> Iterator[List[Result]]:
+    """O que cada tentativa acha, na ordem, quando nada tem todas as palavras: sem o apartamento, o lote e a quadra; a
+    rua sem o bairro, perto dele; e o número que vem depois de uma letra como o da casa ("rua b 100")."""
+    texts = [words, *(simpler for simpler in looser(words) if not _only_a_number(rules, simpler))]
+    for text in texts[1:]:
+        yield _search(db, rules, " ".join(text), near, limit)
+    for text in texts:
+        yield _around_district(db, rules, text, near, limit)
+    for text in texts:
+        numbered, letter = letter_number(text)
+        if letter:
+            for found in (_search(db, rules, " ".join(numbered), near, LETTER_ROWS),
+                          _around_district(db, rules, numbered, near, LETTER_ROWS)):
+                yield [r for r in found if fold(r.name).split()[-1:] == [letter]][:limit]
+
+
+def _only_a_number(rules: _Rules, words: Sequence[str]) -> bool:
+    """Sem a quadra, sobrou só um número solto ("quadra 138, 17, planaltina"): ele não diz uma rua."""
+    parsed = _parse(rules, " ".join(words))
+    rest = [w for w in _without_municipality(parsed, parsed.text) if w not in HOUSE_NUMBER_CONNECTORS]
+    return bool(rest) and all(w.isdigit() for w in rest)
+
+
+def _around_district(db, rules: _Rules, words: Sequence[str], near: Optional[Tuple[float, float]],
+                     limit: int) -> List[Result]:
+    """Nada tem todas as palavras, e as do fim (antes da cidade) são o nome inteiro de um bairro: a rua, sem ele, perto
+    dele. O bairro de uma rua no pacote é o do meio dela: "avenida t 63 setor bueno" não achava a avenida, que tem o
+    meio no Jardim América."""
+    target = _parse(rules, " ".join(words)).target
+    city = next((words[i:] for i in range(len(words)) if " ".join(words[i:]) in rules.municipalities), [])
+    words = words[:len(words) - len(city)]
+    # só os bairros da cidade em que a última palavra é do nome: as outras se conferem a cada começo possível
+    last = next((w for w in reversed(words) if w not in STOPWORDS), "")
+    names: Dict[str, List[Tuple[int, float, float]]] = {}
+    for name, mun, lat, lng in rules.district_points:
+        if target in (None, mun) and (name in names or any(_token_match(rules, last, t, False)
+                                                           for t in _district_words(name)[0])):
+            names.setdefault(name, []).append((mun, lat, lng))
+    for i in range(1, len(words)):
+        cited = [w for w in words[i:] if w not in STOPWORDS]
+        if not cited or not _says_street(words[:i]):
+            continue
+        spots = [spot for name, found in names.items() if len(_cited(rules, cited, name)) == len(cited)
+                 for spot in found]
+        # o mais perto de quem procura; sem a posição, o da cidade mais importante
+        spots.sort(key=lambda s: geo.dist_m(s[1], s[2], *near) if near else -rules.municipality_rank.get(s[0], 0))
+        for mun, lat, lng in spots[:DISTRICT_TRIES]:
+            text = " ".join([*words[:i], *(city or fold(rules.names.get(mun, "")).split())])
+            around = _within_reach(db, _search(db, rules, text, (lat, lng), DISTRICT_ROWS), lat, lng)
+            if around:
+                for r in around:
+                    r.distance_m = None if near is None else geo.dist_m(r.lat, r.lng, *near)
+                return around[:limit]
+        if spots:
             break
-    return found
+    return []
+
+
+def _within_reach(db, found: Sequence[Result], lat: float, lng: float) -> List[Result]:
+    """Os que ficam a até DISTRICT_REACH_M do ponto do bairro. A rua sem número da casa vem no lugar dela mais perto
+    dele: quem diz o bairro quer a avenida ali, e não no meio dela, a quilômetros."""
+    streets = [r.id for r in found if r.cls in ("street", "road") and r.house_number is None]
+    nearest: Dict[int, Tuple[float, float, float]] = {}
+    if streets and _has_table(db, "street_line"):
+        cells = _cells_around(lat, lng)
+        marks, ids = ",".join("?" * len(cells)), ",".join("?" * len(streets))
+        for item, coords in _rows(db, f"SELECT item, coords FROM street_line WHERE cell IN ({marks}) "
+                                      f"AND item IN ({ids})", [*cells, *streets]):
+            spot = street_lines.closest(lat, lng, street_lines.decode(bytes(coords)))
+            nearest[item] = min(spot, nearest.get(item, spot))
+    out = []
+    for r in found:
+        meters, r.lat, r.lng = nearest.get(r.id, (geo.dist_m(r.lat, r.lng, lat, lng), r.lat, r.lng))
+        if meters <= DISTRICT_REACH_M:
+            out.append(r)
+    return out
 
 
 def _postal_search(db, code: postal_search.Query, near: Optional[Tuple[float, float]], limit: int) -> List[Result]:
