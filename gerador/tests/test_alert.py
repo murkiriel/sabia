@@ -30,15 +30,22 @@ NOW = utc("2026-12-09T14:50:00Z")
 
 class FakeGh:
     """O `gh` com as issues numa lista: guarda cada chamada e responde como o gh responderia. `now` é o relógio do
-    GitHub, que marca quando cada issue mudou."""
+    GitHub, que marca quando cada issue mudou. As de `open_titles` são do robô do Actions, como o gh o escreve."""
 
     def __init__(self, open_titles=(), fail_on=None, label_ok=True, now=NOW):
         self.issues = {i + 1: t for i, t in enumerate(open_titles)}
+        self.authors = {n: "app/github-actions" for n in self.issues}
         self.now = now
         self.updated = {n: now for n in self.issues}
         self.calls = []
         self.fail_on = fail_on
         self.label_ok = label_ok
+
+    def visitor(self, title):
+        """Uma issue aberta por uma pessoa qualquer: o repositório é público."""
+        number = max(self.issues, default=0) + 1
+        self.issues[number], self.authors[number], self.updated[number] = title, "visitante", self.now
+        return number
 
     def __call__(self, args):
         args = list(args)
@@ -46,14 +53,18 @@ class FakeGh:
         if self.fail_on and args[:2] == self.fail_on:
             return 1, "", "HTTP 403"
         if args[:2] == ["issue", "list"]:
-            assert args[args.index("--json") + 1] == "number,title,updatedAt"
-            return 0, json.dumps([{"number": n, "title": t, "updatedAt": self.updated[n].strftime("%Y-%m-%dT%H:%M:%SZ")}
-                                  for n, t in self.issues.items()]), ""
+            fields = args[args.index("--json") + 1].split(",")
+            newest = sorted(self.issues, reverse=True)[:int(args[args.index("--limit") + 1])]   # a ordem do gh
+            return 0, json.dumps([{k: v for k, v in {
+                "number": n, "title": self.issues[n], "updatedAt": self.updated[n].strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "author": {"is_bot": "/" in self.authors[n], "login": self.authors[n]}}.items() if k in fields}
+                                  for n in newest]), ""
         if args[:2] == ["label", "create"]:
             return (0 if self.label_ok else 1), "", ""
         if args[:2] == ["issue", "create"]:
             number = max(self.issues, default=0) + 1
             self.issues[number] = args[args.index("--title") + 1]
+            self.authors[number] = "app/github-actions"
             self.updated[number] = self.now
         if args[:2] == ["issue", "comment"]:
             self.updated[int(args[2])] = self.now
@@ -191,6 +202,25 @@ class SyncTest(unittest.TestCase):
     def test_title_must_match_exactly(self):
         gh = FakeGh(["Geração falhando em SP", "geração falhando"])
         self.assertEqual("aberta", self.sync(gh, "falhou"))
+
+    def test_an_issue_with_the_same_title_opened_by_someone_else_is_left_alone(self):
+        """O repositório é público: qualquer pessoa abre uma issue com este título. O robô comentava nela em vez de
+        abrir a dele, e a fechava quando a geração passava."""
+        gh = FakeGh()
+        other = gh.visitor("Geração falhando")
+        self.assertEqual("nada", self.sync(gh, "ok"))
+        self.assertEqual("aberta", self.sync(gh, "falhou"))
+        self.assertEqual("comentada", self.sync(gh, "falhou"))
+        self.assertEqual("fechada", self.sync(gh, "ok"))
+        self.assertEqual({other: "Geração falhando"}, gh.issues)
+        self.assertNotIn(str(other), [c[2] for c in gh.calls if c[:2] in (["issue", "comment"], ["issue", "close"])])
+
+    def test_hundreds_of_issues_do_not_hide_the_one_of_the_robot(self):
+        gh = FakeGh(["Geração falhando"])
+        for n in range(300):
+            gh.visitor(f"Geração falhando {n}")
+        self.assertEqual("comentada", self.sync(gh, "falhou"))
+        self.assertEqual("fechada", self.sync(gh, "ok"))
 
     def test_the_two_issues_are_independent(self):
         gh = FakeGh(["Publicação parada"])
@@ -347,6 +377,19 @@ class WatchScriptTest(unittest.TestCase):
         self.assertIn("actions/workflows/gerar.yml", gh.said("issue create")[0])
         self.watch(gh, gh.now.strftime("%Y-%m-%dT%H:%M:%SZ"))
         self.assertEqual({}, gh.issues)
+
+    def test_someone_else_cannot_silence_the_watch(self):
+        """Uma issue alheia com o título do vigia, com um comentário por dia, fazia cada conferência dizer "avisada há
+        pouco"; e a de cópias velhas, "já aberta"."""
+        start = utc("2026-11-10T21:23:00Z")
+        gh = FakeGh(now=start)
+        others = [gh.visitor("Publicação parada"), gh.visitor("Cópias para renovar")]
+        for day in range(34, 38):
+            gh.now = start + timedelta(days=day)
+            gh.updated.update({n: gh.now for n in others})
+            self.watch(gh, copies_day="2026-08-10")
+        self.assertEqual(["Cópias para renovar", "Publicação parada"],
+                         sorted(gh.issues[n] for n, who in gh.authors.items() if who == "app/github-actions"))
 
     def test_a_missing_or_broken_catalog_opens_the_issue(self):
         for content in (None, "{", "[]", "{}"):

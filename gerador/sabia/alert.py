@@ -50,6 +50,9 @@ IDLE_DAYS = 60
 LABEL = "alerta-geracao"
 LABEL_DESCRIPTION = "Aviso automático dos workflows gerar e vigia"
 
+# O autor das issues dos avisos, como o gh o escreve: o robô do Actions. O login de uma pessoa não tem barra.
+ROBOT = "app/github-actions"
+
 Gh = Callable[[Sequence[str]], Tuple[int, str, str]]
 
 
@@ -183,11 +186,12 @@ def sources_outcome() -> Tuple[str, str]:
 
 
 def open_issue(gh: Gh, title: str) -> Optional[Dict[str, Any]]:
-    """A issue aberta com o título exato (`number` e `updatedAt`), ou None. A lista, e não a busca, que demora a ver
-    issue nova."""
-    issues = json.loads(_run(gh, ["issue", "list", "--state", "open", "--limit", "200",
-                                  "--json", "number,title,updatedAt"]))
-    found = [i for i in issues if i.get("title") == title]
+    """A issue aberta pelo robô com o título exato (`number` e `updatedAt`), ou None. O repositório é público: a de
+    outra pessoa, com o mesmo título, calaria o aviso. A lista, e não a busca, que demora a ver issue nova; e o autor
+    é conferido aqui, porque o `--app` do gh não acha as do robô (2026-12-28)."""
+    issues = json.loads(_run(gh, ["issue", "list", "--state", "open", "--limit", "1000",
+                                  "--json", "number,title,updatedAt,author"]))
+    found = [i for i in issues if i.get("title") == title and (i.get("author") or {}).get("login") == ROBOT]
     return min(found, key=lambda i: i["number"]) if found else None
 
 

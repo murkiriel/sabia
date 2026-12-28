@@ -307,7 +307,8 @@ executor, a geração falha ali, em ~1 min, e o erro lista o que não respondeu 
 entram. Uma fonte com a última cópia boa em dia (e no ar) só dá aviso, e a geração segue.
 
 Quem avisa são quatro issues fixas, com o rótulo `alerta-geracao`, que abrem e fecham sozinhas (lógica em
-`sabia/alert.py`). A primeira é do job `notify` do `gerar`, no fim de todo disparo agendado (`scripts/alert.py`; é o único
+`sabia/alert.py`). Só contam as que o próprio robô abriu: num repositório público, qualquer pessoa pode abrir uma com o
+mesmo título. A primeira é do job `notify` do `gerar`, no fim de todo disparo agendado (`scripts/alert.py`; é o único
 job dele com `issues: write`):
 
 - "Geração falhando": abre ou comenta quando o `interval` ou o `generate` falha, e fecha quando uma geração publica.
