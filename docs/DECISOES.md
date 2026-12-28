@@ -359,10 +359,14 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   resultado a até 1 km foi de 24% para 54%, e os sem resultado, de 76% para 45%; sem a cidade, de 23% para 50%. Sem o
   bairro nada mudou: 66%, o teto de hoje. 80 mil dos 145 mil registros ganharam o bairro assim, 4 mil bairros são só do
   Censo, e o pacote foi de 13,1 para 13,8 MB, sem mais tempo nem memória.
+- **A ordem.** Com mais bairros no índice, "rua 10 setor oeste", sem a cidade, passou a trazer antes a "Rua 10 Oeste,
+  Setor Sul", de Goianésia: só contavam as palavras do nome. As do bairro citado contam agora do mesmo jeito. "Rua e
+  bairro", em 1.500 ruas de GO, DF, AL, PB e RN, traz a certa em primeiro em 96,8% (eram 95,2%), e dos dois primeiros de
+  "farmácia e bairro", 96% são farmácias dele (eram 57%: vinha antes o próprio bairro).
 - **O que falta.** A avenida que passa por vários bairros se acha só pelo do meio dela: 3 dos 600 endereços que antes se
-  achavam deixaram de se achar. E "rua 10 setor oeste", sem a cidade, traz antes a "Rua 10 Oeste, Setor Sul", de
-  Goianésia: a ordem conta as palavras do nome da rua e não as do bairro.
+  achavam deixaram de se achar.
 - **Para quem lê os pacotes.** Nada muda no formato: há mais linhas em `district`, e mais palavras em `item_text.area`.
+  A ordem nova é um porte pequeno ([`CONSUMO.md`](CONSUMO.md), passo 9).
 
 ## D22: o número dentro do nome (2026-12-28)
 

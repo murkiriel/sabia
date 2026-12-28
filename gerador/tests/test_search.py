@@ -675,5 +675,57 @@ class NumbersInNamesTest(unittest.TestCase):
         self.assertEqual(["2ª Travessa São José"], self.names("segunda travessa sao jose"))
 
 
+class CitedDistrictTest(unittest.TestCase):
+    """"rua 10 setor oeste": o bairro da rua vale tanto quanto as palavras dele no nome de outra."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        osm = OsmBuilder()
+        for name, lat, lng in (("Setor Oeste", LAT, LNG), ("Setor Sul", -16.35, -49.0)):   # Goiânia e Anápolis
+            osm.multipolygon([(lat, lng), (lat, lng + 0.02), (lat + 0.02, lng + 0.02), (lat + 0.02, lng)],
+                             place="suburb", name=name)
+        osm.street((LAT + 0.01, LNG + 0.005), 400, "Rua 10")
+        osm.street((-16.34, -48.995), 400, "Rua 10 Oeste", highway="primary")
+        osm.node(LAT + 0.012, LNG + 0.01, amenity="pharmacy", name="Drogaria Popular")
+        osm.node(-16.338, -48.99, amenity="pharmacy", name="Farmácia Oeste")
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        found = districts.build(data, MUNICIPALITIES, ["GO"])
+        districts.assign(items, found)
+        cls.path = folder / "sabia-GO.sqlite"
+        meta = {"build_id": "x", "osm_timestamp": "y"}
+        database.write_state(cls.path, "GO", items["GO"], found["GO"], [], MUNICIPALITIES, meta)
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def labels(self, query):
+        return [r.label for r in search.search(self.db, query)]
+
+    def test_the_street_of_the_cited_district(self):
+        """As duas trazem todas as palavras, e a de Anápolis tem mais delas no nome."""
+        self.assertEqual(["Rua 10, Setor Oeste, Goiânia", "Rua 10 Oeste, Setor Sul, Anápolis"],
+                         self.labels("rua 10 setor oeste"))
+
+    def test_the_category_in_the_cited_district(self):
+        """Vinha antes a farmácia com a palavra no nome, e depois o próprio bairro."""
+        self.assertEqual("Drogaria Popular, Setor Oeste, Goiânia", self.labels("farmacia setor oeste")[0])
+
+    def test_the_district_alone_is_the_district(self):
+        """Quem está nele, sem nenhuma palavra no nome, não conta como ele."""
+        self.assertEqual("Setor Oeste, Goiânia", self.labels("setor oeste")[0])
+        others = [r for r in search.search(self.db, "setor oeste") if r.name == "Drogaria Popular"]
+        self.assertEqual([0], [(r.criteria or {})["hits"] for r in others])
+
+    def test_only_the_kind_of_the_district_does_not_cite_it(self):
+        found = search.search(self.db, "rua 10 setor")
+        self.assertEqual({2}, {(r.criteria or {})["hits"] for r in found})
+
+
 if __name__ == "__main__":
     unittest.main()

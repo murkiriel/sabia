@@ -117,7 +117,12 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
       primeiras são do nome da rua e contam: só a última de cada uma diz a cidade.
       O registro (menos ponto de interesse) que casou a busca **inteira**, com o número, e tem esse número no nome, do
       mesmo jeito, ganha uma palavra a mais, e o número não é uma porta dele: "qng 42" é a QNG 42, e não a QNG 8 no
-      42; "praca joao 23" é a Praça João XXIII;
+      42; "praca joao 23" é a Praça João XXIII.
+      As palavras do **bairro citado** contam como as do nome, sem contar duas vezes a que está nos dois. A busca cita
+      o bairro do registro (`district`) quando traz todas as palavras do nome dele, menos as vazias e o tipo
+      (`DISTRICT_FILLERS`), e só ganha com ele quem já casou uma palavra no nome ou o tipo da categoria. Sem isso, "rua
+      10 setor oeste" trazia antes a Rua 10 Oeste, do Setor Sul de outra cidade, e "farmacia setor bueno", o próprio
+      bairro;
    2. registros do município citado primeiro (ou cujo nome tem as palavras dele: "avenida anapolis" é também a
       Avenida Anápolis de Goiânia; com o nome repetido, "avenida anapolis 30 anapolis", só os do município);
    3. a rua que tem o número da casa na escada;

@@ -102,9 +102,9 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
   ordem. Cada um com o que o identifica **de forma estável entre portes**: `name`, `cls`, `kind`, `municipality` (o
   nome) e o ponto `lat`, `lng` (em graus, 6 casas; o do número da casa, interpolado na escada); o `id` do registro não
   entra (muda a cada geração). E mais: `district`, `house_number`, `label`, `distance_m` (com `near`) e os
-  **critérios da ordem** ([`CONSUMO.md`](CONSUMO.md), passo 9): `hits` (palavras casadas no nome), `house` (a rua com
-  o número na escada), `elsewhere` (fora do município citado), `kind_match` (do tipo da categoria) e `score` (a nota,
-  arredondada a 9 casas, como na ordenação).
+  **critérios da ordem** ([`CONSUMO.md`](CONSUMO.md), passo 9): `hits` (palavras casadas no nome ou no bairro citado),
+  `house` (a rua com o número na escada), `elsewhere` (fora do município citado), `kind_match` (do tipo da categoria) e
+  `score` (a nota, arredondada a 9 casas, como na ordenação).
 - **`trace`**, as etapas da análise da referência, para diagnóstico: o texto dobrado, o corrigido (erros de
   digitação), o da troca forçada quando a busca não achou nada (`forced`), as palavras sem as vazias (`words`), as de
   texto (`text`), os tipos da categoria ou marca (`kinds`), as palavras da categoria, o município citado e o número da

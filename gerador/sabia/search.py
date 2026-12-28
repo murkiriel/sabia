@@ -18,9 +18,9 @@ G7e). Passos:
    letra solta, que valem inteiros, exceto a última (quem digita ainda não terminou).
    Numa busca de km ("sp 330 km 50"), dos marcos só fica o pedido (asked_km).
 6. Sem nenhum resultado, de novo com cada palavra trocada pela vizinha mais comum ("goiana" -> "goiania").
-7. Ordem: mais palavras no nome; do município citado; a rua com o número da casa; do tipo da categoria; e então uma
-   nota que soma, com pesos, o casamento das palavras em ordem com o nome, o município no nome, quanto do nome a
-   busca cobre, a importância (item.rank), a do município e, com `near`, a distância.
+7. Ordem: mais palavras no nome ou no bairro citado; do município citado; a rua com o número da casa; do tipo da
+   categoria; e então uma nota que soma, com pesos, o casamento das palavras em ordem com o nome, o município no nome,
+   quanto do nome a busca cobre, a importância (item.rank), a do município e, com `near`, a distância.
 
 Antes de tudo isso, um CEP inteiro no texto responde pelo lugar dele (_postal_search e postal_search.py, docs/CEP.md).
 """
@@ -74,6 +74,7 @@ BLOCK_WORDS = {"quadra", "qd"}
 POSTAL_TEXT_M = 1_000.0
 POSTAL_TEXT_ROWS = 50
 # O tipo do bairro, que a fonte do CEP muitas vezes não escreve: quem digita "Setor Coimbra" não diz mais que "Coimbra".
+# Sozinho, ele também não cita um bairro ("rua 10 setor").
 DISTRICT_FILLERS = "bairro setor residencial conjunto habitacional loteamento"
 
 # Erros de digitação: quantos aceitar pelo tamanho da palavra digitada (menos de 4 letras, nenhum), como no Organic
@@ -141,10 +142,10 @@ class Result:
     lng: float
     distance_m: Optional[float] = None
     house_number: Optional[int] = None
-    # Os critérios da ordem, na ordem em que valem (ver key em _search): as palavras casadas no nome (`hits`), fora do
-    # município citado (`elsewhere`), a rua com o número da casa na escada (`house`), do tipo da categoria
-    # (`kind_match`) e a nota (`score`, arredondada a 9 casas). Para quem porta a busca conferir cada critério
-    # (docs/CONFORMIDADE.md); None no "que rua é esta?".
+    # Os critérios da ordem, na ordem em que valem (ver key em _search): as palavras casadas no nome ou no bairro
+    # citado (`hits`), fora do município citado (`elsewhere`), a rua com o número da casa na escada (`house`), do tipo
+    # da categoria (`kind_match`) e a nota (`score`, arredondada a 9 casas). Para quem porta a busca conferir cada
+    # critério (docs/CONFORMIDADE.md); None no "que rua é esta?".
     criteria: Optional[Dict[str, Any]] = None
     # Só no resultado de um CEP (`cls` "postal_code"): o CEP, e o raio que cobre 9 de cada 10 endereços dele em volta
     # do ponto; None quando o ponto é o da casa ou o da sede do município.
@@ -428,6 +429,16 @@ def _name_hits(rules: _Rules, words: Sequence[str], name: str, last_word: str = 
     return hits
 
 
+def _cited(rules: _Rules, words: Sequence[str], district: str, last_word: str = "") -> List[str]:
+    """As palavras da busca que são do bairro, se ela o cita: traz todas as palavras dele, menos o tipo ("rua 10 setor
+    oeste" cita o Setor Oeste; "rua 10 setor", não)."""
+    tokens = [t for t in fold(district).split() if t not in STOPWORDS]
+    names = [t for t in tokens if t not in DISTRICT_FILLERS.split()] or tokens
+    if not names or not all(any(_token_match(rules, w, t, w == last_word) for w in words) for t in names):
+        return []
+    return [w for w in words if any(_token_match(rules, w, t, w == last_word) for t in tokens)]
+
+
 def _token_match(rules: _Rules, word: str, token: str, last: bool) -> int:
     """2 a palavra (ou uma alternativa) é a do nome; 1 é o começo dela (prefixo); 0 nada."""
     best = 0
@@ -669,13 +680,25 @@ def _search(db, rules: _Rules, folded: str, near: Optional[Tuple[float, float]],
     full_words = (house_number_in(all_words) or (0, all_words))[1]
     in_name = full_words if only_municipality else _without_municipality(parsed, full_words)
 
+    cited: Dict[int, List[str]] = {}    # por bairro, as palavras da busca que o citam
+
+    def district_hits(district: Optional[int], name: str) -> int:
+        """O bairro citado conta como o nome, sem contar duas vezes a palavra que está nos dois."""
+        if not district:
+            return 0
+        if district not in cited:
+            cited[district] = _cited(rules, counted, rules.districts.get(district, ""), last_word)
+        return sum(1 for w in cited[district] if not _name_hits(rules, [w], name, last_word))
+
     def hits_of(row: tuple) -> int:
         kind, name = row[2], row[3]
         hits = _name_hits(rules, counted, name, last_word)
         # a categoria conta uma vez: pelo tipo ou pela palavra (ou a outra forma dela) no nome ("Posto Cerrado" de
         # outro tipo); o "Posto Ipiranga" não passa o posto chamado só "Ipiranga", mais perto, por ter "posto" no nome
         in_name = bool(category_words) and _name_hits(rules, category_words, name) > 0
-        return hits + int(kind in kinds or in_name) + int(row[0] in whole)
+        hits += int(kind in kinds or in_name) + int(row[0] in whole)
+        # só de quem já casou alguma coisa: "setor oeste" é o bairro, não tudo o que está nele
+        return hits + (district_hits(row[5], name) if hits else 0)
 
     # "sqn 305 bloco c", "qng 42", "praca joao 23": o que parece o número da casa é do nome de um lugar que tem a busca
     # toda. Ele vem antes da "SQN 102 Bloco C", e o 42 não é uma porta dele
