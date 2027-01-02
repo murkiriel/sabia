@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "format_version": 1,
-  "build_id": "2026-12-08-ce43353d",
-  "built_at": "2026-12-09T00:50:41Z",
-  "generator_commit": "b6b6eba",
+  "build_id": "2027-01-02-5148bb3f",
+  "built_at": "2027-01-02T18:47:32Z",
+  "generator_commit": "f5edbb7",
   "osm": {
-    "timestamp": "2026-12-07T01:04:03Z",
-    "md5": "ce43353dff3b0977fcfa0177213bfcbe",
+    "timestamp": "2027-01-01T00:38:20Z",
+    "md5": "5148bb3f4f032b3c72dda3bd5e999ce2",
     "url": "https://download.openstreetmap.fr/extracts/south-america/brazil-latest.osm.pbf"
   },
-  "release_url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/",
-  "attribution": "© colaboradores do OpenStreetMap (ODbL 1.0); municípios, limites municipais e localidades: IBGE; postos da PRF: ANTT; hospitais, UPAs e prontos-socorros: CNES (Ministério da Saúde); lugares: Overture Maps Foundation (CDLA Permissive 2.0); quilômetros das rodovias federais: DNIT (SNV); aeródromos: ANAC; nomes alternativos e pontos turísticos: GeoNames (CC BY 4.0) e Wikidata (CC0); postos de combustível: ANP; números das casas: IBGE (CNEFE, Censo 2022)",
+  "release_url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/",
+  "attribution": "© colaboradores do OpenStreetMap (ODbL 1.0); municípios, limites municipais e localidades: IBGE; postos da PRF: ANTT; hospitais, UPAs e prontos-socorros: CNES (Ministério da Saúde); lugares: Overture Maps Foundation (CDLA Permissive 2.0); quilômetros das rodovias federais: DNIT (SNV); quilômetros das rodovias estaduais de São Paulo: DER-SP (CC BY 4.0) e Artesp (CC BY), e de Goiás: GOINFRA; aeródromos: ANAC; nomes alternativos e pontos turísticos: GeoNames (CC BY 4.0) e Wikidata (CC0); postos de combustível: ANP; escolas: INEP; CEPs e números das casas: IBGE (CNEFE, Censo 2022)",
   "base": {
     "file": "sabia-base.sqlite.zst",
-    "bytes": 411734,
-    "sha256": "0337a03698fd7ed4e190472afbee383d3ad358bf775fe27f20bc2c5024c66f41",
-    "bytes_db": 1282048,
+    "bytes": 461683,
+    "sha256": "8c160ecb7749dbf444ac885557bf0814b9e3160363ff3e7eaeb51df8122bb364",
+    "bytes_db": 1593344,
     "bbox": [
       -33.76,
       -74.0,
@@ -24,16 +24,17 @@
     ],
     "counts": {
       "municipality": 5571,
-      "road": 171
+      "road": 171,
+      "postal_area": 25303
     }
   },
   "states": {
     "AC": {
       "name": "Acre",
       "file": "sabia-AC.sqlite.zst",
-      "bytes": 1549909,
-      "sha256": "bba61ec57c804ab7a957c8bd2c59e52fe49818dee0c169ac88be9cc05c3f7af6",
-      "bytes_db": 5709824,
+      "bytes": 1647362,
+      "sha256": "270216b4201e3de33114093ea5c5fecea1866f4b43f8c7e57ee3e224255a2dd7",
+      "bytes_db": 6201344,
       "bbox": [
         -11.15,
         -74.0,
@@ -41,24 +42,25 @@
         -66.62
       ],
       "counts": {
-        "items": 14622,
-        "district": 262,
-        "street_line": 11347,
+        "items": 15090,
+        "district": 732,
+        "street_line": 11370,
         "municipality": 22,
-        "house_number": 4614,
-        "house_number_rungs": 83905,
+        "house_number": 5317,
+        "house_number_rungs": 98074,
+        "postal_code": 3070,
         "place": 2194,
         "street": 6602,
         "road": 43,
-        "poi": 5783
+        "poi": 6251
       }
     },
     "AL": {
       "name": "Alagoas",
       "file": "sabia-AL.sqlite.zst",
-      "bytes": 3659260,
-      "sha256": "0cddff7895bfbaca17b0ff52938cc2b15035ba074d177835a413f06a2e02bed9",
-      "bytes_db": 13475840,
+      "bytes": 4208754,
+      "sha256": "00f4d7784a50dba2fe447eec780eaf717726ea2480ac9c28621bc4fde7abd466",
+      "bytes_db": 15548416,
       "bbox": [
         -10.5,
         -38.24,
@@ -66,24 +68,25 @@
         -35.15
       ],
       "counts": {
-        "items": 37994,
-        "district": 295,
-        "street_line": 32547,
+        "items": 41243,
+        "district": 1802,
+        "street_line": 32664,
         "municipality": 102,
-        "house_number": 11258,
-        "house_number_rungs": 185618,
-        "place": 3248,
-        "street": 19334,
+        "house_number": 13676,
+        "house_number_rungs": 215066,
+        "postal_code": 8653,
+        "place": 3266,
+        "street": 19351,
         "road": 244,
-        "poi": 15168
+        "poi": 18382
       }
     },
     "AM": {
       "name": "Amazonas",
       "file": "sabia-AM.sqlite.zst",
-      "bytes": 5501968,
-      "sha256": "d580e2f01ed28a2b316c0c943d71b62387aa150607be6663bba82be0a25b779a",
-      "bytes_db": 19013632,
+      "bytes": 5554606,
+      "sha256": "03ac26a6bc6e62ba9959ab3b826a99f3c4a4e7f7c4b3bce81497b22fcf0fb6e4",
+      "bytes_db": 20205568,
       "bbox": [
         -9.82,
         -73.81,
@@ -91,24 +94,25 @@
         -56.09
       ],
       "counts": {
-        "items": 54031,
-        "district": 397,
-        "street_line": 32379,
+        "items": 59216,
+        "district": 2783,
+        "street_line": 32407,
         "municipality": 62,
-        "house_number": 12176,
-        "house_number_rungs": 193433,
-        "place": 9130,
-        "street": 19881,
+        "house_number": 15352,
+        "house_number_rungs": 243798,
+        "postal_code": 10309,
+        "place": 9198,
+        "street": 19875,
         "road": 56,
-        "poi": 24964
+        "poi": 30087
       }
     },
     "AP": {
       "name": "Amapá",
       "file": "sabia-AP.sqlite.zst",
-      "bytes": 1301126,
-      "sha256": "da36a94dffa5d7787087e3b3274873e53e26918bc0a865929fc40729f75cae03",
-      "bytes_db": 4694016,
+      "bytes": 1368377,
+      "sha256": "34d58864e4d188b4ab92cb77f57d0fc5dae48f1a0f722641540e86db99cc2ef7",
+      "bytes_db": 5066752,
       "bbox": [
         -1.24,
         -54.88,
@@ -116,24 +120,25 @@
         -49.87
       ],
       "counts": {
-        "items": 12196,
-        "district": 132,
-        "street_line": 6888,
+        "items": 12762,
+        "district": 467,
+        "street_line": 6894,
         "municipality": 16,
-        "house_number": 2293,
-        "house_number_rungs": 58986,
+        "house_number": 2814,
+        "house_number_rungs": 72756,
+        "postal_code": 2215,
         "place": 1267,
-        "street": 3597,
+        "street": 3598,
         "road": 40,
-        "poi": 7292
+        "poi": 7857
       }
     },
     "BA": {
       "name": "Bahia",
       "file": "sabia-BA.sqlite.zst",
-      "bytes": 21333462,
-      "sha256": "32345cba78ef137b2a06f007c5296c957795500c2aa23e5c041a6294bbf8ee05",
-      "bytes_db": 75206656,
+      "bytes": 23908761,
+      "sha256": "f7e4121833c0981df646c9b02a9a24aff56170787e47b4aee07c091fa4b79267",
+      "bytes_db": 83873792,
       "bbox": [
         -18.34,
         -46.58,
@@ -141,24 +146,25 @@
         -37.34
       ],
       "counts": {
-        "items": 232295,
-        "district": 3395,
-        "street_line": 180857,
+        "items": 246032,
+        "district": 12241,
+        "street_line": 181350,
         "municipality": 417,
-        "house_number": 63989,
-        "house_number_rungs": 930884,
-        "place": 40406,
-        "street": 101225,
+        "house_number": 75127,
+        "house_number_rungs": 1062837,
+        "postal_code": 48294,
+        "place": 40479,
+        "street": 101481,
         "road": 1288,
-        "poi": 89376
+        "poi": 102784
       }
     },
     "CE": {
       "name": "Ceará",
       "file": "sabia-CE.sqlite.zst",
-      "bytes": 11700500,
-      "sha256": "4ff12c9ed1d73de2d98410672669d7570d3fd79f3e145121d77dc3133717aa7e",
-      "bytes_db": 43298816,
+      "bytes": 13520425,
+      "sha256": "3f3cc2eb461fc89ffb536ff5231b07e2fc4dea08e4ef801d6d1ba6cee7a179de",
+      "bytes_db": 49520640,
       "bbox": [
         -7.86,
         -41.43,
@@ -166,24 +172,25 @@
         -37.25
       ],
       "counts": {
-        "items": 125556,
-        "district": 1928,
-        "street_line": 87543,
+        "items": 136744,
+        "district": 6382,
+        "street_line": 88033,
         "municipality": 184,
-        "house_number": 29288,
-        "house_number_rungs": 570791,
-        "place": 13639,
-        "street": 44084,
-        "road": 782,
-        "poi": 67051
+        "house_number": 34821,
+        "house_number_rungs": 673584,
+        "postal_code": 24552,
+        "place": 13688,
+        "street": 44351,
+        "road": 784,
+        "poi": 77921
       }
     },
     "DF": {
       "name": "Distrito Federal",
       "file": "sabia-DF.sqlite.zst",
-      "bytes": 2611058,
-      "sha256": "1e595e992210c437d3a46829d89844cd8abf4a057e0fc44d47c839a3aaf1c738",
-      "bytes_db": 11149312,
+      "bytes": 4081125,
+      "sha256": "a9dc0b1282299a4f85c2ded640918d11a9680aae0290c03aa23c557f7eba2080",
+      "bytes_db": 19791872,
       "bbox": [
         -16.05,
         -48.29,
@@ -191,24 +198,25 @@
         -47.3
       ],
       "counts": {
-        "items": 46404,
-        "district": 623,
-        "street_line": 32566,
+        "items": 70780,
+        "district": 810,
+        "street_line": 32585,
         "municipality": 1,
-        "house_number": 13,
-        "house_number_rungs": 29,
+        "house_number": 21034,
+        "house_number_rungs": 103019,
+        "postal_code": 26730,
         "place": 989,
-        "street": 15424,
+        "street": 37459,
         "road": 135,
-        "poi": 29856
+        "poi": 32197
       }
     },
     "ES": {
       "name": "Espírito Santo",
       "file": "sabia-ES.sqlite.zst",
-      "bytes": 7980210,
-      "sha256": "8e461151be3716c9d7e7e06071698e9cb66c0fbf0f014d14311d20d69883575a",
-      "bytes_db": 28426240,
+      "bytes": 9140105,
+      "sha256": "729c4760b9d95726b388b5d095aab2e6c4cdf59b0e18fdbadfa6f751d79df405",
+      "bytes_db": 31715328,
       "bbox": [
         -21.31,
         -41.88,
@@ -216,24 +224,25 @@
         -29.29
       ],
       "counts": {
-        "items": 84656,
-        "district": 2152,
-        "street_line": 68600,
+        "items": 88848,
+        "district": 4001,
+        "street_line": 68639,
         "municipality": 78,
-        "house_number": 20725,
-        "house_number_rungs": 277405,
-        "place": 8424,
-        "street": 33244,
+        "house_number": 25500,
+        "house_number_rungs": 333649,
+        "postal_code": 23835,
+        "place": 8415,
+        "street": 33246,
         "road": 398,
-        "poi": 42590
+        "poi": 46789
       }
     },
     "GO": {
       "name": "Goiás",
       "file": "sabia-GO.sqlite.zst",
-      "bytes": 11647031,
-      "sha256": "46a9fdc45c2c0439fc1d00d1167ac19489d5e6e30eb4542d5453420bc4d80aa3",
-      "bytes_db": 42561536,
+      "bytes": 15152406,
+      "sha256": "72865be1c6a634fd113e0850a5ab86f198833daa82611344e9b30ec58f5c877f",
+      "bytes_db": 51273728,
       "bbox": [
         -19.5,
         -53.25,
@@ -241,24 +250,25 @@
         -45.9
       ],
       "counts": {
-        "items": 138394,
-        "district": 3611,
-        "street_line": 143054,
+        "items": 147711,
+        "district": 7513,
+        "street_line": 143311,
         "municipality": 246,
-        "house_number": 27764,
-        "house_number_rungs": 291678,
-        "place": 5008,
-        "street": 74929,
+        "house_number": 36187,
+        "house_number_rungs": 377310,
+        "postal_code": 48539,
+        "place": 5055,
+        "street": 74969,
         "road": 963,
-        "poi": 57494
+        "poi": 66724
       }
     },
     "MA": {
       "name": "Maranhão",
       "file": "sabia-MA.sqlite.zst",
-      "bytes": 7887570,
-      "sha256": "dd8a9fb2ea19e676e26edef4cf94036cd79ff3cacc60e1ddecc6e17cb6326e5c",
-      "bytes_db": 28913664,
+      "bytes": 8955541,
+      "sha256": "1ba6107a95f4147467b5b28afb2e153b06ed84536d349bff0b6e8e8a22412ec9",
+      "bytes_db": 32575488,
       "bbox": [
         -10.26,
         -48.76,
@@ -266,24 +276,25 @@
         -41.79
       ],
       "counts": {
-        "items": 88507,
-        "district": 1172,
-        "street_line": 67342,
+        "items": 91535,
+        "district": 9625,
+        "street_line": 67455,
         "municipality": 217,
-        "house_number": 25756,
-        "house_number_rungs": 364083,
-        "place": 12784,
-        "street": 38518,
+        "house_number": 31012,
+        "house_number_rungs": 442829,
+        "postal_code": 11023,
+        "place": 12785,
+        "street": 38603,
         "road": 471,
-        "poi": 36734
+        "poi": 39676
       }
     },
     "MG": {
       "name": "Minas Gerais",
       "file": "sabia-MG.sqlite.zst",
-      "bytes": 47444200,
-      "sha256": "8a9d3282d0308894db880f6a9d9a50d91fd5620efdabec7452edfae7411c8242",
-      "bytes_db": 164438016,
+      "bytes": 51896514,
+      "sha256": "9ff26e8ed874ef3e49bcb14acdb67c0c7f5b2dc118e3e561063c4029e3379d97",
+      "bytes_db": 185024512,
       "bbox": [
         -22.93,
         -51.05,
@@ -291,24 +302,25 @@
         -39.85
       ],
       "counts": {
-        "items": 438952,
-        "district": 9282,
-        "street_line": 377665,
+        "items": 466762,
+        "district": 22436,
+        "street_line": 378549,
         "municipality": 853,
-        "house_number": 145339,
-        "house_number_rungs": 2431829,
-        "place": 32556,
-        "street": 206127,
+        "house_number": 170478,
+        "house_number_rungs": 2793852,
+        "postal_code": 106029,
+        "place": 32735,
+        "street": 206375,
         "road": 3657,
-        "poi": 196612
+        "poi": 223995
       }
     },
     "MS": {
       "name": "Mato Grosso do Sul",
       "file": "sabia-MS.sqlite.zst",
-      "bytes": 7312797,
-      "sha256": "fecc38befadf893a7025f55c0301b43fe85822e8c68d4304ae0ce47f2f11282c",
-      "bytes_db": 26796032,
+      "bytes": 7946772,
+      "sha256": "1e007ca163c1e5984f43e2f769d04a78bac28e4a452df7245e231ac8dbdd6f0a",
+      "bytes_db": 29519872,
       "bbox": [
         -24.07,
         -58.17,
@@ -316,24 +328,25 @@
         -50.92
       ],
       "counts": {
-        "items": 67332,
-        "district": 1531,
-        "street_line": 58098,
+        "items": 71204,
+        "district": 3296,
+        "street_line": 58211,
         "municipality": 79,
-        "house_number": 16918,
-        "house_number_rungs": 377975,
+        "house_number": 19474,
+        "house_number_rungs": 432824,
+        "postal_code": 12072,
         "place": 3117,
-        "street": 24164,
-        "road": 414,
-        "poi": 39637
+        "street": 24177,
+        "road": 415,
+        "poi": 43495
       }
     },
     "MT": {
       "name": "Mato Grosso",
       "file": "sabia-MT.sqlite.zst",
-      "bytes": 8474503,
-      "sha256": "4ee8300740076a5775f9bf16ddb785afcbc7b227ea4687b25ce922143826d790",
-      "bytes_db": 29401088,
+      "bytes": 9761476,
+      "sha256": "55e9c931b805f2d96cdc44fd20d9e317e73943253caa12d0e6c556fba92f7843",
+      "bytes_db": 33984512,
       "bbox": [
         -18.05,
         -61.64,
@@ -341,24 +354,25 @@
         -50.22
       ],
       "counts": {
-        "items": 84056,
-        "district": 1622,
-        "street_line": 82611,
+        "items": 88523,
+        "district": 4320,
+        "street_line": 83052,
         "municipality": 142,
-        "house_number": 20433,
-        "house_number_rungs": 335130,
-        "place": 5747,
-        "street": 34057,
-        "road": 719,
-        "poi": 43533
+        "house_number": 24603,
+        "house_number_rungs": 398367,
+        "postal_code": 17605,
+        "place": 5773,
+        "street": 34174,
+        "road": 720,
+        "poi": 47856
       }
     },
     "PA": {
       "name": "Pará",
       "file": "sabia-PA.sqlite.zst",
-      "bytes": 9065761,
-      "sha256": "7e2129927eb412501014791716cd21fcd21963645456c49ac5a5d829df416eca",
-      "bytes_db": 32497664,
+      "bytes": 10452052,
+      "sha256": "25bd56c19c380dfaaa94210fe4014b127897d4ce031978c2c0a062d01f4de8bb",
+      "bytes_db": 37777408,
       "bbox": [
         -9.85,
         -58.9,
@@ -366,24 +380,25 @@
         -46.06
       ],
       "counts": {
-        "items": 92854,
-        "district": 1227,
-        "street_line": 71766,
+        "items": 103878,
+        "district": 6903,
+        "street_line": 72084,
         "municipality": 144,
-        "house_number": 24304,
-        "house_number_rungs": 439865,
-        "place": 9080,
-        "street": 38463,
+        "house_number": 29024,
+        "house_number_rungs": 523736,
+        "postal_code": 16315,
+        "place": 9106,
+        "street": 38559,
         "road": 354,
-        "poi": 44957
+        "poi": 55859
       }
     },
     "PB": {
       "name": "Paraíba",
       "file": "sabia-PB.sqlite.zst",
-      "bytes": 6526509,
-      "sha256": "4f8d87ef9a3cbd3a5815ec951705380accd511a595f3802b17b05d608f078284",
-      "bytes_db": 23814144,
+      "bytes": 7344268,
+      "sha256": "5375ac2a6cab2d6e1d0345a39311ce19c53b3a847f519572b2e5be2e7815dc05",
+      "bytes_db": 26898432,
       "bbox": [
         -8.31,
         -38.77,
@@ -391,24 +406,25 @@
         -34.79
       ],
       "counts": {
-        "items": 69492,
-        "district": 1047,
-        "street_line": 56102,
+        "items": 75219,
+        "district": 3987,
+        "street_line": 56353,
         "municipality": 223,
-        "house_number": 19905,
-        "house_number_rungs": 294394,
-        "place": 9474,
-        "street": 30974,
+        "house_number": 23862,
+        "house_number_rungs": 347943,
+        "postal_code": 11778,
+        "place": 9521,
+        "street": 31123,
         "road": 574,
-        "poi": 28470
+        "poi": 34001
       }
     },
     "PE": {
       "name": "Pernambuco",
       "file": "sabia-PE.sqlite.zst",
-      "bytes": 12469229,
-      "sha256": "2d3a25cdf9c86cd011a8037cb666b1e438193e7f4cf74c4a276bcb3e49c544db",
-      "bytes_db": 45453312,
+      "bytes": 14159982,
+      "sha256": "74d6cdf8fc81cf1dae4a3e8f07522627694d4863107d6b038c3131254c46bf3b",
+      "bytes_db": 51941376,
       "bbox": [
         -9.49,
         -41.36,
@@ -416,24 +432,25 @@
         -32.39
       ],
       "counts": {
-        "items": 130416,
-        "district": 2035,
-        "street_line": 106810,
+        "items": 140284,
+        "district": 6214,
+        "street_line": 107077,
         "municipality": 185,
-        "house_number": 43164,
-        "house_number_rungs": 627579,
-        "place": 10091,
-        "street": 65220,
-        "road": 612,
-        "poi": 54493
+        "house_number": 50073,
+        "house_number_rungs": 715644,
+        "postal_code": 33974,
+        "place": 10488,
+        "street": 65344,
+        "road": 614,
+        "poi": 63838
       }
     },
     "PI": {
       "name": "Piauí",
       "file": "sabia-PI.sqlite.zst",
-      "bytes": 5762149,
-      "sha256": "646330a36a24c4b58b2f27ee9bd6d497dbd3154ee352d485ed9052c7815dcfe6",
-      "bytes_db": 20922368,
+      "bytes": 6115108,
+      "sha256": "b45bb94efdff991c26dbb437627c7d0325e05ac27dbb7476c6688e9f776aba98",
+      "bytes_db": 22138880,
       "bbox": [
         -10.93,
         -46.03,
@@ -441,24 +458,25 @@
         -40.37
       ],
       "counts": {
-        "items": 62105,
-        "district": 1268,
-        "street_line": 47959,
+        "items": 64397,
+        "district": 4833,
+        "street_line": 48029,
         "municipality": 224,
-        "house_number": 13209,
-        "house_number_rungs": 254249,
-        "place": 10438,
-        "street": 22095,
+        "house_number": 15059,
+        "house_number_rungs": 279019,
+        "postal_code": 7690,
+        "place": 10478,
+        "street": 22140,
         "road": 657,
-        "poi": 28915
+        "poi": 31122
       }
     },
     "PR": {
       "name": "Paraná",
       "file": "sabia-PR.sqlite.zst",
-      "bytes": 26054971,
-      "sha256": "b3cf2ab1b8a1ed312145a03ca7a9f9a237e67c2bd813d5e9e965008a5c8eca1f",
-      "bytes_db": 94679040,
+      "bytes": 29787425,
+      "sha256": "045cabd7af4e4633f18a35e5ea085a1fb4f8949bb9b7c62a9231032ce8390179",
+      "bytes_db": 107544576,
       "bbox": [
         -26.72,
         -54.62,
@@ -466,24 +484,25 @@
         -48.02
       ],
       "counts": {
-        "items": 273951,
-        "district": 3102,
-        "street_line": 183344,
+        "items": 294041,
+        "district": 11109,
+        "street_line": 183724,
         "municipality": 399,
-        "house_number": 70548,
-        "house_number_rungs": 1366604,
-        "place": 7011,
-        "street": 96743,
-        "road": 1085,
-        "poi": 169112
+        "house_number": 80316,
+        "house_number_rungs": 1545536,
+        "postal_code": 52939,
+        "place": 7086,
+        "street": 96917,
+        "road": 1087,
+        "poi": 188951
       }
     },
     "RJ": {
       "name": "Rio de Janeiro",
       "file": "sabia-RJ.sqlite.zst",
-      "bytes": 21806589,
-      "sha256": "6f044c8771b27937b876337679e45b8ab3cb3d22feb5e68879267ba0f14f588a",
-      "bytes_db": 80416768,
+      "bytes": 26378345,
+      "sha256": "1be6b4c09aa776c11fd5001a7fa0ce1e46ccd3a4abf4d1a5be74930e600f4b92",
+      "bytes_db": 93110272,
       "bbox": [
         -23.37,
         -44.89,
@@ -491,24 +510,25 @@
         -40.95
       ],
       "counts": {
-        "items": 252801,
-        "district": 2964,
-        "street_line": 166997,
+        "items": 271275,
+        "district": 5216,
+        "street_line": 167426,
         "municipality": 92,
-        "house_number": 64107,
-        "house_number_rungs": 865553,
-        "place": 5432,
-        "street": 95147,
-        "road": 503,
-        "poi": 151719
+        "house_number": 76113,
+        "house_number_rungs": 1040573,
+        "postal_code": 77921,
+        "place": 5572,
+        "street": 95347,
+        "road": 502,
+        "poi": 169854
       }
     },
     "RN": {
       "name": "Rio Grande do Norte",
       "file": "sabia-RN.sqlite.zst",
-      "bytes": 5864751,
-      "sha256": "f6e5e3212cde0bff9d1b2130ef52d22d1008e6686d3fa1d242463f0c561def9c",
-      "bytes_db": 21573632,
+      "bytes": 6652625,
+      "sha256": "2b3eaba9484c85a025ff307169947996394a2b1679f3058813affee48ba6ae22",
+      "bytes_db": 24424448,
       "bbox": [
         -6.99,
         -38.59,
@@ -516,24 +536,25 @@
         -34.96
       ],
       "counts": {
-        "items": 60041,
-        "district": 1129,
-        "street_line": 51198,
+        "items": 64799,
+        "district": 2783,
+        "street_line": 51284,
         "municipality": 167,
-        "house_number": 20751,
-        "house_number_rungs": 307266,
-        "place": 2343,
-        "street": 28871,
+        "house_number": 23835,
+        "house_number_rungs": 345843,
+        "postal_code": 12486,
+        "place": 2384,
+        "street": 28926,
         "road": 391,
-        "poi": 28436
+        "poi": 33098
       }
     },
     "RO": {
       "name": "Rondônia",
       "file": "sabia-RO.sqlite.zst",
-      "bytes": 3581642,
-      "sha256": "84355bee0b6ba1c1c1b1277517225a0bc8d6771bf1dd2a820dc5d4d98cf2557f",
-      "bytes_db": 13357056,
+      "bytes": 3902190,
+      "sha256": "196b0bb6687f244564e17c32e7591132368d47fefed5384f88b70de525f6796e",
+      "bytes_db": 14737408,
       "bbox": [
         -13.7,
         -66.82,
@@ -541,24 +562,25 @@
         -59.77
       ],
       "counts": {
-        "items": 30713,
-        "district": 401,
-        "street_line": 26872,
+        "items": 32341,
+        "district": 1203,
+        "street_line": 27246,
         "municipality": 52,
-        "house_number": 8144,
-        "house_number_rungs": 208051,
-        "place": 1153,
-        "street": 11991,
+        "house_number": 9696,
+        "house_number_rungs": 240365,
+        "postal_code": 9093,
+        "place": 1155,
+        "street": 12161,
         "road": 185,
-        "poi": 17384
+        "poi": 18840
       }
     },
     "RR": {
       "name": "Roraima",
       "file": "sabia-RR.sqlite.zst",
-      "bytes": 1464652,
-      "sha256": "af6241d016bfc8a0884bbd683f6e9d757bed84e149ea834bdab9ea789e5c5414",
-      "bytes_db": 5234688,
+      "bytes": 1469845,
+      "sha256": "73fc0425fbc2f4ff558313256540bdb130cf4efcb7f08a32b51d79a2f7a3f6e9",
+      "bytes_db": 5402624,
       "bbox": [
         -1.59,
         -64.83,
@@ -566,24 +588,25 @@
         -58.88
       ],
       "counts": {
-        "items": 13593,
-        "district": 253,
-        "street_line": 11554,
+        "items": 14043,
+        "district": 723,
+        "street_line": 11556,
         "municipality": 15,
-        "house_number": 2522,
-        "house_number_rungs": 61642,
+        "house_number": 2854,
+        "house_number_rungs": 69158,
+        "postal_code": 2366,
         "place": 2359,
         "street": 3787,
         "road": 75,
-        "poi": 7372
+        "poi": 7822
       }
     },
     "RS": {
       "name": "Rio Grande do Sul",
       "file": "sabia-RS.sqlite.zst",
-      "bytes": 30308953,
-      "sha256": "7784b63333707b6fbd678861a55e68e40c4152d61125cd518b5754992271290b",
-      "bytes_db": 107438080,
+      "bytes": 33944507,
+      "sha256": "9ceb3ad4e7e756188a6657949954f03f5d9ecbc5c3c87d89cd6b15769f48d80c",
+      "bytes_db": 118444032,
       "bbox": [
         -33.76,
         -57.65,
@@ -591,24 +614,25 @@
         -49.69
       ],
       "counts": {
-        "items": 309341,
-        "district": 6151,
-        "street_line": 211935,
+        "items": 327081,
+        "district": 11157,
+        "street_line": 212670,
         "municipality": 497,
-        "house_number": 68035,
-        "house_number_rungs": 1294063,
-        "place": 13835,
-        "street": 99560,
-        "road": 1281,
-        "poi": 194665
+        "house_number": 81101,
+        "house_number_rungs": 1516516,
+        "postal_code": 49725,
+        "place": 13908,
+        "street": 99725,
+        "road": 1285,
+        "poi": 212163
       }
     },
     "SC": {
       "name": "Santa Catarina",
       "file": "sabia-SC.sqlite.zst",
-      "bytes": 22190015,
-      "sha256": "775ad4999b533f1030ab66a847f23ef6b224cabf2b93c3dfdf19d1f7a5e9067d",
-      "bytes_db": 77864960,
+      "bytes": 24916038,
+      "sha256": "5187eea89277c4bc17aaf865bbd7fa5c2657b111d700d95644a0337e9ac67e65",
+      "bytes_db": 85569536,
       "bbox": [
         -29.36,
         -53.84,
@@ -616,24 +640,25 @@
         -48.35
       ],
       "counts": {
-        "items": 241559,
-        "district": 4003,
-        "street_line": 165192,
+        "items": 256794,
+        "district": 7447,
+        "street_line": 165612,
         "municipality": 295,
-        "house_number": 58477,
-        "house_number_rungs": 842288,
-        "place": 8965,
-        "street": 93164,
+        "house_number": 67265,
+        "house_number_rungs": 969248,
+        "postal_code": 41270,
+        "place": 8970,
+        "street": 93353,
         "road": 1084,
-        "poi": 138346
+        "poi": 153387
       }
     },
     "SE": {
       "name": "Sergipe",
       "file": "sabia-SE.sqlite.zst",
-      "bytes": 3708862,
-      "sha256": "e8126427420b990f43d2ef885d35a1aa8461866fdd5169adb5850128bdfba1de",
-      "bytes_db": 13668352,
+      "bytes": 4111336,
+      "sha256": "a41d6a646866dd9399265529911c6ba569df01cac1c159ee3a938485a359a979",
+      "bytes_db": 15204352,
       "bbox": [
         -11.57,
         -38.25,
@@ -641,24 +666,25 @@
         -36.39
       ],
       "counts": {
-        "items": 39173,
-        "district": 433,
-        "street_line": 31361,
+        "items": 41411,
+        "district": 1633,
+        "street_line": 31394,
         "municipality": 75,
-        "house_number": 11530,
-        "house_number_rungs": 176241,
-        "place": 3809,
-        "street": 19796,
+        "house_number": 14162,
+        "house_number_rungs": 209282,
+        "postal_code": 6016,
+        "place": 3814,
+        "street": 19808,
         "road": 279,
-        "poi": 15289
+        "poi": 17510
       }
     },
     "SP": {
       "name": "São Paulo",
       "file": "sabia-SP.sqlite.zst",
-      "bytes": 87603236,
-      "sha256": "586c89ecb2d0c2e0446783c5cec78e54162e09c9ceca98ca8b96d3048a8d0834",
-      "bytes_db": 323575808,
+      "bytes": 106857439,
+      "sha256": "94e477a7733f9737b712c8d8c736f6b75b2c04f368a4c121fedc8cd5833162d1",
+      "bytes_db": 384774144,
       "bbox": [
         -25.31,
         -53.12,
@@ -666,24 +692,25 @@
         -44.16
       ],
       "counts": {
-        "items": 976416,
-        "district": 18530,
-        "street_line": 692591,
+        "items": 1060473,
+        "district": 38482,
+        "street_line": 693289,
         "municipality": 645,
-        "house_number": 254559,
-        "house_number_rungs": 4508765,
-        "place": 27501,
-        "street": 371280,
-        "road": 3376,
-        "poi": 574259
+        "house_number": 300183,
+        "house_number_rungs": 5231429,
+        "postal_code": 280790,
+        "place": 27685,
+        "street": 371539,
+        "road": 3377,
+        "poi": 657872
       }
     },
     "TO": {
       "name": "Tocantins",
       "file": "sabia-TO.sqlite.zst",
-      "bytes": 3505896,
-      "sha256": "4e89bbdbeb0eae582def8daf524c905a0e4be52428cd1e4784c40f3f76e01f8f",
-      "bytes_db": 12046336,
+      "bytes": 3325772,
+      "sha256": "88dc2ac25f20f62b47f1806e1c93f4047fed78d01ef82dec8322c2985ebb6dd1",
+      "bytes_db": 12070912,
       "bbox": [
         -13.47,
         -50.75,
@@ -691,29 +718,32 @@
         -45.69
       ],
       "counts": {
-        "items": 31497,
-        "district": 589,
-        "street_line": 36526,
+        "items": 32615,
+        "district": 2075,
+        "street_line": 36625,
         "municipality": 139,
-        "house_number": 8294,
-        "house_number_rungs": 124353,
-        "place": 2166,
-        "street": 16803,
+        "house_number": 9222,
+        "house_number_rungs": 118776,
+        "postal_code": 6438,
+        "place": 2188,
+        "street": 16848,
         "road": 454,
-        "poi": 12074
+        "poi": 13125
       }
     }
   },
   "conformance": {
     "file": "sabia-conformidade.json.zst",
-    "bytes": 132575,
-    "sha256": "1b78ff0eac1c04f925bade750b6810943fc7e824db1cde8675780fbd9c142888",
-    "bytes_unpacked": 1870246,
+    "bytes": 208859,
+    "sha256": "b799d2bec048c39af0582876a6a234f89cf55b321f8fed0513bb384459b4d140",
+    "bytes_unpacked": 3096361,
     "conformance_version": 1,
     "cases": {
-      "unit": 241,
-      "search": 640,
-      "which_street": 54
+      "unit": 450,
+      "search": 1112,
+      "which_street": 54,
+      "postal_code_query": 35,
+      "postal_code": 298
     }
   },
   "contract": {
@@ -721,35 +751,35 @@
     "version": 1,
     "min_reader_version": 1,
     "dataset": "sabia",
-    "build_id": "2026-12-08-ce43353d",
-    "built_at": "2026-12-09T00:50:41Z",
-    "release_url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/",
+    "build_id": "2027-01-02-5148bb3f",
+    "built_at": "2027-01-02T18:47:32Z",
+    "release_url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/",
     "generator": {
       "repository": "https://github.com/murkiriel/sabia",
-      "commit": "b6b6eba172f32db3a69d937c618b1f6dfb88fd21"
+      "commit": "f5edbb7e3a718a6020a1911e230b46049fb847e4"
     },
     "license": {
       "data": "ODbL-1.0",
       "code": "MIT",
-      "attribution": "© colaboradores do OpenStreetMap (ODbL 1.0); municípios, limites municipais e localidades: IBGE; postos da PRF: ANTT; hospitais, UPAs e prontos-socorros: CNES (Ministério da Saúde); lugares: Overture Maps Foundation (CDLA Permissive 2.0); quilômetros das rodovias federais: DNIT (SNV); aeródromos: ANAC; nomes alternativos e pontos turísticos: GeoNames (CC BY 4.0) e Wikidata (CC0); postos de combustível: ANP; números das casas: IBGE (CNEFE, Censo 2022)"
+      "attribution": "© colaboradores do OpenStreetMap (ODbL 1.0); municípios, limites municipais e localidades: IBGE; postos da PRF: ANTT; hospitais, UPAs e prontos-socorros: CNES (Ministério da Saúde); lugares: Overture Maps Foundation (CDLA Permissive 2.0); quilômetros das rodovias federais: DNIT (SNV); quilômetros das rodovias estaduais de São Paulo: DER-SP (CC BY 4.0) e Artesp (CC BY), e de Goiás: GOINFRA; aeródromos: ANAC; nomes alternativos e pontos turísticos: GeoNames (CC BY 4.0) e Wikidata (CC0); postos de combustível: ANP; escolas: INEP; CEPs e números das casas: IBGE (CNEFE, Censo 2022)"
     },
     "coordinates": {
       "crs": "EPSG:4326",
       "bbox_order": "lat_min,lon_min,lat_max,lon_max"
     },
     "osm_snapshot": {
-      "date": "2026-12-07T01:04:03Z",
-      "md5": "ce43353dff3b0977fcfa0177213bfcbe"
+      "date": "2027-01-01T00:38:20Z",
+      "md5": "5148bb3f4f032b3c72dda3bd5e999ce2"
     },
     "sources": [
       {
         "id": "openstreetmap",
         "name": "OpenStreetMap (extrato do Brasil)",
         "url": "https://download.openstreetmap.fr/extracts/south-america/brazil-latest.osm.pbf",
-        "date": "2026-12-07T01:04:03Z",
+        "date": "2027-01-01T00:38:20Z",
         "license": "ODbL-1.0",
         "checksums": {
-          "md5": "ce43353dff3b0977fcfa0177213bfcbe"
+          "md5": "5148bb3f4f032b3c72dda3bd5e999ce2"
         }
       },
       {
@@ -757,7 +787,7 @@
         "name": "IBGE, malha municipal (cópia versionada no repositório)",
         "url": "https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo%2Bjson&intrarregiao=municipio&qualidade=intermediaria",
         "date": "2026-11-10",
-        "license": null,
+        "license": "CC-BY-4.0",
         "checksums": {
           "sha256": "4bae3d8d9c8dd5ec520c94a35dadf0d273f5f661a63cf0b5e95e9efdb3047588"
         },
@@ -782,6 +812,17 @@
         "license": null,
         "checksums": {
           "sha256": "7f7ba1819f706d6991376308d3a4685d95c1e6ec8ed2d744bda95e98ac8fb468"
+        },
+        "note": "sha256 do conteúdo descompactado da cópia gzip versionada em gerador/"
+      },
+      {
+        "id": "rodovias-estaduais-marcos",
+        "name": "DER-SP, Artesp e GOINFRA, marcos de quilômetro das rodovias estaduais (cópia versionada no repositório)",
+        "url": "https://dersp.der.sp.gov.br/WebSite/Arquivos/DadosAbertos/MalhaRodoviariaEstadual/MalhaRodoviariaEstadual/Sistema%20Rodovi%C3%A1rio%20Estadual.kmz",
+        "date": "2026-12-25",
+        "license": null,
+        "checksums": {
+          "sha256": "37e437ee2a3a8135bd8c006435f71ff159521cfb79ef923a87982ff49c3c4481"
         },
         "note": "sha256 do conteúdo descompactado da cópia gzip versionada em gerador/"
       },
@@ -835,11 +876,11 @@
           "fts5",
           "rtree"
         ],
-        "format_spec": "https://github.com/murkiriel/sabia/blob/b6b6eba172f32db3a69d937c618b1f6dfb88fd21/docs/FORMATO.md",
-        "search_spec": "https://github.com/murkiriel/sabia/blob/b6b6eba172f32db3a69d937c618b1f6dfb88fd21/docs/CONSUMO.md#buscar",
-        "search_reference": "https://github.com/murkiriel/sabia/blob/b6b6eba172f32db3a69d937c618b1f6dfb88fd21/gerador/sabia/search.py",
+        "format_spec": "https://github.com/murkiriel/sabia/blob/f5edbb7e3a718a6020a1911e230b46049fb847e4/docs/FORMATO.md",
+        "search_spec": "https://github.com/murkiriel/sabia/blob/f5edbb7e3a718a6020a1911e230b46049fb847e4/docs/CONSUMO.md#buscar",
+        "search_reference": "https://github.com/murkiriel/sabia/blob/f5edbb7e3a718a6020a1911e230b46049fb847e4/gerador/sabia/search.py",
         "conformance_version": 1,
-        "conformance_spec": "https://github.com/murkiriel/sabia/blob/b6b6eba172f32db3a69d937c618b1f6dfb88fd21/docs/CONFORMIDADE.md"
+        "conformance_spec": "https://github.com/murkiriel/sabia/blob/f5edbb7e3a718a6020a1911e230b46049fb847e4/docs/CONFORMIDADE.md"
       }
     },
     "files": [
@@ -847,10 +888,10 @@
         "id": "base",
         "kind": "base",
         "region": "BR",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-base.sqlite.zst",
-        "sha256": "0337a03698fd7ed4e190472afbee383d3ad358bf775fe27f20bc2c5024c66f41",
-        "bytes": 411734,
-        "bytes_unpacked": 1282048,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-base.sqlite.zst",
+        "sha256": "8c160ecb7749dbf444ac885557bf0814b9e3160363ff3e7eaeb51df8122bb364",
+        "bytes": 461683,
+        "bytes_unpacked": 1593344,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -869,10 +910,10 @@
         "id": "AC",
         "kind": "uf",
         "region": "AC",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AC.sqlite.zst",
-        "sha256": "bba61ec57c804ab7a957c8bd2c59e52fe49818dee0c169ac88be9cc05c3f7af6",
-        "bytes": 1549909,
-        "bytes_unpacked": 5709824,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AC.sqlite.zst",
+        "sha256": "270216b4201e3de33114093ea5c5fecea1866f4b43f8c7e57ee3e224255a2dd7",
+        "bytes": 1647362,
+        "bytes_unpacked": 6201344,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -891,10 +932,10 @@
         "id": "AL",
         "kind": "uf",
         "region": "AL",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AL.sqlite.zst",
-        "sha256": "0cddff7895bfbaca17b0ff52938cc2b15035ba074d177835a413f06a2e02bed9",
-        "bytes": 3659260,
-        "bytes_unpacked": 13475840,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AL.sqlite.zst",
+        "sha256": "00f4d7784a50dba2fe447eec780eaf717726ea2480ac9c28621bc4fde7abd466",
+        "bytes": 4208754,
+        "bytes_unpacked": 15548416,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -913,10 +954,10 @@
         "id": "AM",
         "kind": "uf",
         "region": "AM",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AM.sqlite.zst",
-        "sha256": "d580e2f01ed28a2b316c0c943d71b62387aa150607be6663bba82be0a25b779a",
-        "bytes": 5501968,
-        "bytes_unpacked": 19013632,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AM.sqlite.zst",
+        "sha256": "03ac26a6bc6e62ba9959ab3b826a99f3c4a4e7f7c4b3bce81497b22fcf0fb6e4",
+        "bytes": 5554606,
+        "bytes_unpacked": 20205568,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -935,10 +976,10 @@
         "id": "AP",
         "kind": "uf",
         "region": "AP",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AP.sqlite.zst",
-        "sha256": "da36a94dffa5d7787087e3b3274873e53e26918bc0a865929fc40729f75cae03",
-        "bytes": 1301126,
-        "bytes_unpacked": 4694016,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AP.sqlite.zst",
+        "sha256": "34d58864e4d188b4ab92cb77f57d0fc5dae48f1a0f722641540e86db99cc2ef7",
+        "bytes": 1368377,
+        "bytes_unpacked": 5066752,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -957,10 +998,10 @@
         "id": "BA",
         "kind": "uf",
         "region": "BA",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-BA.sqlite.zst",
-        "sha256": "32345cba78ef137b2a06f007c5296c957795500c2aa23e5c041a6294bbf8ee05",
-        "bytes": 21333462,
-        "bytes_unpacked": 75206656,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-BA.sqlite.zst",
+        "sha256": "f7e4121833c0981df646c9b02a9a24aff56170787e47b4aee07c091fa4b79267",
+        "bytes": 23908761,
+        "bytes_unpacked": 83873792,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -979,10 +1020,10 @@
         "id": "CE",
         "kind": "uf",
         "region": "CE",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-CE.sqlite.zst",
-        "sha256": "4ff12c9ed1d73de2d98410672669d7570d3fd79f3e145121d77dc3133717aa7e",
-        "bytes": 11700500,
-        "bytes_unpacked": 43298816,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-CE.sqlite.zst",
+        "sha256": "3f3cc2eb461fc89ffb536ff5231b07e2fc4dea08e4ef801d6d1ba6cee7a179de",
+        "bytes": 13520425,
+        "bytes_unpacked": 49520640,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1001,10 +1042,10 @@
         "id": "DF",
         "kind": "uf",
         "region": "DF",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-DF.sqlite.zst",
-        "sha256": "1e595e992210c437d3a46829d89844cd8abf4a057e0fc44d47c839a3aaf1c738",
-        "bytes": 2611058,
-        "bytes_unpacked": 11149312,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-DF.sqlite.zst",
+        "sha256": "a9dc0b1282299a4f85c2ded640918d11a9680aae0290c03aa23c557f7eba2080",
+        "bytes": 4081125,
+        "bytes_unpacked": 19791872,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1023,10 +1064,10 @@
         "id": "ES",
         "kind": "uf",
         "region": "ES",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-ES.sqlite.zst",
-        "sha256": "8e461151be3716c9d7e7e06071698e9cb66c0fbf0f014d14311d20d69883575a",
-        "bytes": 7980210,
-        "bytes_unpacked": 28426240,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-ES.sqlite.zst",
+        "sha256": "729c4760b9d95726b388b5d095aab2e6c4cdf59b0e18fdbadfa6f751d79df405",
+        "bytes": 9140105,
+        "bytes_unpacked": 31715328,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1045,10 +1086,10 @@
         "id": "GO",
         "kind": "uf",
         "region": "GO",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-GO.sqlite.zst",
-        "sha256": "46a9fdc45c2c0439fc1d00d1167ac19489d5e6e30eb4542d5453420bc4d80aa3",
-        "bytes": 11647031,
-        "bytes_unpacked": 42561536,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-GO.sqlite.zst",
+        "sha256": "72865be1c6a634fd113e0850a5ab86f198833daa82611344e9b30ec58f5c877f",
+        "bytes": 15152406,
+        "bytes_unpacked": 51273728,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1067,10 +1108,10 @@
         "id": "MA",
         "kind": "uf",
         "region": "MA",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MA.sqlite.zst",
-        "sha256": "dd8a9fb2ea19e676e26edef4cf94036cd79ff3cacc60e1ddecc6e17cb6326e5c",
-        "bytes": 7887570,
-        "bytes_unpacked": 28913664,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MA.sqlite.zst",
+        "sha256": "1ba6107a95f4147467b5b28afb2e153b06ed84536d349bff0b6e8e8a22412ec9",
+        "bytes": 8955541,
+        "bytes_unpacked": 32575488,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1089,10 +1130,10 @@
         "id": "MG",
         "kind": "uf",
         "region": "MG",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MG.sqlite.zst",
-        "sha256": "8a9d3282d0308894db880f6a9d9a50d91fd5620efdabec7452edfae7411c8242",
-        "bytes": 47444200,
-        "bytes_unpacked": 164438016,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MG.sqlite.zst",
+        "sha256": "9ff26e8ed874ef3e49bcb14acdb67c0c7f5b2dc118e3e561063c4029e3379d97",
+        "bytes": 51896514,
+        "bytes_unpacked": 185024512,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1111,10 +1152,10 @@
         "id": "MS",
         "kind": "uf",
         "region": "MS",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MS.sqlite.zst",
-        "sha256": "fecc38befadf893a7025f55c0301b43fe85822e8c68d4304ae0ce47f2f11282c",
-        "bytes": 7312797,
-        "bytes_unpacked": 26796032,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MS.sqlite.zst",
+        "sha256": "1e007ca163c1e5984f43e2f769d04a78bac28e4a452df7245e231ac8dbdd6f0a",
+        "bytes": 7946772,
+        "bytes_unpacked": 29519872,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1133,10 +1174,10 @@
         "id": "MT",
         "kind": "uf",
         "region": "MT",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MT.sqlite.zst",
-        "sha256": "4ee8300740076a5775f9bf16ddb785afcbc7b227ea4687b25ce922143826d790",
-        "bytes": 8474503,
-        "bytes_unpacked": 29401088,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MT.sqlite.zst",
+        "sha256": "55e9c931b805f2d96cdc44fd20d9e317e73943253caa12d0e6c556fba92f7843",
+        "bytes": 9761476,
+        "bytes_unpacked": 33984512,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1155,10 +1196,10 @@
         "id": "PA",
         "kind": "uf",
         "region": "PA",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PA.sqlite.zst",
-        "sha256": "7e2129927eb412501014791716cd21fcd21963645456c49ac5a5d829df416eca",
-        "bytes": 9065761,
-        "bytes_unpacked": 32497664,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PA.sqlite.zst",
+        "sha256": "25bd56c19c380dfaaa94210fe4014b127897d4ce031978c2c0a062d01f4de8bb",
+        "bytes": 10452052,
+        "bytes_unpacked": 37777408,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1177,10 +1218,10 @@
         "id": "PB",
         "kind": "uf",
         "region": "PB",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PB.sqlite.zst",
-        "sha256": "4f8d87ef9a3cbd3a5815ec951705380accd511a595f3802b17b05d608f078284",
-        "bytes": 6526509,
-        "bytes_unpacked": 23814144,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PB.sqlite.zst",
+        "sha256": "5375ac2a6cab2d6e1d0345a39311ce19c53b3a847f519572b2e5be2e7815dc05",
+        "bytes": 7344268,
+        "bytes_unpacked": 26898432,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1199,10 +1240,10 @@
         "id": "PE",
         "kind": "uf",
         "region": "PE",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PE.sqlite.zst",
-        "sha256": "2d3a25cdf9c86cd011a8037cb666b1e438193e7f4cf74c4a276bcb3e49c544db",
-        "bytes": 12469229,
-        "bytes_unpacked": 45453312,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PE.sqlite.zst",
+        "sha256": "74d6cdf8fc81cf1dae4a3e8f07522627694d4863107d6b038c3131254c46bf3b",
+        "bytes": 14159982,
+        "bytes_unpacked": 51941376,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1221,10 +1262,10 @@
         "id": "PI",
         "kind": "uf",
         "region": "PI",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PI.sqlite.zst",
-        "sha256": "646330a36a24c4b58b2f27ee9bd6d497dbd3154ee352d485ed9052c7815dcfe6",
-        "bytes": 5762149,
-        "bytes_unpacked": 20922368,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PI.sqlite.zst",
+        "sha256": "b45bb94efdff991c26dbb437627c7d0325e05ac27dbb7476c6688e9f776aba98",
+        "bytes": 6115108,
+        "bytes_unpacked": 22138880,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1243,10 +1284,10 @@
         "id": "PR",
         "kind": "uf",
         "region": "PR",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PR.sqlite.zst",
-        "sha256": "b3cf2ab1b8a1ed312145a03ca7a9f9a237e67c2bd813d5e9e965008a5c8eca1f",
-        "bytes": 26054971,
-        "bytes_unpacked": 94679040,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PR.sqlite.zst",
+        "sha256": "045cabd7af4e4633f18a35e5ea085a1fb4f8949bb9b7c62a9231032ce8390179",
+        "bytes": 29787425,
+        "bytes_unpacked": 107544576,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1265,10 +1306,10 @@
         "id": "RJ",
         "kind": "uf",
         "region": "RJ",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RJ.sqlite.zst",
-        "sha256": "6f044c8771b27937b876337679e45b8ab3cb3d22feb5e68879267ba0f14f588a",
-        "bytes": 21806589,
-        "bytes_unpacked": 80416768,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RJ.sqlite.zst",
+        "sha256": "1be6b4c09aa776c11fd5001a7fa0ce1e46ccd3a4abf4d1a5be74930e600f4b92",
+        "bytes": 26378345,
+        "bytes_unpacked": 93110272,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1287,10 +1328,10 @@
         "id": "RN",
         "kind": "uf",
         "region": "RN",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RN.sqlite.zst",
-        "sha256": "f6e5e3212cde0bff9d1b2130ef52d22d1008e6686d3fa1d242463f0c561def9c",
-        "bytes": 5864751,
-        "bytes_unpacked": 21573632,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RN.sqlite.zst",
+        "sha256": "2b3eaba9484c85a025ff307169947996394a2b1679f3058813affee48ba6ae22",
+        "bytes": 6652625,
+        "bytes_unpacked": 24424448,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1309,10 +1350,10 @@
         "id": "RO",
         "kind": "uf",
         "region": "RO",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RO.sqlite.zst",
-        "sha256": "84355bee0b6ba1c1c1b1277517225a0bc8d6771bf1dd2a820dc5d4d98cf2557f",
-        "bytes": 3581642,
-        "bytes_unpacked": 13357056,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RO.sqlite.zst",
+        "sha256": "196b0bb6687f244564e17c32e7591132368d47fefed5384f88b70de525f6796e",
+        "bytes": 3902190,
+        "bytes_unpacked": 14737408,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1331,10 +1372,10 @@
         "id": "RR",
         "kind": "uf",
         "region": "RR",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RR.sqlite.zst",
-        "sha256": "af6241d016bfc8a0884bbd683f6e9d757bed84e149ea834bdab9ea789e5c5414",
-        "bytes": 1464652,
-        "bytes_unpacked": 5234688,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RR.sqlite.zst",
+        "sha256": "73fc0425fbc2f4ff558313256540bdb130cf4efcb7f08a32b51d79a2f7a3f6e9",
+        "bytes": 1469845,
+        "bytes_unpacked": 5402624,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1353,10 +1394,10 @@
         "id": "RS",
         "kind": "uf",
         "region": "RS",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RS.sqlite.zst",
-        "sha256": "7784b63333707b6fbd678861a55e68e40c4152d61125cd518b5754992271290b",
-        "bytes": 30308953,
-        "bytes_unpacked": 107438080,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RS.sqlite.zst",
+        "sha256": "9ceb3ad4e7e756188a6657949954f03f5d9ecbc5c3c87d89cd6b15769f48d80c",
+        "bytes": 33944507,
+        "bytes_unpacked": 118444032,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1375,10 +1416,10 @@
         "id": "SC",
         "kind": "uf",
         "region": "SC",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-SC.sqlite.zst",
-        "sha256": "775ad4999b533f1030ab66a847f23ef6b224cabf2b93c3dfdf19d1f7a5e9067d",
-        "bytes": 22190015,
-        "bytes_unpacked": 77864960,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-SC.sqlite.zst",
+        "sha256": "5187eea89277c4bc17aaf865bbd7fa5c2657b111d700d95644a0337e9ac67e65",
+        "bytes": 24916038,
+        "bytes_unpacked": 85569536,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1397,10 +1438,10 @@
         "id": "SE",
         "kind": "uf",
         "region": "SE",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-SE.sqlite.zst",
-        "sha256": "e8126427420b990f43d2ef885d35a1aa8461866fdd5169adb5850128bdfba1de",
-        "bytes": 3708862,
-        "bytes_unpacked": 13668352,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-SE.sqlite.zst",
+        "sha256": "a41d6a646866dd9399265529911c6ba569df01cac1c159ee3a938485a359a979",
+        "bytes": 4111336,
+        "bytes_unpacked": 15204352,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1419,10 +1460,10 @@
         "id": "SP",
         "kind": "uf",
         "region": "SP",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-SP.sqlite.zst",
-        "sha256": "586c89ecb2d0c2e0446783c5cec78e54162e09c9ceca98ca8b96d3048a8d0834",
-        "bytes": 87603236,
-        "bytes_unpacked": 323575808,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-SP.sqlite.zst",
+        "sha256": "94e477a7733f9737b712c8d8c736f6b75b2c04f368a4c121fedc8cd5833162d1",
+        "bytes": 106857439,
+        "bytes_unpacked": 384774144,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1441,10 +1482,10 @@
         "id": "TO",
         "kind": "uf",
         "region": "TO",
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-TO.sqlite.zst",
-        "sha256": "4e89bbdbeb0eae582def8daf524c905a0e4be52428cd1e4784c40f3f76e01f8f",
-        "bytes": 3505896,
-        "bytes_unpacked": 12046336,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-TO.sqlite.zst",
+        "sha256": "88dc2ac25f20f62b47f1806e1c93f4047fed78d01ef82dec8322c2985ebb6dd1",
+        "bytes": 3325772,
+        "bytes_unpacked": 12070912,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"
@@ -1463,10 +1504,10 @@
         "id": "conformidade",
         "kind": "conformance",
         "region": null,
-        "url": "https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-conformidade.json.zst",
-        "sha256": "1b78ff0eac1c04f925bade750b6810943fc7e824db1cde8675780fbd9c142888",
-        "bytes": 132575,
-        "bytes_unpacked": 1870246,
+        "url": "https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-conformidade.json.zst",
+        "sha256": "b799d2bec048c39af0582876a6a234f89cf55b321f8fed0513bb384459b4d140",
+        "bytes": 208859,
+        "bytes_unpacked": 3096361,
         "media_type": "application/zstd",
         "unpack": [
           "zstd"

@@ -49,38 +49,38 @@ ver [`exemplos/`](exemplos/), com o mesmo trecho em Kotlin, e [como usar os paco
 ### Baixar por estado
 
 <!-- downloads:start -->
-Geração **2026-12-08-ce43353d**: OpenStreetMap de 2026-12-07, formato 1. Baixe a base e os estados que quiser; confira o sha256 pelo [`catalogo.json`](catalogo.json).
+Geração **2027-01-02-5148bb3f**: OpenStreetMap de 2027-01-01, formato 1. Baixe a base e os estados que quiser; confira o sha256 pelo [`catalogo.json`](catalogo.json).
 
 | Pacote | Arquivo | Tamanho |
 |---|---|---:|
-| **Base** (os municípios do Brasil e as rodovias federais) | [sabia-base.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-base.sqlite.zst) | 0,4 MB |
-| Acre (AC) | [sabia-AC.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AC.sqlite.zst) | 1,5 MB |
-| Alagoas (AL) | [sabia-AL.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AL.sqlite.zst) | 3,7 MB |
-| Amapá (AP) | [sabia-AP.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AP.sqlite.zst) | 1,3 MB |
-| Amazonas (AM) | [sabia-AM.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-AM.sqlite.zst) | 5,5 MB |
-| Bahia (BA) | [sabia-BA.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-BA.sqlite.zst) | 21,3 MB |
-| Ceará (CE) | [sabia-CE.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-CE.sqlite.zst) | 11,7 MB |
-| Distrito Federal (DF) | [sabia-DF.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-DF.sqlite.zst) | 2,6 MB |
-| Espírito Santo (ES) | [sabia-ES.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-ES.sqlite.zst) | 8,0 MB |
-| Goiás (GO) | [sabia-GO.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-GO.sqlite.zst) | 11,6 MB |
-| Maranhão (MA) | [sabia-MA.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MA.sqlite.zst) | 7,9 MB |
-| Mato Grosso (MT) | [sabia-MT.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MT.sqlite.zst) | 8,5 MB |
-| Mato Grosso do Sul (MS) | [sabia-MS.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MS.sqlite.zst) | 7,3 MB |
-| Minas Gerais (MG) | [sabia-MG.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-MG.sqlite.zst) | 47,4 MB |
-| Pará (PA) | [sabia-PA.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PA.sqlite.zst) | 9,1 MB |
-| Paraíba (PB) | [sabia-PB.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PB.sqlite.zst) | 6,5 MB |
-| Paraná (PR) | [sabia-PR.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PR.sqlite.zst) | 26,1 MB |
-| Pernambuco (PE) | [sabia-PE.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PE.sqlite.zst) | 12,5 MB |
-| Piauí (PI) | [sabia-PI.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-PI.sqlite.zst) | 5,8 MB |
-| Rio Grande do Norte (RN) | [sabia-RN.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RN.sqlite.zst) | 5,9 MB |
-| Rio Grande do Sul (RS) | [sabia-RS.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RS.sqlite.zst) | 30,3 MB |
-| Rio de Janeiro (RJ) | [sabia-RJ.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RJ.sqlite.zst) | 21,8 MB |
-| Rondônia (RO) | [sabia-RO.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RO.sqlite.zst) | 3,6 MB |
-| Roraima (RR) | [sabia-RR.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-RR.sqlite.zst) | 1,5 MB |
-| Santa Catarina (SC) | [sabia-SC.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-SC.sqlite.zst) | 22,2 MB |
-| São Paulo (SP) | [sabia-SP.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-SP.sqlite.zst) | 87,6 MB |
-| Sergipe (SE) | [sabia-SE.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-SE.sqlite.zst) | 3,7 MB |
-| Tocantins (TO) | [sabia-TO.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2026-12-08-ce43353d/sabia-TO.sqlite.zst) | 3,5 MB |
+| **Base** (os municípios do Brasil e as rodovias federais) | [sabia-base.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-base.sqlite.zst) | 0,5 MB |
+| Acre (AC) | [sabia-AC.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AC.sqlite.zst) | 1,6 MB |
+| Alagoas (AL) | [sabia-AL.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AL.sqlite.zst) | 4,2 MB |
+| Amapá (AP) | [sabia-AP.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AP.sqlite.zst) | 1,4 MB |
+| Amazonas (AM) | [sabia-AM.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-AM.sqlite.zst) | 5,6 MB |
+| Bahia (BA) | [sabia-BA.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-BA.sqlite.zst) | 23,9 MB |
+| Ceará (CE) | [sabia-CE.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-CE.sqlite.zst) | 13,5 MB |
+| Distrito Federal (DF) | [sabia-DF.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-DF.sqlite.zst) | 4,1 MB |
+| Espírito Santo (ES) | [sabia-ES.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-ES.sqlite.zst) | 9,1 MB |
+| Goiás (GO) | [sabia-GO.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-GO.sqlite.zst) | 15,2 MB |
+| Maranhão (MA) | [sabia-MA.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MA.sqlite.zst) | 9,0 MB |
+| Mato Grosso (MT) | [sabia-MT.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MT.sqlite.zst) | 9,8 MB |
+| Mato Grosso do Sul (MS) | [sabia-MS.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MS.sqlite.zst) | 7,9 MB |
+| Minas Gerais (MG) | [sabia-MG.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-MG.sqlite.zst) | 51,9 MB |
+| Pará (PA) | [sabia-PA.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PA.sqlite.zst) | 10,5 MB |
+| Paraíba (PB) | [sabia-PB.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PB.sqlite.zst) | 7,3 MB |
+| Paraná (PR) | [sabia-PR.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PR.sqlite.zst) | 29,8 MB |
+| Pernambuco (PE) | [sabia-PE.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PE.sqlite.zst) | 14,2 MB |
+| Piauí (PI) | [sabia-PI.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-PI.sqlite.zst) | 6,1 MB |
+| Rio Grande do Norte (RN) | [sabia-RN.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RN.sqlite.zst) | 6,7 MB |
+| Rio Grande do Sul (RS) | [sabia-RS.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RS.sqlite.zst) | 33,9 MB |
+| Rio de Janeiro (RJ) | [sabia-RJ.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RJ.sqlite.zst) | 26,4 MB |
+| Rondônia (RO) | [sabia-RO.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RO.sqlite.zst) | 3,9 MB |
+| Roraima (RR) | [sabia-RR.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-RR.sqlite.zst) | 1,5 MB |
+| Santa Catarina (SC) | [sabia-SC.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-SC.sqlite.zst) | 24,9 MB |
+| São Paulo (SP) | [sabia-SP.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-SP.sqlite.zst) | 106,9 MB |
+| Sergipe (SE) | [sabia-SE.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-SE.sqlite.zst) | 4,1 MB |
+| Tocantins (TO) | [sabia-TO.sqlite.zst](https://github.com/murkiriel/sabia/releases/download/2027-01-02-5148bb3f/sabia-TO.sqlite.zst) | 3,3 MB |
 <!-- downloads:end -->
 
 ### Usar

@@ -1,0 +1,47 @@
+{
+ "release": "fontes-ultima",
+ "files": {
+  "anp_postos.json": {
+   "asset": "anp_postos.json.202ef3bc.gz",
+   "sha256": "202ef3bc068a36b643847d29b309b4b74490f2bffdb4da5d7b0cdd9b07e2d186",
+   "url": "https://revendedoresapi.anp.gov.br/v1/combustivel",
+   "date": "2027-01-02",
+   "downloaded_at": "2027-01-02T17:26:12Z"
+  },
+  "geonames_lugares.zip": {
+   "asset": "geonames_lugares.zip.7fee6c06.gz",
+   "sha256": "7fee6c06a8d0b1330046971679ab53ffd543e3a2e2fd7f98289965b11f214854",
+   "url": "https://download.geonames.org/export/dump/BR.zip",
+   "date": "2027-01-02",
+   "downloaded_at": "2027-01-02T17:22:56Z"
+  },
+  "geonames_nomes.zip": {
+   "asset": "geonames_nomes.zip.2c955c04.gz",
+   "sha256": "2c955c042b691f2a4d71a09d1086dbe0f88711af815be2ebd81faae2d70dd52e",
+   "url": "https://download.geonames.org/export/dump/alternatenames/BR.zip",
+   "date": "2027-01-02",
+   "downloaded_at": "2027-01-02T17:22:58Z"
+  },
+  "ibge_localidades.zip": {
+   "asset": "ibge_localidades.zip.1d96d5f0.gz",
+   "sha256": "1d96d5f0b379972a506d4b18c3696af974fbe59f8f6680557cb3a6dd38a0eb57",
+   "url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/localidades/Localidades_do_Brasil/2022/Localidades_Brasil_gpkg.zip",
+   "date": "2025-11-19",
+   "downloaded_at": "2027-01-02T17:22:30Z"
+  },
+  "inep_escolas.parquet": {
+   "asset": "inep_escolas.parquet.33cc00f5.gz",
+   "sha256": "33cc00f5d50d84387ea58b10bb92a1a0b346832009d6ad7e8fd69ceb62cc2bec",
+   "url": "https://github.com/ipea/geobr_prep_data/releases/download/v2.0.0/schools_2025.parquet",
+   "date": "2026-10-20",
+   "downloaded_at": "2027-01-02T17:26:12Z"
+  },
+  "wikidata_turismo.json": {
+   "asset": "wikidata_turismo.json.1ad70cf6.gz",
+   "sha256": "1ad70cf6e00bd4e300991511cf0a70895a888e17bb0789f7c3f7d7749896eb0f",
+   "url": "https://query.wikidata.org/sparql?query=SELECT+%3Fitem+%3Flabel+%3Flat+%3Flon+%3Ftype+%28GROUP_CONCAT%28DISTINCT+%3Falt%3B+separator%3D%22%7C%22%29+AS+%3Falts%29+WHERE+%7B%0A++VALUES+%3Ftype+%7B+wd%3AQ34038+wd%3AQ35509+wd%3AQ40080+wd%3AQ8502+wd%3AQ570116+wd%3AQ6017969+wd%3AQ46169+wd%3AQ177380+wd%3AQ1440300+%7D%0A++%3Fitem+wdt%3AP31+%3Ftype%3B+wdt%3AP17+wd%3AQ155%3B+p%3AP625%2Fpsv%3AP625+%5Bwikibase%3AgeoLatitude+%3Flat%3B+wikibase%3AgeoLongitude+%3Flon%5D.%0A++%3Fitem+rdfs%3Alabel+%3Flabel+FILTER%28LANG%28%3Flabel%29+%3D+%22pt%22%29%0A++OPTIONAL+%7B+%3Fitem+skos%3AaltLabel+%3Falt+FILTER%28LANG%28%3Falt%29+%3D+%22pt%22%29+%7D%0A%7D+GROUP+BY+%3Fitem+%3Flabel+%3Flat+%3Flon+%3Ftype&format=json",
+   "date": "2027-01-02",
+   "downloaded_at": "2027-01-02T17:23:03Z"
+  }
+ }
+}
