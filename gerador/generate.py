@@ -18,7 +18,7 @@ import sys
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -152,7 +152,7 @@ def conformance_stage(states: List[str]) -> List[str]:
     return []
 
 
-def catalog_stage(packages: Dict[str, object]) -> Dict[str, object]:
+def catalog_stage(packages: Dict[str, object]) -> Dict[str, Any]:
     """O catalogo.json em data/dist/, a partir do pacotes.json e dos arquivos compactados."""
     municipalities = sources.load_municipalities(config.RAW / sources.MESH_FILE, config.RAW / sources.NAMES_FILE)
     cat = catalog.build_catalog(packages, municipalities)
@@ -205,7 +205,7 @@ def _generate(args: argparse.Namespace, recorder: run_record.RunRecorder) -> str
             raise SystemExit(1)
     with recorder.stage("catalog"):
         cat = catalog_stage(packages)
-    total = sum(e["bytes"] for e in [cat["base"], *cat["states"].values()])  # type: ignore[attr-defined]
+    total = sum(e["bytes"] for e in [cat["base"], *cat["states"].values()])
     return f"geração {cat['build_id']}: {len(states)} estados e a base, {total / 1e6:.1f} MB compactados"
 
 
