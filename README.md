@@ -175,7 +175,8 @@ no SQLite 3.22 (o do Android 10). Como é gerado: [`gerador/README.md`](gerador/
 podem ser refeitas. O que fica no git: o código (`generator_commit` do `catalogo.json`), o Python 3.12, as
 dependências travadas com versão e hash ([`gerador/requirements.txt`](gerador/requirements.txt), gerado do
 `requirements.in` e instalado com `pip install --require-hashes`; as versões são as que a geração
-2026-11-10-c17dff60 instalou), as actions fixadas pelo SHA do commit e as cópias versionadas do IBGE (malha e
+2026-11-10-c17dff60 instalou, menos a do pyarrow, que em 2027-01-02 subiu para a 26.0.1 por um alerta de segurança), as
+actions fixadas pelo SHA do commit e as cópias versionadas do IBGE (malha e
 municípios), do SNV, das rodovias estaduais, da ANAC e da PRF, conferidas pelo sha256.
 
 O que **não é arquivado**:

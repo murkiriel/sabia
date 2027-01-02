@@ -74,9 +74,12 @@ colunas usam os mesmos pacotes: a de 2026-12-28 é a busca de antes, a de 2027-0
 | tecla vizinha | 90,6% | 96,9% |
 | letra de mesmo som | 85,3% | 93,9% |
 
-Das 145 buscas com erro que não traziam nada, 124 passam a achar o certo, 2 passam a mostrar outra coisa e 19 continuam
-sem nada. A troca só roda quando nada se achou: nessas buscas, em Python num computador, acrescenta 6 ms na metade delas
-e até 0,7 s na pior (medido sem o aparelho). Nenhuma busca que já respondia mudou.
+Das 1.573 buscas com erro, a busca de 2026-12-28 falhava em 190, e 145 dessas não traziam nada. A causa, contada nas
+190: em 100, a palavra errada existe no pacote (ou é começo de uma) e por isso não é trocada; em 70 foi trocada por
+outra; em 13 tinha menos de 4 letras; em 7 não havia palavra parecida para a troca. A de 2027-01-02 falha em 66: das 145
+que não traziam nada, 124 passam a achar o certo, 2 passam a mostrar outra coisa e 19 continuam sem nada. A troca só
+roda quando nada se achou: nessas buscas, em Python num computador, acrescenta 6 ms na metade delas e até 0,7 s na pior
+(medido sem o aparelho). Nenhuma busca que já respondia mudou.
 
 **Endereço escrito por inteiro** ("rua, número - bairro, cidade"), achado a até 1 km do endereço do CNEFE, em
 2026-12-28: com as regras de busca da geração publicada, 20,5% em Goiás (600 sorteados) e 17% em São Paulo (120); com o
