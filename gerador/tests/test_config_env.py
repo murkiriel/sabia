@@ -8,14 +8,18 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sabia import config  # noqa: E402
+from tests import PUBLISHED_INDEX  # noqa: E402
 
 ENV_VARS = ("SABIA_REPO", "GITHUB_REPOSITORY", "SABIA_KEEP_GENERATIONS", "SABIA_NODE_STORAGE")
 
 
 def reload_config(**env):
     clean = {k: v for k, v in os.environ.items() if k not in ENV_VARS}
+    index = config.LAST_GOOD_INDEX  # o dos testes (tests/__init__.py): o reload traria o publicado para todos os outros
     with mock.patch.dict(os.environ, {**clean, **env}, clear=True):
-        return importlib.reload(config)
+        reloaded = importlib.reload(config)
+    reloaded.LAST_GOOD_INDEX = index
+    return reloaded
 
 
 class EnvironmentTest(unittest.TestCase):
@@ -35,6 +39,12 @@ class EnvironmentTest(unittest.TestCase):
     def test_sabia_repo_wins_over_actions(self):
         c = reload_config(GITHUB_REPOSITORY="outro/repo", SABIA_REPO="Murkiriel/sabia")
         self.assertEqual("Murkiriel/sabia", c.GITHUB_REPO)
+
+    def test_a_reload_keeps_the_tests_away_from_the_published_copies(self):
+        """Com o índice publicado, o teste de uma fonte que falha baixava a cópia da internet, e passava a achar que
+        ela tinha respondido (2027-01-02, a primeira publicação com o índice)."""
+        self.assertNotEqual(PUBLISHED_INDEX, reload_config().LAST_GOOD_INDEX)
+        self.assertEqual("fontes-ultima.json", PUBLISHED_INDEX.name)
 
     def test_kept_generations(self):
         self.assertEqual(3, reload_config().KEEP_GENERATIONS)
