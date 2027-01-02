@@ -36,6 +36,10 @@ ABBREVIATIONS = {
     "vl": "vila", "pq": "parque", "qd": "quadra", "lt": "lote", "bl": "bloco", "ed": "edificio", "faz": "fazenda",
     "chac": "chacara", "hosp": "hospital", "esc": "escola", "univ": "universidade", "fac": "faculdade",
     "aerop": "aeroporto", "ctr": "centro", "cto": "centro",
+    # medidas nos nomes de rua dos 27 pacotes em 2027-01-02: as que o prefixo não pega
+    "prc": "praca", "lrg": "largo", "lad": "ladeira", "maj": "major", "sgto": "sargento", "dq": "duque",
+    "visc": "visconde", "cons": "conselheiro", "mons": "monsenhor", "pdre": "padre", "jorn": "jornalista",
+    "exp": "expedicionario",
     "km": "quilometro",  # quem fala diz "BR 060 quilômetro 120"; os marcos são "BR-060 km 120"
 }
 

@@ -669,6 +669,11 @@
     "abbr"
    ],
    [
+    "cons",
+    "conselheiro",
+    "abbr"
+   ],
+   [
     "correio",
     "correios",
     "form"
@@ -749,6 +754,11 @@
     "number"
    ],
    [
+    "dq",
+    "duque",
+    "abbr"
+   ],
+   [
     "dr",
     "doutor",
     "abbr"
@@ -791,6 +801,11 @@
    [
     "estr",
     "estrada",
+    "abbr"
+   ],
+   [
+    "exp",
+    "expedicionario",
     "abbr"
    ],
    [
@@ -859,8 +874,18 @@
     "abbr"
    ],
    [
+    "jorn",
+    "jornalista",
+    "abbr"
+   ],
+   [
     "km",
     "quilometro",
+    "abbr"
+   ],
+   [
+    "lad",
+    "ladeira",
     "abbr"
    ],
    [
@@ -874,8 +899,18 @@
     "abbr"
    ],
    [
+    "lrg",
+    "largo",
+    "abbr"
+   ],
+   [
     "lt",
     "lote",
+    "abbr"
+   ],
+   [
+    "maj",
+    "major",
     "abbr"
    ],
    [
@@ -891,6 +926,11 @@
    [
     "min",
     "ministro",
+    "abbr"
+   ],
+   [
+    "mons",
+    "monsenhor",
     "abbr"
    ],
    [
@@ -989,6 +1029,11 @@
     "abbr"
    ],
    [
+    "pdre",
+    "padre",
+    "abbr"
+   ],
+   [
     "pe",
     "padre",
     "abbr"
@@ -996,6 +1041,11 @@
    [
     "pq",
     "parque",
+    "abbr"
+   ],
+   [
+    "prc",
+    "praca",
     "abbr"
    ],
    [
@@ -1189,6 +1239,11 @@
     "abbr"
    ],
    [
+    "sgto",
+    "sargento",
+    "abbr"
+   ],
+   [
     "sra",
     "senhora",
     "abbr"
@@ -1292,6 +1347,11 @@
     "vinte",
     "20",
     "number"
+   ],
+   [
+    "visc",
+    "visconde",
+    "abbr"
    ],
    [
     "vl",

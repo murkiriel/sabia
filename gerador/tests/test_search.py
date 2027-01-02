@@ -10,7 +10,7 @@ from unittest import mock
 from shapely.geometry import box
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sabia import database, districts, geo, osm_reader, records, search, street_lines  # noqa: E402
+from sabia import database, districts, geo, osm_reader, records, search, search_rules, street_lines  # noqa: E402
 from sabia.sources import Municipality  # noqa: E402
 from tests.osm_builder import ANAPOLIS, GOIANIA, OsmBuilder, east, north  # noqa: E402
 
@@ -647,6 +647,17 @@ class OneWordTest(unittest.TestCase):
                              "kenedy morai moraes kennedi filha dois tres".split(), None, 10)
         self.assertGreater(len(calls), 0)
         self.assertLessEqual(len(calls), search.ONE_WORD_TRIES)
+
+
+class NewAbbreviationsTest(unittest.TestCase):
+    """Abreviações que faltavam nos nomes de rua dos 27 pacotes (medido em 2027-01-02)."""
+
+    def test_they_go_into_the_packs(self):
+        forms = {(word, form) for word, form, rule in search_rules.word_forms() if rule == "abbr"}
+        for pair in (("maj", "major"), ("mons", "monsenhor"), ("sgto", "sargento"), ("dq", "duque"),
+                     ("pdre", "padre"), ("jorn", "jornalista"), ("exp", "expedicionario"), ("cons", "conselheiro"),
+                     ("visc", "visconde"), ("lad", "ladeira"), ("lrg", "largo"), ("prc", "praca")):
+            self.assertIn(pair, forms)
 
 
 class WhichStreetTest(unittest.TestCase):
