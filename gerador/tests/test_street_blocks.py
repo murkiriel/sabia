@@ -106,7 +106,7 @@ class BlockStage(StageFixture):
             self.script.build_stage(["GO"], self.osm, today="2026-09-30")
         self.assertIn("::warning::GO: as quadras ficaram de fora", log.getvalue())
         with closing(sqlite3.connect(self.build / "sabia-GO.sqlite")) as db:
-            self.assertEqual((0,), db.execute("SELECT COUNT(*) FROM street_block").fetchone())
+            self.assertEqual([], db.execute("SELECT 1 FROM sqlite_master WHERE name = 'street_block'").fetchall())
             self.assertEqual("Rua 10", search.search(db, "rua 10 goiania")[0].name)
 
     def test_an_older_pack_without_the_table(self):

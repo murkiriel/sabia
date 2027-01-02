@@ -118,7 +118,7 @@ gerador escolhe a rua de cada endereço e o erro medido: [ENDERECOS.md](ENDERECO
 
 ### `street_block`
 
-Só no pacote de Goiás. Uma linha por rua em que o CNEFE tem quadras; `street` é o `item.id` da rua. `blocks` guarda as
+A tabela só existe no pacote que tem quadras, o de Goiás. Uma linha por rua em que o CNEFE tem quadras; `street` é o `item.id` da rua. `blocks` guarda as
 quadras uma depois da outra, cada uma assim: 1 byte com o tamanho do nome; o nome em ASCII (`12`, `12a`, `a3`: sem
 acento, minúsculo, sem espaço e sem zero à esquerda); e o ponto, `lat` e `lng` em int32 little-endian × 100.000. O ponto
 é a mediana dos endereços daquela quadra naquela rua. O lote não está no pacote. Como a quadra é escolhida e o erro

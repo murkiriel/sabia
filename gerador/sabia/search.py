@@ -73,6 +73,15 @@ UNIT_WORDS = {"apartamento", "apto", "apt", "ap", "sala", "sl", "loja", "lj", "a
 # O lote e a quadra de um endereço ("rua 14 quadra 5 lote 3"): quando a busca inteira não acha nada, saem dela (looser).
 LOT_WORDS = {"lote", "lt", "casa"}
 BLOCK_WORDS = {"quadra", "qd"}
+# Outros jeitos de escrever o mesmo endereço, lidos por address_forms (só quando o texto inteiro não acha nada): o "s/n"
+# dos cadastros, dobrado ("s n", "s no" de "s/nº"), e o "sem número"; a quadra e o lote colados no valor ("qd12", "l5")
+# ou por uma letra só ("q 12, l 5"). Depois de NAMING_WORDS, a letra é o nome ("rua q 10", "via l 2", "rua s n").
+NO_NUMBER_MARKS = (("sem", "numero"), ("sem", "no"), ("sem", "n"), ("s", "numero"), ("s", "no"), ("s", "n"), ("sn",))
+GLUED_BLOCK = re.compile(r"(quadra|qd|lote|lt|q|l)([0-9]{1,4}[a-z]?)")
+SHORT_HEADS = {"q": "quadra", "l": "lote"}
+NAMING_WORDS = {"rua", "r", "avenida", "av", "avda", "alameda", "al", "travessa", "tv", "trav", "praca", "pca", "viela",
+                "beco", "rodovia", "rod", "estrada", "linha", "via", "setor", "st", "jardim", "jd", "vila", "vl",
+                "parque", "pq", "residencial", "res", "conjunto", "conj", "bloco", "bl", "area"}
 # O texto que vem com um CEP é procurado a até isto do ponto dele (ou o raio do CEP, se maior), entre os primeiros
 # POSTAL_TEXT_ROWS da busca comum: o que está longe sai depois.
 POSTAL_TEXT_M = 1_000.0
@@ -446,13 +455,54 @@ def _without_pairs(words: Sequence[str], heads: Set[str], instead: str = "") -> 
     return out
 
 
+def address_forms(words: Sequence[str]) -> List[str]:
+    """As palavras dobradas com o endereço escrito do jeito que a busca lê: sem o "s/n" ("rua x s n" -> "rua x"), com
+    "qd12", "q 12" e "l5" como cabeça e valor ("quadra 12", "lote 5"), sem o "nº" entre os dois ("quadra no 12") e com a
+    letra no número ("quadra 12 a" -> "quadra 12a"). O "e" e o "n" depois do número não são letra dele ("quadra 12 e
+    lote 5", "quadra 12 n 50")."""
+    split: List[str] = []
+    for n, word in enumerate(words):
+        named = bool(split) and split[-1] in NAMING_WORDS
+        glued = GLUED_BLOCK.fullmatch(word)
+        if glued and not named:
+            split += [SHORT_HEADS.get(glued[1], glued[1]), glued[2]]
+        elif word in SHORT_HEADS and not named and n + 1 < len(words) and words[n + 1][:1].isdigit():
+            split.append(SHORT_HEADS[word])
+        else:
+            split.append(word)
+    marked: List[str] = []
+    n = 0
+    while n < len(split):
+        mark = next((m for m in NO_NUMBER_MARKS if tuple(split[n:n + len(m)]) == m), ())
+        after = split[n + len(mark)] if n + len(mark) < len(split) else ""
+        if mark and marked and marked[-1] not in NAMING_WORDS and not after.isdigit():
+            n += len(mark)
+        else:
+            marked.append(split[n])
+            n += 1
+    out: List[str] = []
+    heads = BLOCK_WORDS | LOT_WORDS
+    for n, word in enumerate(marked):
+        before = out[-1] if out else ""
+        after = marked[n + 1] if n + 1 < len(marked) else ""
+        if word in HOUSE_NUMBER_CONNECTORS and before in heads and after[:1].isdigit():
+            continue
+        if (len(word) == 1 and word.isalpha() and word not in ("e", "n") and before.isdigit() and len(out) > 1
+                and out[-2] in heads and not after.isdigit()):
+            out[-1] += word
+            continue
+        out.append(word)
+    return out
+
+
 def looser(words: Sequence[str]) -> List[List[str]]:
-    """O que procurar, em ordem, quando a busca inteira não acha nada e traz lote, quadra ou apartamento: sem o
-    apartamento e com o lote como número da casa ("qr 425 conjunto 1 lote 14" -> "... n 14"); sem o lote; sem a
-    quadra."""
-    whole = _without_pairs(words, UNIT_WORDS)
+    """O que procurar, em ordem, quando a busca inteira não acha nada e traz lote, quadra, apartamento ou "s/n": o
+    endereço como a busca o lê (address_forms); sem o apartamento e com o lote como número da casa ("qr 425 conjunto 1
+    lote 14" -> "... n 14"); sem o lote; sem a quadra."""
+    tidy = address_forms(words)
+    whole = _without_pairs(tidy, UNIT_WORDS)
     without_lot = _without_pairs(whole, LOT_WORDS)
-    steps = [_without_pairs(whole, LOT_WORDS, "n"), without_lot, _without_pairs(without_lot, BLOCK_WORDS)]
+    steps = [tidy, _without_pairs(whole, LOT_WORDS, "n"), without_lot, _without_pairs(without_lot, BLOCK_WORDS)]
     out: List[List[str]] = []
     for step in steps:
         if step and step != list(words) and step not in out:
@@ -672,17 +722,11 @@ def block_key(value: str) -> str:
 
 
 def block_in(words: Sequence[str]) -> str:
-    """A quadra citada nas palavras dobradas ("quadra 12", "qd 12 a lote 5" -> "12a"), ou vazio."""
+    """A quadra citada nas palavras dobradas ("quadra 12", "qd12", "q 12 a l 5" -> "12a"), ou vazio."""
+    words = address_forms(words)
     for i, word in enumerate(words[:-1]):
-        if word not in BLOCK_WORDS:
-            continue
-        value, after = words[i + 1], words[i + 2:i + 4]
-        # a letra solta depois do número é dele se fecha o texto ou antes do lote ("quadra 12 a lote 5"), salvo o "e"
-        # de "quadra 12 e lote 5"
-        letter = after[0] if after and len(after[0]) == 1 and after[0].isalpha() else ""
-        if value.isdigit() and letter and (len(after) == 1 or (after[1] in ("lote", "lt") and letter != "e")):
-            value += letter
-        return block_key(value)
+        if word in BLOCK_WORDS:
+            return block_key(words[i + 1])
     return ""
 
 

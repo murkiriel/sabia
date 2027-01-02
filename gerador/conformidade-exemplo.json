@@ -239,7 +239,72 @@
    "qd",
    "quadra"
   ],
-  "block_rows": 50
+  "block_rows": 50,
+  "no_number_marks": [
+   [
+    "sem",
+    "numero"
+   ],
+   [
+    "sem",
+    "no"
+   ],
+   [
+    "sem",
+    "n"
+   ],
+   [
+    "s",
+    "numero"
+   ],
+   [
+    "s",
+    "no"
+   ],
+   [
+    "s",
+    "n"
+   ],
+   [
+    "sn"
+   ]
+  ],
+  "naming_words": [
+   "al",
+   "alameda",
+   "area",
+   "av",
+   "avda",
+   "avenida",
+   "beco",
+   "bl",
+   "bloco",
+   "conj",
+   "conjunto",
+   "estrada",
+   "jardim",
+   "jd",
+   "linha",
+   "parque",
+   "pca",
+   "pq",
+   "praca",
+   "r",
+   "res",
+   "residencial",
+   "rod",
+   "rodovia",
+   "rua",
+   "setor",
+   "st",
+   "trav",
+   "travessa",
+   "tv",
+   "via",
+   "viela",
+   "vila",
+   "vl"
+  ]
  },
  "rules": {
   "word_form": [
@@ -3039,7 +3104,7 @@
      "goiania"
     ]
    },
-   "expected": "5"
+   "expected": "5b"
   },
   {
    "id": "block_in-07",
@@ -3078,6 +3143,926 @@
     ]
    },
    "expected": ""
+  },
+  {
+   "id": "block_in-10",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "qd12",
+     "lt5"
+    ]
+   },
+   "expected": "12"
+  },
+  {
+   "id": "block_in-11",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "q",
+     "12",
+     "l",
+     "5"
+    ]
+   },
+   "expected": "12"
+  },
+  {
+   "id": "block_in-12",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "quadra",
+     "no",
+     "12"
+    ]
+   },
+   "expected": "12"
+  },
+  {
+   "id": "block_in-13",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "rua",
+     "q",
+     "12"
+    ]
+   },
+   "expected": ""
+  },
+  {
+   "id": "address_forms-01",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "s",
+     "n",
+     "goiania"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "goiania"
+   ]
+  },
+  {
+   "id": "looser-01",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "s",
+     "n",
+     "goiania"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "goiania"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-02",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "s",
+     "no",
+     "bairro"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "bairro"
+   ]
+  },
+  {
+   "id": "looser-02",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "s",
+     "no",
+     "bairro"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "bairro"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-03",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "sem",
+     "numero"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x"
+   ]
+  },
+  {
+   "id": "looser-03",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "sem",
+     "numero"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-04",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "sn"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x"
+   ]
+  },
+  {
+   "id": "looser-04",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "sn"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-05",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "s",
+     "n"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "quadra",
+    "12"
+   ]
+  },
+  {
+   "id": "looser-05",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "s",
+     "n"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-06",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "qd12",
+     "lt5"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "qd",
+    "12",
+    "lt",
+    "5"
+   ]
+  },
+  {
+   "id": "looser-06",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "qd12",
+     "lt5"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "qd",
+     "12",
+     "lt",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "qd",
+     "12",
+     "n",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "qd",
+     "12"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-07",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "q12",
+     "l5"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "quadra",
+    "12",
+    "lote",
+    "5"
+   ]
+  },
+  {
+   "id": "looser-07",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "q12",
+     "l5"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "lote",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "n",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-08",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "q",
+     "12",
+     "l",
+     "5"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "quadra",
+    "12",
+    "lote",
+    "5"
+   ]
+  },
+  {
+   "id": "looser-08",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "q",
+     "12",
+     "l",
+     "5"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "lote",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "n",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-09",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "quadra",
+     "no",
+     "12",
+     "lote",
+     "no",
+     "5"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "quadra",
+    "12",
+    "lote",
+    "5"
+   ]
+  },
+  {
+   "id": "looser-09",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "quadra",
+     "no",
+     "12",
+     "lote",
+     "no",
+     "5"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "lote",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "n",
+     "5"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-10",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "a",
+     "lote",
+     "5",
+     "a"
+    ]
+   },
+   "expected": [
+    "rua",
+    "x",
+    "quadra",
+    "12a",
+    "lote",
+    "5a"
+   ]
+  },
+  {
+   "id": "looser-10",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "quadra",
+     "12",
+     "a",
+     "lote",
+     "5",
+     "a"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12a",
+     "lote",
+     "5a"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "12a"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-11",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "quadra",
+     "12",
+     "e",
+     "lote",
+     "5"
+    ]
+   },
+   "expected": [
+    "quadra",
+    "12",
+    "e",
+    "lote",
+    "5"
+   ]
+  },
+  {
+   "id": "looser-11",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "quadra",
+     "12",
+     "e",
+     "lote",
+     "5"
+    ]
+   },
+   "expected": [
+    [
+     "quadra",
+     "12",
+     "e",
+     "n",
+     "5"
+    ],
+    [
+     "quadra",
+     "12",
+     "e"
+    ],
+    [
+     "e"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-12",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "quadra",
+     "12",
+     "n",
+     "50"
+    ]
+   },
+   "expected": [
+    "quadra",
+    "12",
+    "n",
+    "50"
+   ]
+  },
+  {
+   "id": "looser-12",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "quadra",
+     "12",
+     "n",
+     "50"
+    ]
+   },
+   "expected": [
+    [
+     "n",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-13",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "q",
+     "10"
+    ]
+   },
+   "expected": [
+    "rua",
+    "q",
+    "10"
+   ]
+  },
+  {
+   "id": "looser-13",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "q",
+     "10"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-14",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "s"
+    ]
+   },
+   "expected": [
+    "rua",
+    "s"
+   ]
+  },
+  {
+   "id": "looser-14",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "s"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-15",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "s",
+     "s",
+     "n"
+    ]
+   },
+   "expected": [
+    "rua",
+    "s"
+   ]
+  },
+  {
+   "id": "looser-15",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "s",
+     "s",
+     "n"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "s"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-16",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "n",
+     "10"
+    ]
+   },
+   "expected": [
+    "rua",
+    "n",
+    "10"
+   ]
+  },
+  {
+   "id": "looser-16",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "n",
+     "10"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-17",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "sn",
+     "1"
+    ]
+   },
+   "expected": [
+    "rua",
+    "sn",
+    "1"
+   ]
+  },
+  {
+   "id": "looser-17",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "sn",
+     "1"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-18",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "l5"
+    ]
+   },
+   "expected": [
+    "rua",
+    "l5"
+   ]
+  },
+  {
+   "id": "looser-18",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "l5"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-19",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "via",
+     "l",
+     "2",
+     "sul"
+    ]
+   },
+   "expected": [
+    "via",
+    "l",
+    "2",
+    "sul"
+   ]
+  },
+  {
+   "id": "looser-19",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "via",
+     "l",
+     "2",
+     "sul"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-20",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "qr",
+     "425",
+     "conjunto",
+     "1",
+     "lote",
+     "14"
+    ]
+   },
+   "expected": [
+    "qr",
+    "425",
+    "conjunto",
+    "1",
+    "lote",
+    "14"
+   ]
+  },
+  {
+   "id": "looser-20",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "qr",
+     "425",
+     "conjunto",
+     "1",
+     "lote",
+     "14"
+    ]
+   },
+   "expected": [
+    [
+     "qr",
+     "425",
+     "conjunto",
+     "1",
+     "n",
+     "14"
+    ],
+    [
+     "qr",
+     "425",
+     "conjunto",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-21",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "sqs",
+     "308",
+     "bloco",
+     "b"
+    ]
+   },
+   "expected": [
+    "sqs",
+    "308",
+    "bloco",
+    "b"
+   ]
+  },
+  {
+   "id": "looser-21",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "sqs",
+     "308",
+     "bloco",
+     "b"
+    ]
+   },
+   "expected": []
   },
   {
    "id": "before_state-01",

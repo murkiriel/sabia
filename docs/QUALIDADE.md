@@ -86,6 +86,22 @@ roda quando nada se achou: nessas buscas, em Python num computador, acrescenta 6
 código atual, 69,2% e 78%. Parte do ganho depende de quem consome seguir as regras novas
 ([`CONSUMO.md`](CONSUMO.md)): só com os pacotes novos, sem elas, ficam em 53,9% e 70%.
 
+### Endereço como nos cadastros
+
+"Rua X, s/n", "Qd12 Lt5", "Q. 12, L. 5", "Quadra 12-A". Medido em 2027-01-02, nos mesmos pacotes, antes e depois de a
+busca ler essas formas ([`CONSUMO.md`](CONSUMO.md), passo 7).
+
+| O que foi digitado | Antes | Depois |
+|---|---:|---:|
+| "rua, s/n - bairro, cidade - UF": a rua em primeiro (100 ruas em GO, SP, BA, PE e CE) | 0 | 98 a 100 |
+| GO, 30 ruas com quadra: "Quadra 12, S/N", "Qd12 Lt5", "Q. 12, L. 5", "Lote 5-A"...: no ponto da quadra | 0 ou 1 | 30 |
+| GO, 40 quadras com letra: "12-A", "12 A lote 5": no ponto da quadra | 0 ou 1 | 39 |
+| GO, 500 endereços com quadra e lote, com a localidade: até 100 m do endereço | 67,6% | 69,8% |
+
+Nenhuma das 413 buscas de conferência nem das 2.373 com os nomes sorteados mudou. Das 1.000 buscas de quadra e lote em
+Goiás, 3 mudaram, e das 710 das formas acima, 16: todas de outra rua ("Rua 12-A" para quem pediu a "Rua 12, lote 5-A")
+para a pedida. Fica de fora: num "Lt 5/6" ou "n 50" o número que sobra continua valendo como o da casa.
+
 ## Quanto erra a posição
 
 **Número da casa.** Medido com a regra atual, em endereços do CNEFE que a montagem não viu, o que mede o número

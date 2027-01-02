@@ -660,6 +660,78 @@ class NewAbbreviationsTest(unittest.TestCase):
             self.assertIn(pair, forms)
 
 
+class AddressFormsTest(unittest.TestCase):
+    """O mesmo endereço escrito de outros jeitos ("s/n", "qd12", "q. 12, l. 5", "12-A"): não achava nada, porque o
+    dobrar deixa letras soltas a procurar."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        osm = OsmBuilder()
+        for n, name in enumerate(("Rua Alfa", "Rua Q", "Rua S", "Rua N", "Rua Beta L5")):
+            osm.street((LAT + 0.002 * n, LNG), 400, name)
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        alfa = next(i for i in items["GO"] if i.name == "Rua Alfa")
+        cls.block, cls.lettered = (LAT - 0.01, LNG), (LAT - 0.02, LNG)
+        alfa.blocks = [("12", *cls.block), ("12a", *cls.lettered)]
+        cls.path = folder / "sabia-GO.sqlite"
+        database.write_state(cls.path, "GO", items["GO"], [], street_lines.build(items["GO"], data), MUNICIPALITIES,
+                             {"build_id": "x", "osm_timestamp": "y"})
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def first(self, query):
+        found = search.search(self.db, query)
+        return (found[0].name, found[0].block) if found else None
+
+    def test_no_number(self):
+        for query in ("Rua Alfa, S/N, Goiânia", "rua alfa sn goiania", "Rua Alfa, s/nº, Goiânia",
+                      "Rua Alfa, sem número, Goiânia", "Rua Alfa, s/n - Goiânia - GO"):
+            self.assertEqual(("Rua Alfa", None), self.first(query), query)
+        for query in ("Rua Alfa, Quadra 12, S/N, Goiânia", "Rua Alfa, s/n, Quadra 12, Lote 5, Goiânia"):
+            self.assertEqual(("Rua Alfa", "12"), self.first(query), query)
+
+    def test_glued_and_short_block_and_lot(self):
+        for query in ("Rua Alfa Qd12 Lt5 Goiânia", "Rua Alfa Q12 L5 Goiânia", "Rua Alfa, Q. 12, L. 5, Goiânia",
+                      "Rua Alfa, Quadra nº 12, Lote nº 5, Goiânia", "Rua Alfa, Qd 12 Lt 5/6, Goiânia"):
+            self.assertEqual(("Rua Alfa", "12"), self.first(query), query)
+
+    def test_the_letter_goes_with_the_number(self):
+        for query in ("Rua Alfa, Quadra 12-A, Goiânia", "Rua Alfa, quadra 12 a lote 5, Goiânia",
+                      "Rua Alfa, Qd12A, Goiânia"):
+            self.assertEqual(("Rua Alfa", "12a"), self.first(query), query)
+        for query in ("Rua Alfa, Quadra 12, Lote 5-A, Goiânia", "Rua Alfa, quadra 12 e lote 5, Goiânia",
+                      "Rua Alfa, quadra 12 n 50, Goiânia"):
+            self.assertEqual(("Rua Alfa", "12"), self.first(query), query)
+
+    def test_a_letter_of_the_name_stays(self):
+        for text in ("rua q 10", "rua s", "rua n 10", "rua s n", "via l 2 sul", "rua l5", "rua sn 1",
+                     "sqs 308 bloco b", "qr 425 conjunto 1 lote 14", "quadra 12 e lote 5", "quadra 12 n 50"):
+            self.assertEqual(text.split(), search.address_forms(text.split()), text)
+        self.assertEqual("rua s", " ".join(search.address_forms("rua s s n".split())))
+        for query, name in (("rua q", "Rua Q"), ("rua s, s/n, goiania", "Rua S"), ("rua n, sn", "Rua N"),
+                            ("rua beta l5", "Rua Beta L5"), ("rua beta l5, s/n", "Rua Beta L5")):
+            self.assertEqual((name, None), self.first(query), query)
+
+    def test_what_already_answers_does_not_change(self):
+        with mock.patch.object(search, "address_forms", side_effect=list):
+            before = [self.first(q) for q in ("rua alfa goiania", "rua q", "rua alfa quadra 12")]
+        self.assertEqual(before, [self.first(q) for q in ("rua alfa goiania", "rua q", "rua alfa quadra 12")])
+
+    def test_the_looser_steps(self):
+        def steps(query):
+            return [" ".join(s) for s in search.looser(query.split())]
+        self.assertEqual(["rua x"], steps("rua x s n"))
+        self.assertEqual(["rua x quadra 12 lote 5", "rua x quadra 12 n 5", "rua x quadra 12", "rua x"],
+                         steps("rua x q 12 l 5"))
+
+
 class WhichStreetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -70,7 +70,8 @@ PHRASE_ROTATION = ("posto de saude", "pronto socorro", "caixa eletronico", "lava
 KNOWN_GAPS = {"GO": ("-16.68, -49.25",)}
 # Endereços por quadra (D19): o número que é do nome da quadra, o lote, e a rua com quadra e lote.
 BLOCK_ADDRESSES = {"DF": ("sqn 305 bloco c", "qr 425 conjunto 1 lote 14", "sqs 111 bloco d apto 302 brasilia"),
-                   "GO": ("rua 14 quadra 5 lote 3 goiania", "avenida t 63 qd 142 lt 10 goiania")}
+                   "GO": ("rua 14 quadra 5 lote 3 goiania", "avenida t 63 qd 142 lt 10 goiania",
+                          "Rua 14, Q. 5, L. 3, s/n, Goiânia")}
 # A avenida que passa pelo bairro e tem o meio noutro, e a rua que o endereço põe no bairro vizinho (D24).
 DISTRICT_ADDRESSES = {"GO": ("avenida t 63 setor bueno goiania", "Avenida T-63, 1200 - Setor Bueno, Goiânia - GO")}
 # Os jeitos de escrever um CEP, em rodízio pela posição da UF.
@@ -308,6 +309,7 @@ def constants_section() -> Dict[str, Any]:
         "district_tries": search.DISTRICT_TRIES, "letter_rows": search.LETTER_ROWS,
         "one_word_neighbours": search.ONE_WORD_NEIGHBOURS, "one_word_tries": search.ONE_WORD_TRIES,
         "block_words": sorted(search.BLOCK_WORDS), "block_rows": search.BLOCK_ROWS,
+        "no_number_marks": [list(mark) for mark in search.NO_NUMBER_MARKS], "naming_words": sorted(search.NAMING_WORDS),
     }
 
 
@@ -377,7 +379,14 @@ _STATE_INPUTS = [("campina grande pb", "PB"), ("campina grande paraiba", "PB"), 
 _LETTER_NUMBER_INPUTS = ["rua b 100 goiania", "rua 17 a 40", "rua b n 100", "rua 10 100", "b 100", "avenida t 63",
                          "avenida t 63 1200", "rua b"]
 _BLOCK_INPUTS = ["rua rb 15 quadra 12 lote 5", "qd 012 a lote 3", "quadra 12 e lote 5", "quadra 12 a", "qd a3 lt 2",
-                 "quadra 5 b goiania", "quadra de esportes", "rua da quadra", "avenida t 63 setor bueno"]
+                 "quadra 5 b goiania", "quadra de esportes", "rua da quadra", "avenida t 63 setor bueno",
+                 "rua x qd12 lt5", "rua x q 12 l 5", "quadra no 12", "rua q 12"]
+# O endereço escrito de outros jeitos (address_forms, looser), como fica dobrado ("s/n" -> "s n").
+_ADDRESS_INPUTS = ["rua x s n goiania", "rua x s no bairro", "rua x sem numero", "rua x sn", "rua x quadra 12 s n",
+                   "rua x qd12 lt5", "rua x q12 l5", "rua x q 12 l 5", "rua x quadra no 12 lote no 5",
+                   "rua x quadra 12 a lote 5 a", "quadra 12 e lote 5", "quadra 12 n 50", "rua q 10", "rua s",
+                   "rua s s n", "rua n 10", "rua sn 1", "rua l5", "via l 2 sul", "qr 425 conjunto 1 lote 14",
+                   "sqs 308 bloco b"]
 _CORRECT_INPUTS = [("goiana", False, False), ("goiana", False, True), ("otel", False, False),
                    ("anhagu", True, False), ("beuno", False, False), ("xyz", False, False), ("postp", True, False),
                    ("socorro", False, False), ("pirenopols", False, False), ("brasilai", False, False),
@@ -419,6 +428,9 @@ def unit_inputs() -> List[Dict[str, Any]]:
         add("letter_number", {"words": q.split()})
     for q in _BLOCK_INPUTS:
         add("block_in", {"words": q.split()})
+    for q in _ADDRESS_INPUTS:
+        add("address_forms", {"words": q.split()})
+        add("looser", {"words": q.split()})
     for text, uf in _STATE_INPUTS:
         add("before_state", {"words": text.split(), "uf": uf})
     for word, last in _OPTIONS_INPUTS:
@@ -511,6 +523,10 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
         return search.letter_number(a["words"])
     if fn == "block_in":
         return search.block_in(a["words"])
+    if fn == "address_forms":
+        return search.address_forms(a["words"])
+    if fn == "looser":
+        return search.looser(a["words"])
     if fn == "before_state":
         return search.before_state(a["words"], a["uf"])
     if fn == "ladder_position":
@@ -752,6 +768,8 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
     other = _one(db, "SELECT municipality, name FROM item WHERE kind = 'municipality' AND municipality != ? "
                      "ORDER BY rank DESC, id LIMIT 1", [code])
     out += [{**c, "type": "numero_casa_interior"} for c in (_house_case(db, *other)[:1] if other else [])]
+    if street:
+        out.append({"type": "sem_numero", "query": f"{street[1]}, s/n, {capital}"})
     road = _one(db, "SELECT i.name, m.name FROM item i JOIN item m ON m.municipality = i.municipality AND m.kind = "
                     "'municipality' WHERE i.cls = 'road' AND i.name LIKE 'BR-%' ORDER BY m.rank DESC, i.id LIMIT 1")
     if road:

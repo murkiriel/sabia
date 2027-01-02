@@ -97,13 +97,22 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    (par 0, ímpar 1), o pedaço com um degrau igual a ele ou com dois degraus seguidos que o cercam, e a posição
    interpolada entre os dois. Nunca de um pedaço para outro. A rua com o número vem antes das outras com as mesmas
    palavras, no ponto do número; sem pedaço que o cerque, a rua continua no resultado, no ponto dela e sem número.
-   Se nada foi achado e a busca traz um lote, uma quadra ou um apartamento seguido de número ou letra, procure de novo,
-   até achar (`search.looser`): sem o apartamento (`UNIT_WORDS`) e com "lote N", "lt N" ou "casa N" trocado por "n N"
+   Se nada foi achado e a busca traz um lote, uma quadra, um apartamento ou um "s/n", procure de novo, até achar
+   (`search.looser`). Primeiro, o endereço como a busca o lê (`search.address_forms`):
+   - sem o "sem número": `s n` (o "s/n" dobrado), `s no`, `sn`, `s numero`, `sem numero`, `sem no`, `sem n`, quando há uma
+     palavra antes e não vem um número depois;
+   - a quadra e o lote colados no valor ("qd12", "lt5", "q12", "l5") e `q` ou `l` soltos antes de número viram
+     "quadra N" e "lote N";
+   - sem o "nº" entre a cabeça e o número ("quadra no 12"), e com a letra junto do número da quadra ou do lote
+     ("quadra 12 a" → "quadra 12a"), menos "e" e "n" e a letra seguida de número;
+   - depois de uma palavra que dá nome (`NAMING_WORDS`: "rua", "via", "avenida"...), a letra é o nome e nada disso vale
+     ("rua q 10", "via l 2", "rua s n").
+   Depois, sobre esse texto: sem o apartamento (`UNIT_WORDS`) e com "lote N", "lt N" ou "casa N" trocado por "n N"
    ("qr 425 conjunto 1 lote 14" → "qr 425 conjunto 1 n 14"); sem o lote; sem a quadra. Pule o texto em que, fora a
    cidade, só sobrou um número: "quadra 138, 17, planaltina" não é a Rua 17. Com vários pacotes, só passe ao passo
    seguinte quando nenhum deles achou nada.
-   **A quadra** (`search._in_block`, só no pacote que tem `street_block`). Se a busca traz `quadra` ou `qd` seguido do
-   nome dela (`search.block_in`: "quadra 12", "qd 12 a lote 5"), responda como acima, mas pedindo pelo menos
+   **A quadra** (`search._in_block`, só no pacote que tem `street_block`). Se a busca traz a quadra
+   (`search.block_in`, que lê as mesmas formas: "quadra 12", "qd12", "q. 12", "qd 12 a lote 5"), responda como acima, mas pedindo pelo menos
    `BLOCK_ROWS` (50) resultados. Para cada rua sem número de casa que tem a quadra em `street_block`, troque o ponto
    pelo dela; essas ruas vão para a frente, na ordem em que já estavam, e só então corte no limite pedido. O lote não muda
    o ponto.

@@ -81,12 +81,13 @@ CREATE TABLE category(word TEXT PRIMARY KEY, kinds TEXT NOT NULL);
 CREATE TABLE brand(word TEXT PRIMARY KEY, kinds TEXT NOT NULL);
 CREATE TABLE item_source(item INTEGER PRIMARY KEY, source TEXT NOT NULL);
 CREATE TABLE house_number(street INTEGER PRIMARY KEY, rungs BLOB NOT NULL);
-CREATE TABLE street_block(street INTEGER PRIMARY KEY, blocks BLOB NOT NULL);
 CREATE TABLE vocab(word TEXT PRIMARY KEY, n INTEGER NOT NULL);
 CREATE TABLE postal_code(cep INTEGER PRIMARY KEY, kind INTEGER NOT NULL, municipality INTEGER NOT NULL,
                          district INTEGER, street INTEGER, name TEXT, place TEXT, lat INTEGER NOT NULL,
                          lng INTEGER NOT NULL, radius INTEGER NOT NULL);
 """
+# só no pacote em que há quadras (D26): o dos outros estados não muda
+BLOCK_TABLE = "CREATE TABLE street_block(street INTEGER PRIMARY KEY, blocks BLOB NOT NULL)"
 STATE_INDEXES = """
 CREATE INDEX item_cell ON item(cell);
 CREATE INDEX street_line_cell ON street_line(cell);
@@ -267,8 +268,10 @@ def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[
                    sorted((new_id[k], i.source) for k, i in enumerate(items) if i.source))
     ladders = sorted(((new_id[k], _rungs(i.numbers)) for k, i in enumerate(items) if i.numbers), key=lambda x: x[0])
     db.executemany("INSERT INTO house_number VALUES(?,?)", ((n, r.tobytes()) for n, r in ladders))
-    db.executemany("INSERT INTO street_block VALUES(?,?)",
-                   sorted((new_id[k], encode_blocks(i.blocks)) for k, i in enumerate(items) if i.blocks))
+    blocks = sorted((new_id[k], encode_blocks(i.blocks)) for k, i in enumerate(items) if i.blocks)
+    if blocks:
+        db.execute(BLOCK_TABLE)
+        db.executemany("INSERT INTO street_block VALUES(?,?)", blocks)
     _search_tables(db)
     _meta(db, uf, meta)
     _finish(db, STATE_INDEXES)

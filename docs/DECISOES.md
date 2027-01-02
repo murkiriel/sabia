@@ -482,6 +482,15 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
 - **Medido** em [ENDERECOS.md](ENDERECOS.md#a-quadra-em-goiás-2027-01-02).
 - **Para quem porta.** [`CONSUMO.md`](CONSUMO.md), passo 7, e `block_in` no conjunto de [conformidade](CONFORMIDADE.md).
 
+## D27: o endereço escrito como nos cadastros (2027-01-02)
+
+- **O que acontecia.** "Rua X, s/n" não achava nada, em nenhum estado: dobrado, o "s/n" vira duas letras soltas, que a
+  busca exige como palavras. O mesmo com "qd12", "q. 12, l. 5" e a letra depois do número ("quadra 12-A").
+- **A regra** (`search.address_forms`, [`CONSUMO.md`](CONSUMO.md), passo 7). Só quando o texto inteiro não acha nada,
+  como o lote e a quadra de D19: o que já respondia pela primeira tentativa não muda. Depois de "rua", "via" e afins,
+  a letra é o nome ("rua q 10").
+- **Medido** em [`QUALIDADE.md`](QUALIDADE.md#endereço-como-nos-cadastros).
+
 ## Medições (2026-10-01 a 2026-10-05)
 
 | Medição | Resultado |

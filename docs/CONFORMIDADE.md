@@ -63,6 +63,8 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
 | `house_number_in` | `words` | `{"number", "words"}` ou `null` | `search.house_number_in` |
 | `letter_number` | `words` | `[as palavras com "n" antes do último número, a letra que vem antes dele]`; `[[], ""]` se não vem uma letra solta | `search.letter_number` |
 | `block_in` | `words` | a quadra citada, como `street_block` a grava (`"12a"`), ou `""` | `search.block_in` |
+| `address_forms` | `words` | as palavras com o endereço como a busca o lê: sem o "s/n", quadra e lote separados do valor, a letra junto do número | `search.address_forms` |
+| `looser` | `words` | os textos a procurar, em ordem, quando o inteiro não acha nada (lista de listas) | `search.looser` |
 | `before_state` | `words`, `uf` | `[as palavras antes do estado, se é a sigla]`; `[[], false]` sem ele | `search.before_state` |
 | `options` | `word`, `last` | `[[termo, inteiro?], ...]`, na ordem | `_Rules.options` (com `rules`) |
 | `name_score` | `words`, `name`, `prefix_last` | 0 a 3 | `search.name_score` |
@@ -192,6 +194,7 @@ Os casos de busca vêm de duas fontes, nesta ordem (uma busca repetida, mesmo ba
 | `numero_casa_erro` | O primeiro `numero_casa` com um erro no nome da rua, feito como o do `erro_digitacao` ("avenida catselo branco 202 goiania"); só entra se a referência acha o número (em 2026-12, 23 das 27 UFs) |
 | `numero_casa_perto` | O mesmo endereço, certo e sem a cidade, da sede da capital ("avenida castelo branco 202") |
 | `numero_casa_interior` | O número par da regra do `numero_casa`, no município mais importante da UF depois da capital (o DF não tem) |
+| `sem_numero` | A rua do caso `rua`, escrita como num cadastro: "Avenida Anhanguera, s/n, Goiânia" |
 | `rodovia` | A BR do município mais importante da UF que tem uma, com o município ("br-101 joinville") |
 | `quadra_lote` | Endereços por quadra e lote do DF e de GO, em que o número é do nome da quadra ou o lote não está no pacote |
 | `rua_e_bairro` | Em GO, a avenida que passa pelo bairro citado e tem o meio noutro ("avenida t 63 setor bueno goiania"), também com o número e o endereço inteiro |
