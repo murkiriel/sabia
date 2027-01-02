@@ -95,6 +95,11 @@ DISTRICT_FILLERS = "bairro setor residencial conjunto habitacional loteamento"
 # Maps; a primeira letra é a mesma ou do mesmo som (ou um h mudo no começo). A troca é pela mais perto, e entre as
 # mais perto pela mais comum no pacote.
 SOUND_GROUPS = ["ckqszx", "gj", "iy", "uvw"]
+# Sem resultado em leitura nenhuma, troca-se UMA palavra de cada vez pelas vizinhas dela (_one_word): quantas vizinhas
+# por palavra, e quantas buscas no total. A palavra errada pode existir no pacote ("kenedy"), e trocar todas de uma vez
+# estraga as certas.
+ONE_WORD_NEIGHBOURS = 3
+ONE_WORD_TRIES = 12
 
 
 def max_errors(length: int) -> int:
@@ -212,6 +217,7 @@ class _Rules:
         self.districts: Dict[int, str] = (dict(db.execute("SELECT id, name FROM district"))
                                           if _has_table(db, "district") else {})
         self._options: Dict[Tuple[str, bool], List[Tuple[str, bool]]] = {}
+        self._matched: Dict[Tuple[str, int, bool], List[Tuple[int, str, int, str]]] = {}
         # palavras que a busca entende sem estar nos nomes: nunca são "corrigidas" e servem de candidatas
         self.known: Set[str] = set(self.categories) | set(self.alternatives) | STOPWORDS | HOUSE_NUMBER_CONNECTORS
         self.known |= {f for forms in self.alternatives.values() for f, _ in forms} | NAME_NUMBER_WORDS
@@ -252,6 +258,14 @@ class _Rules:
         out += [(w, 0) for w in self.known if w and _same_sound(w[0], word[0]) and (prefix or low <= len(w) <= high)]
         return out
 
+    def _matches(self, word: str, k: int, prefix: bool) -> List[Tuple[int, str, int, str]]:
+        """(erros, palavra a procurar, registros, candidata) das que parecem `word` com até `k` erros. Guardado: a
+        busca que não acha nada compara a mesma palavra mais de uma vez, e a comparação é o que custa."""
+        if (word, k, prefix) not in self._matched:
+            self._matched[word, k, prefix] = [(d, chosen, n, cand) for cand, n in self._candidates(word, k, prefix)
+                                              for d, chosen in _alike(word, cand, k, prefix)]
+        return self._matched[word, k, prefix]
+
     def correct(self, word: str, prefix: bool, force: bool = False) -> str:
         """A palavra digitada, ou a mais parecida do pacote se ela não existe nele (ver max_errors e SOUND_GROUPS).
         Com `prefix` (a última palavra, ainda sendo digitada), vale o começo de uma palavra. Com `force` (a busca não
@@ -262,25 +276,32 @@ class _Rules:
         if (word in self.known) if force else self._in_vocab(word, prefix):
             return word
         best: Optional[Tuple[int, int, bool, str]] = None
-        for cand, n in self._candidates(word, k, prefix):
-            bare = cand[1:] if cand[0] == "h" and word[0] != "h" else cand
-            lengths = range(max(1, len(word) - 1), len(word) + 2) if prefix else [len(bare)]
-            for length in lengths:
-                piece = bare[:length]
-                if not _same_sound(piece[0], word[0]):
-                    continue
-                d = edit_distance(word, piece)
-                if d <= k:
-                    chosen = cand[:length + (len(cand) - len(bare))] if prefix else cand
-                    if force and (chosen == word or cand == word):
-                        continue
-                    if force:  # a vizinha mais comum, não a mais perto (a mais perto é a própria palavra)
-                        d = 0
-                    # no empate, a palavra inteira (diz o município: "goiana" -> "goiania", não "goiani")
-                    option = (d, -n, chosen != cand, chosen)
-                    if best is None or option < best:
-                        best = option
+        for d, chosen, n, cand in self._matches(word, k, prefix):
+            if force and (chosen == word or cand == word):
+                continue
+            if force:  # a vizinha mais comum, não a mais perto (a mais perto é a própria palavra)
+                d = 0
+            # no empate, a palavra inteira (diz o município: "goiana" -> "goiania", não "goiani")
+            option = (d, -n, chosen != cand, chosen)
+            if best is None or option < best:
+                best = option
         return best[3] if best else word
+
+    def neighbours(self, word: str, prefix: bool) -> List[Tuple[int, int, bool, str]]:
+        """As palavras parecidas com `word`, que não é ela, da mais perto e mais comum para a menos, no máximo
+        ONE_WORD_NEIGHBOURS, como (erros, -registros, só um começo?, palavra). Uma de 3 letras, que `correct` não toca,
+        aqui pode ganhar uma letra."""
+        k = max_errors(len(word)) or (1 if len(word) == 3 else 0)
+        if not self.has_vocab or k == 0 or not word.isalpha() or word in self.known:
+            return []
+        found: Dict[str, Tuple[int, int, bool, str]] = {}
+        for d, chosen, n, cand in self._matches(word, k, prefix):
+            if chosen == word or (len(word) == 3 and len(chosen) != 4):
+                continue
+            option = (d, -n, chosen != cand, chosen)
+            if chosen not in found or option < found[chosen]:
+                found[chosen] = option
+        return sorted(found.values())[:ONE_WORD_NEIGHBOURS]
 
     def options(self, word: str, last: bool) -> List[Tuple[str, bool]]:
         """(termo, inteiro?) de uma palavra digitada: ela mesma e as alternativas. Número e letra solta valem
@@ -291,6 +312,20 @@ class _Rules:
             self._options[word, last] = [own] + [(a, exact or ((a.isdigit() or len(a) == 1) and not last))
                                                  for a, exact in others]
         return self._options[word, last]
+
+
+def _alike(word: str, cand: str, k: int, prefix: bool) -> Iterator[Tuple[int, str]]:
+    """(erros, palavra a procurar) de cada jeito de `cand` parecer `word` com até `k` erros: inteira ou, com `prefix`,
+    pelo começo (1 letra a mais ou a menos que a digitada). O h mudo no começo dela não conta."""
+    bare = cand[1:] if cand[0] == "h" and word[0] != "h" else cand
+    lengths = range(max(1, len(word) - 1), len(word) + 2) if prefix else [len(bare)]
+    for length in lengths:
+        piece = bare[:length]
+        if not piece or not _same_sound(piece[0], word[0]):
+            continue
+        d = edit_distance(word, piece)
+        if d <= k:
+            yield d, cand[:length + (len(cand) - len(bare))] if prefix else cand
 
 
 def _has_table(db, name: str) -> bool:
@@ -624,13 +659,34 @@ def _answer(db, rules: _Rules, typed: List[str], near: Optional[Tuple[float, flo
             limit: int) -> Tuple[List[str], List[Result]]:
     """(as palavras da leitura que respondeu, os resultados dela)."""
     rest: Tuple[List[str], List[Result]] = (typed, [])
-    for words, city in _readings(db, rules, typed):
+    readings = _readings(db, rules, typed)
+    for words, city in readings:
         found = _search(db, rules, " ".join(rules.correct_words(words)), near, limit) if city \
             else _steps(db, rules, words, near, limit)
         if found and city in ("", found[0].municipality):
             return words, found
         rest = rest if rest[1] else (words, found)
+    if not rest[1]:  # nada em leitura nenhuma: só agora, para não mudar o que já respondia
+        for words, city in readings:
+            found = _one_word(db, rules, words, near, limit)
+            if found and city in ("", found[0].municipality):
+                return words, found
     return rest
+
+
+def _one_word(db, rules: _Rules, words: Sequence[str], near: Optional[Tuple[float, float]],
+              limit: int) -> List[Result]:
+    """A busca com UMA palavra trocada por uma vizinha, as outras como na primeira tentativa (já corrigidas): vale o
+    primeiro texto que acha algo, na ordem das vizinhas (menos erros, mais comum, mais perto do começo do texto), em
+    ONE_WORD_TRIES buscas no máximo."""
+    fixed = rules.correct_words(words)
+    swaps = sorted((d, common, n, chosen) for n, word in enumerate(words)
+                   for d, common, _, chosen in rules.neighbours(word, n == len(words) - 1) if chosen != fixed[n])
+    for _, _, n, chosen in swaps[:ONE_WORD_TRIES]:
+        found = _search(db, rules, " ".join([*fixed[:n], chosen, *fixed[n + 1:]]), near, limit)
+        if found:
+            return found
+    return []
 
 
 def _steps(db, rules: _Rules, words: Sequence[str], near: Optional[Tuple[float, float]], limit: int) -> List[Result]:

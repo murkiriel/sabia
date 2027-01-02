@@ -306,6 +306,7 @@ def constants_section() -> Dict[str, Any]:
         "states": config.STATES, "country_words": sorted(search.COUNTRY_WORDS), "town_kinds": sorted(search.TOWN_KINDS),
         "district_reach_m": search.DISTRICT_REACH_M, "district_rows": search.DISTRICT_ROWS,
         "district_tries": search.DISTRICT_TRIES, "letter_rows": search.LETTER_ROWS,
+        "one_word_neighbours": search.ONE_WORD_NEIGHBOURS, "one_word_tries": search.ONE_WORD_TRIES,
     }
 
 
@@ -378,6 +379,9 @@ _CORRECT_INPUTS = [("goiana", False, False), ("goiana", False, True), ("otel", F
                    ("anhagu", True, False), ("beuno", False, False), ("xyz", False, False), ("postp", True, False),
                    ("socorro", False, False), ("pirenopols", False, False), ("brasilai", False, False),
                    ("setr", True, False), ("goi", True, False), ("paulista", False, True), ("152", False, False)]
+_NEIGHBOUR_INPUTS = [("goiana", False), ("goiania", False), ("paulo", False), ("paulo", True), ("goi", False),
+                     ("goi", True), ("sono", False), ("beuno", False), ("setor", False), ("xyzw", False),
+                     ("152", False)]
 _LADDER = [0, 0, 2, -1667000, -4925800, 0, 0, 102, -1667000, -4925612, 0, 0, 202, -1667000, -4925424,
            1, 0, 1, -1667000, -4925800, 1, 0, 101, -1667000, -4925612,
            0, 1, 1002, -1667000, -4925330, 0, 1, 1042, -1667000, -4925311]
@@ -422,6 +426,8 @@ def unit_inputs() -> List[Dict[str, Any]]:
         add("parse", {"folded": q})
     for word, prefix, force in _CORRECT_INPUTS:
         add("correct", {"word": word, "prefix": prefix, "force": force})
+    for word, prefix in _NEIGHBOUR_INPUTS:
+        add("neighbours", {"word": word, "prefix": prefix})
     for n in (2, 1, 3, 50, 102, 101, 103, 201, 202, 203, 1002, 1010, 1042, 1044, 0):
         add("ladder_position", {"rungs": _LADDER, "number": n})
     for lat, lng in [(-16.68634, -49.25), (-15.7939, -47.8828), (-23.5505, -46.6333), (-33.75, -73.99),
@@ -531,6 +537,8 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
         return search._name_hits(rules, a["words"], a["name"], a["last_word"])
     if fn == "correct":
         return rules.correct(a["word"], a["prefix"], a["force"])
+    if fn == "neighbours":
+        return [word for _, _, _, word in rules.neighbours(a["word"], a["prefix"])]
     if fn == "parse":
         p = search._parse(rules, a["folded"])
         return {"words": p.words, "text": p.text, "kinds": p.kinds, "category_words": p.category_words,

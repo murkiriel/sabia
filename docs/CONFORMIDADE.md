@@ -69,6 +69,7 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
 | `name_hits` | `words`, `name`, `last_word` | inteiro | `search._name_hits` |
 | `parse` | `folded` (já corrigido) | `{"words", "text", "kinds", "category_words", "municipality", "municipality_words"}` | `search._parse` (com `rules` e os municípios de `unit_fixtures`) |
 | `correct` | `word`, `prefix`, `force` | a palavra (trocada ou não) | `_Rules.correct` (com `rules` e o `vocab` de `unit_fixtures`) |
+| `neighbours` | `word`, `prefix` | as vizinhas da palavra para a troca de uma só, da mais perto e mais comum para a menos, no máximo `one_word_neighbours` | `_Rules.neighbours` (como `correct`) |
 | `ladder_position` | `rungs` (inteiros de 5 em 5, como `house_number.rungs`), `number` | `[lat, lng]` ou `null` | `search.ladder_position` |
 | `cell` | `lat`, `lng` | inteiro | `geo.cell` |
 | `cells_around` | `lat`, `lng`, `ring` | lista de inteiros, na ordem | `search._cells_around` |
@@ -283,8 +284,8 @@ da referência de hoje (mudou o código da busca, regenere o exemplo).
 2. **Abra os bancos** de `packages` e confira `meta.build_id`: de outra geração, pule os casos dele (e diga).
 3. **Escreva o adaptador**, as cinco chamadas da classe `Reference` de
    [`sabia/conformance.py`](../gerador/sabia/conformance.py), que devolvem os mesmos campos que a referência:
-   - `unit(fn, args)`: chama a função do porte; as que precisam de regras (`options`, `name_*`, `parse`, `correct`)
-     montam as regras a partir de `rules` e `unit_fixtures` do arquivo, não do banco;
+   - `unit(fn, args)`: chama a função do porte; as que precisam de regras (`options`, `name_*`, `parse`, `correct`,
+     `neighbours`) montam as regras a partir de `rules` e `unit_fixtures` do arquivo, não do banco;
    - `search(db, query, near, limit)`: a busca do porte, cada resultado com `name`, `cls`, `kind`, `municipality`,
      `district`, `lat`, `lng` (em graus; o do número da casa, interpolado), `house_number`, `distance_m` (com `near`) e,
      se o porte os expõe, os critérios `hits`, `house`, `elsewhere`, `kind_match` e `score` (sem eles, só não são

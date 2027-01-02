@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from shapely.geometry import box
 
@@ -589,6 +590,63 @@ class TypoTest(unittest.TestCase):
                 self.assertEqual("Avenida Goiás", search.search(db, "avenida goias")[0].name)
             finally:
                 db.close()
+
+
+class OneWordTest(unittest.TestCase):
+    """Sem resultado nenhum, uma palavra de cada vez vira uma vizinha dela (search._one_word): a errada que existe no
+    pacote já não arrasta a troca das certas."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        osm = OsmBuilder()
+        # "moraes" é certo, mas "morais" é mais comum; "kenedy" é errado, mas existe (há uma rua escrita assim)
+        for n, name in enumerate(("Rua Moraes Kennedy", "Rua Morais Um", "Rua Morais Dois", "Rua Morais Três",
+                                  "Rua Kenedy", "Rua Kennedy", "Rua Kennedy Filho")):
+            osm.street((LAT - 0.01 * n, LNG), 300, name)
+        data = osm_reader.read(osm.write(Path(cls._tmp.name) / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        path = Path(cls._tmp.name) / "sabia-GO.sqlite"
+        database.write_state(path, "GO", items["GO"], [], street_lines.build(items["GO"], data), MUNICIPALITIES,
+                             {"build_id": "x", "osm_timestamp": "y"})
+        cls.db = sqlite3.connect(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def names(self, query):
+        return [r.name for r in search.search(self.db, query)]
+
+    def test_only_the_wrong_word_changes(self):
+        """Trocar todas as palavras pela vizinha mais comum leva "moraes" a "morais" e não acha nada; trocar só
+        "kenedy" acha a rua."""
+        self.assertEqual("rua moraes kenedy", search.corrected(self.db, "rua moraes kenedy"))
+        with mock.patch.object(search, "_one_word", return_value=[]):
+            self.assertEqual([], self.names("rua moraes kenedy"))
+        self.assertEqual(["Rua Moraes Kennedy"], self.names("rua moraes kenedy"))
+
+    def test_a_three_letter_word_may_only_gain_a_letter(self):
+        """Com 3 letras, `correct` não troca nada; aqui a vizinha tem uma letra a mais, e só. Com 2, nada."""
+        rules = search._Rules(self.db)
+        self.assertEqual("bar", rules.correct("bar", False, force=True))
+        self.assertEqual([], rules.neighbours("ba", False))
+        self.assertEqual([], [w for *_, w in rules.neighbours("baro", False) if w == "baro"])
+        self.assertTrue(all(len(w) == 4 for *_, w in rules.neighbours("kne", False)))
+        self.assertEqual([], rules.neighbours("rua", False))  # palavra das tabelas de busca: fica
+
+    def test_a_query_that_answers_is_not_touched(self):
+        with mock.patch.object(search, "_one_word", side_effect=AssertionError("não devia rodar")):
+            self.assertEqual(["Rua Kenedy"], self.names("rua kenedy"))
+
+    def test_the_number_of_searches_is_bounded(self):
+        calls = []
+        with mock.patch.object(search, "_search", side_effect=lambda db, rules, text, *a: calls.append(text) or []):
+            search._one_word(self.db, search._Rules(self.db),
+                             "kenedy morai moraes kennedi filha dois tres".split(), None, 10)
+        self.assertGreater(len(calls), 0)
+        self.assertLessEqual(len(calls), search.ONE_WORD_TRIES)
 
 
 class WhichStreetTest(unittest.TestCase):

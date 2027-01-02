@@ -60,21 +60,23 @@ busca entram na geração seguinte (a publicada não os tem).
 escolhidas por nós e servem de trava: não são uma amostra do que as pessoas digitam.
 
 **Nomes sorteados, com e sem erro de digitação.** 800 nomes sorteados dos pacotes dos 27 estados (200 cidades, 200
-ruas, 200 bairros, 200 lugares), buscados com a busca de referência e o código de 2026-12-28. "Achou" é o nome entre os
-10 primeiros.
+ruas, 200 bairros, 200 lugares), buscados com a busca de referência. "Achou" é o nome entre os 10 primeiros. As duas
+colunas usam os mesmos pacotes: a de 2026-12-28 é a busca de antes, a de 2027-01-02 tem a troca de uma palavra só
+([`CONSUMO.md`](CONSUMO.md), passo 7).
 
-| O que foi digitado | Achou |
-|---|---:|
-| O nome certo | 800 de 800 (794 em primeiro) |
-| Com um erro | 1.383 de 1.573 (87,9%) |
-| letra apagada | 74,7% |
-| letra a mais | 96,6% |
-| duas letras trocadas de lugar | 92,2% |
-| tecla vizinha | 90,6% |
-| letra de mesmo som | 85,3% |
+| O que foi digitado | 2026-12-28 | 2027-01-02 |
+|---|---:|---:|
+| O nome certo | 800 de 800 | 800 de 800 (794 em primeiro) |
+| Com um erro (1.573 buscas) | 87,9% | 95,8% |
+| letra apagada | 74,7% | 90,3% |
+| letra a mais | 96,6% | 99,4% |
+| duas letras trocadas de lugar | 92,2% | 98,4% |
+| tecla vizinha | 90,6% | 96,9% |
+| letra de mesmo som | 85,3% | 93,9% |
 
-Das 190 buscas com erro que falharam, 145 não trouxeram nada: em 100, a palavra errada existe no pacote e por isso não é
-trocada; em 70 foi trocada por outra; em 13 a palavra digitada tinha menos de 4 letras.
+Das 145 buscas com erro que não traziam nada, 124 passam a achar o certo, 2 passam a mostrar outra coisa e 19 continuam
+sem nada. A troca só roda quando nada se achou: nessas buscas, em Python num computador, acrescenta 6 ms na metade delas
+e até 0,7 s na pior (medido sem o aparelho). Nenhuma busca que já respondia mudou.
 
 **Endereço escrito por inteiro** ("rua, número - bairro, cidade"), achado a até 1 km do endereço do CNEFE, em
 2026-12-28: com as regras de busca da geração publicada, 20,5% em Goiás (600 sorteados) e 17% em São Paulo (120); com o
@@ -102,17 +104,17 @@ Medido em 2027-01-02 com os pacotes do código atual: quanto o download (zstd 19
 para quem monta o próprio pacote e quer cortar o que não usa. As partes não somam o total: sobram os nomes, os tipos e a
 estrutura do banco.
 
-| Parte | Para que serve | DF | GO | SE |
-|---|---|---:|---:|---:|
-| **Pacote inteiro** | | **4,09** | **13,78** | **4,11** |
-| Índice de texto (`item_text`) | a busca pelo nome | 1,08 | 3,87 | 1,02 |
-| Número das casas (`house_number`) | "Rua X, 123" | 0,54 | 2,41 | 1,17 |
-| Traçado das ruas (`street_line`) | "que rua é esta?" e desenhar a rua | 0,46 | 2,70 | 0,61 |
-| Comércios e serviços (os registros) | achar posto, hospital, loja | 0,78 | 1,62 | 0,45 |
-| CEPs (`postal_code`) | busca por CEP | 0,38 | 0,76 | 0,10 |
-| Dicionário de palavras (`vocab`) | corrigir erro de digitação | 0,26 | 0,49 | 0,21 |
-| Índice por quadrado (`item_cell`) | o que há perto de um ponto | 0,12 | 0,33 | 0,13 |
-| Polígonos de bairro | saber em que bairro se está | 0,01 | 0,39 | 0,04 |
+| Parte | Para que serve | DF | SE | GO | SP |
+|---|---|---:|---:|---:|---:|
+| **Pacote inteiro** | | **4,09** | **4,11** | **13,78** | **109,09** |
+| Índice de texto (`item_text`) | a busca pelo nome | 1,08 | 1,02 | 3,87 | 31,52 |
+| Número das casas (`house_number`) | "Rua X, 123" | 0,54 | 1,17 | 2,41 | 30,92 |
+| Traçado das ruas (`street_line`) | "que rua é esta?" e desenhar a rua | 0,46 | 0,61 | 2,70 | 16,00 |
+| Comércios e serviços (os registros) | achar posto, hospital, loja | 0,78 | 0,45 | 1,62 | 16,05 |
+| CEPs (`postal_code`) | busca por CEP | 0,38 | 0,10 | 0,76 | 4,99 |
+| Dicionário de palavras (`vocab`) | corrigir erro de digitação | 0,26 | 0,21 | 0,49 | 2,84 |
+| Índice por quadrado (`item_cell`) | o que há perto de um ponto | 0,12 | 0,13 | 0,33 | 2,45 |
+| Polígonos de bairro | saber em que bairro se está | 0,01 | 0,04 | 0,39 | 0,85 |
 
 ## Alternativas
 

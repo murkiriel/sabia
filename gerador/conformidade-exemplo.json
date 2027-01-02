@@ -232,7 +232,9 @@
   "district_reach_m": 1000.0,
   "district_rows": 50,
   "district_tries": 3,
-  "letter_rows": 50
+  "letter_rows": 50,
+  "one_word_neighbours": 3,
+  "one_word_tries": 12
  },
  "rules": {
   "word_form": [
@@ -4872,6 +4874,116 @@
     "force": false
    },
    "expected": "152"
+  },
+  {
+   "id": "neighbours-01",
+   "fn": "neighbours",
+   "args": {
+    "word": "goiana",
+    "prefix": false
+   },
+   "expected": [
+    "goiania"
+   ]
+  },
+  {
+   "id": "neighbours-02",
+   "fn": "neighbours",
+   "args": {
+    "word": "goiania",
+    "prefix": false
+   },
+   "expected": [
+    "goiana"
+   ]
+  },
+  {
+   "id": "neighbours-03",
+   "fn": "neighbours",
+   "args": {
+    "word": "paulo",
+    "prefix": false
+   },
+   "expected": []
+  },
+  {
+   "id": "neighbours-04",
+   "fn": "neighbours",
+   "args": {
+    "word": "paulo",
+    "prefix": true
+   },
+   "expected": [
+    "paul",
+    "pauli"
+   ]
+  },
+  {
+   "id": "neighbours-05",
+   "fn": "neighbours",
+   "args": {
+    "word": "goi",
+    "prefix": false
+   },
+   "expected": []
+  },
+  {
+   "id": "neighbours-06",
+   "fn": "neighbours",
+   "args": {
+    "word": "goi",
+    "prefix": true
+   },
+   "expected": [
+    "goia"
+   ]
+  },
+  {
+   "id": "neighbours-07",
+   "fn": "neighbours",
+   "args": {
+    "word": "sono",
+    "prefix": false
+   },
+   "expected": []
+  },
+  {
+   "id": "neighbours-08",
+   "fn": "neighbours",
+   "args": {
+    "word": "beuno",
+    "prefix": false
+   },
+   "expected": [
+    "bueno"
+   ]
+  },
+  {
+   "id": "neighbours-09",
+   "fn": "neighbours",
+   "args": {
+    "word": "setor",
+    "prefix": false
+   },
+   "expected": []
+  },
+  {
+   "id": "neighbours-10",
+   "fn": "neighbours",
+   "args": {
+    "word": "xyzw",
+    "prefix": false
+   },
+   "expected": []
+  },
+  {
+   "id": "neighbours-11",
+   "fn": "neighbours",
+   "args": {
+    "word": "152",
+    "prefix": false
+   },
+   "expected": []
   },
   {
    "id": "ladder_position-01",

@@ -65,10 +65,8 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    empate, a mais comum (`n`; as das tabelas contam 0) e a palavra inteira antes do começo dela. Daqui em diante, a
    busca é a do texto trocado. **Sem nenhum resultado**, refaça a busca uma vez com cada palavra (menos as das tabelas
    de busca) trocada pela vizinha mais comum, mesmo existindo no pacote ("rua 90 goiana" → "goiania").
-   *Limite conhecido:* a palavra errada que existe no pacote ("kenedy", "izabel") só é trocada nessa segunda vez, junto
-   com todas as outras, também as certas ("anapolis" vira "anapolina"), e a busca continua sem achar. De 13 buscas de
-   endereço com um erro comum que não achavam nada em 2026-12-24, trocar uma palavra por vez acharia 11. A regra é
-   a da referência: mudá-la pede a mesma mudança em quem a porta.
+   A palavra errada que existe no pacote ("kenedy", "izabel") não se troca assim: para ela há a troca de uma palavra só,
+   depois do passo 7.
 2. **Expressão dispensável no começo:** as linhas `drop_prefix` de `word_form` ("cidade de goias" → "goias").
 3. **Município citado:** se a busca **termina** com o nome inteiro (dobrado) de um município da tabela
    `municipality`, ele é o município citado; vale o nome mais longo ("rua 10 aparecida de goiania" é Aparecida de
@@ -118,6 +116,14 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    ("avenida t 63"), mas, se nada se achou, é o da casa. Ponha `n` antes do último número da busca ("rua b 100 goiania"
    → "rua b n 100 goiania"), leia até `LETTER_ROWS` (50) resultados e fique só com os de nome acabado nessa letra: a Rua
    B-5 é outra. Também com os textos de `looser` e, em cada um, primeiro a busca comum e depois a rua perto do bairro.
+   **Uma palavra de cada vez** (`search._one_word`), depois de tudo: se **nenhuma** leitura do texto (com e sem o
+   estado) achou nada, em nenhum pacote, troque só uma palavra e mantenha as outras como na primeira tentativa (já
+   corrigidas). Para cada palavra só de letras que não está nas tabelas de busca, as candidatas são as do passo 1, menos
+   ela mesma e a que já a substituiu, até `one_word_neighbours` (3) por palavra; aqui uma palavra de 3 letras também
+   entra, e só pode ganhar uma letra. Junte as de todas as palavras na ordem (menos erros, mais comum, mais perto do
+   começo do texto) e pare na primeira busca que acha algo, em `one_word_tries` (12) no máximo. É a busca do passo 8,
+   sem os outros passos deste item. Nunca muda uma busca que já respondia.
+
 8. **As consultas:** uma `MATCH` por combinação de alternativas (o gerador limita a 16), cada uma só com termos
    separados por espaço, que o FTS junta com AND. **Não use `OR` nem parênteses dentro de uma `MATCH`**: a precedência
    do OR muda entre a sintaxe padrão e a estendida do FTS, e o SQLite do aparelho pode ter qualquer uma das duas.
