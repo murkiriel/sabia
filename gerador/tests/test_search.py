@@ -943,6 +943,166 @@ class WholeAddressTest(unittest.TestCase):
             self.assertEqual(cover[1], found[1], f"{street} x {name}")
 
 
+class NearFirstTest(unittest.TestCase):
+    """O endereço sem a cidade, de quem está noutra: a rua daqui antes da de longe, e o bairro daqui que tem o nome de
+    uma cidade (docs/DECISOES.md, D29). Goiânia fica a uns 55 km de Anápolis."""
+
+    HERE, THERE = (LAT, LNG), (-16.3, -48.95)
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        osm = OsmBuilder()
+        for n, name in enumerate(("Avenida Brasil", "Rua Bahia", "Rua Amazonas", "Rua 9", "Avenida Tapajós")):
+            osm.street((LAT + 0.004 * n, LNG), 300, name)
+        for n, name in enumerate(("Avenida Brasil", "Rua 9", "Rua Bahia", "Rua Iguaçu", "Rua Tapajós")):
+            osm.street((-16.3 + 0.002 * n, -48.95), 300, name)
+        osm.street((-16.505, -49.495), 300, "Rua do Limite")    # ainda em Goiânia, a 32 km das outras ruas
+        # os bairros: só em Anápolis, nos quatro municípios ("centro") e com o nome de cidades
+        areas = [("Maracanã", -16.302, -48.952), ("Bom Jesus", -16.285, -48.952)]
+        for name, lat, lng in areas:
+            osm.multipolygon([(lat, lng), (lat, lng + 0.01), (lat + 0.006, lng + 0.01), (lat + 0.006, lng)],
+                             place="suburb", name=name)
+        for name, lat, lng in (("Centro", LAT - 0.1, LNG), ("Centro", -16.23, -48.9), ("Centro", -16.95, -49.3),
+                               ("Centro", -16.85, -48.95), ("Setor Anápolis", LAT - 0.1, LNG + 0.05),
+                               ("Lapa", LAT - 0.1, LNG + 0.1), ("Feira Nova de Goiás", -16.24, -48.99),
+                               ("São José", -16.22, -48.99), ("Santo André", -16.21, -48.99)):
+            osm.node(lat, lng, place="suburb", name=name)
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        found = districts.build(data, MUNICIPALITIES, ["GO"])
+        districts.assign(items, found)
+        for n, item in enumerate(i for i in items["GO"] if i.cls == "street" and i.municipality == ANAPOLIS.code):
+            item.numbers = [(0, 0, 2, -16.3 + 0.002 * n, -48.95), (0, 0, 400, -16.3 + 0.002 * n, -48.947)]
+        cls.path = folder / "sabia-GO.sqlite"
+        database.write_state(cls.path, "GO", items["GO"], found["GO"], street_lines.build(items["GO"], data),
+                             MUNICIPALITIES, {"build_id": "x", "osm_timestamp": "y", "uf": "GO"})
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def first(self, query, near=HERE, **kw):
+        found = search.search(self.db, query, near=near, **kw)
+        return (found[0].name, found[0].municipality) if found else None
+
+    def cities(self, query, near=HERE, **kw):
+        return [r.municipality for r in search.search(self.db, query, near=near, **kw)]
+
+    def test_the_street_here_before_the_one_with_the_number_far_away(self):
+        self.assertEqual(["Goiânia", "Anápolis"], self.cities("avenida brasil 50"))
+        self.assertEqual(["Anápolis", "Goiânia"], self.cities("avenida brasil 50", near=self.THERE))
+        self.assertEqual(["Anápolis", "Goiânia"], self.cities("avenida brasil 50", near=None), "sem posição, o número")
+        self.assertEqual(("Avenida Brasil", "Anápolis"), self.first("avenida brasil 50 anapolis"), "a cidade citada")
+        self.assertEqual(("Rua Iguaçu", "Anápolis"), self.first("rua iguacu 50"), "só existe lá")
+
+    def test_what_was_found_near_stays(self):
+        with mock.patch.object(search, "_address", side_effect=AssertionError("nada a procurar")):
+            self.assertEqual(["Goiânia", "Anápolis"], self.cities("avenida brasil 50"))
+            self.assertEqual(["Anápolis"], self.cities("rua iguacu 50", near=self.THERE))
+
+    def test_the_street_here_without_the_district_everybody_has(self):
+        """O bairro casa com a rua de longe, e a daqui não tem bairro: o que há em toda parte não diz a cidade."""
+        with mock.patch.object(search, "DISTRICT_TOWNS", 0):
+            for query, name in (("avenida brasil 50 maracana", "Avenida Brasil"), ("rua 09 50 maracana", "Rua 9")):
+                found = [(r.name, r.municipality) for r in search.search(self.db, query, near=self.HERE)]
+                self.assertEqual([(name, "Goiânia"), (name, "Anápolis")], found, query)
+            # a leitura em que o nome do estado é o da capital, sem nada nela
+            with mock.patch.object(search, "_readings", return_value=[("avenida brasil 50 maracana".split(), "Goiás")]):
+                self.assertEqual(["Goiânia", "Anápolis"], self.cities("avenida brasil 50 maracana goias"))
+
+    def test_a_street_far_away_in_the_same_city_comes_once(self):
+        near = (-16.505, -49.495)
+        self.assertEqual(["Goiânia", "Anápolis"], self.cities("avenida brasil 50", near=near))
+        for r in search.search(self.db, "avenida brasil 50", near=near):
+            self.assertGreater(r.distance_m, search.NEAR_M)
+
+    def test_only_an_address_looks_here_first(self):
+        """Sem número nem complemento, o nome digitado é o da rua de lá; com ele, a daqui pode ser a de outro tipo."""
+        self.assertEqual(("Rua Tapajós", "Anápolis"), self.first("rua tapajos"))
+        self.assertEqual(("Avenida Tapajós", "Goiânia"), self.first("rua tapajos 50"))
+
+    def test_the_cities_of_a_text(self):
+        def cities(text, near=self.HERE, only_here=False, others=()):
+            rules = search._Rules(self.db, frozenset(others))
+            return [(" ".join(body), " ".join(city)) for body, city
+                    in search._cities_of(self.db, rules, text.split(), near, only_here)]
+        street = "rua amazonas 50"
+        self.assertEqual([(street, "goiania")], cities(street))
+        self.assertEqual([], cities(street, near=None))
+        self.assertEqual([], cities(street, near=(0.0, 0.0)))
+        self.assertEqual([(street, "anapolis"), (f"{street} anapolis", "goiania")], cities(f"{street} anapolis"))
+        self.assertEqual([(f"{street} anapolis", "goiania")], cities(f"{street} anapolis", only_here=True))
+        self.assertEqual([(street, "anapolis")], cities(f"{street} anapolis", near=None))
+        # "vila x" é bairro mesmo que o pacote não o conheça, e antes de ser a cidade; o de outro município não é daqui
+        aparecida = f"{street} vila aparecida de goiania"
+        self.assertEqual([(aparecida, "goiania"), (f"{street} vila", "aparecida de goiania")], cities(aparecida))
+        self.assertEqual([(aparecida, "goiania")], cities(aparecida, only_here=True))
+        self.assertEqual([(f"{street} vila", "aparecida de goiania")], cities(aparecida, near=None))
+        for city in ("feira nova de goias", "aparecida de goiania"):
+            self.assertEqual([(street, city)], cities(f"{street} {city}"))
+            self.assertEqual([], cities(f"{street} {city}", only_here=True))
+        # a cidade de fora que acaba com o nome de um bairro daqui não é esse bairro
+        others = ("lapa", "bom jesus da lapa")
+        self.assertEqual([(f"{street} lapa", "goiania")], cities(f"{street} lapa", others=others))
+        self.assertEqual([], cities(f"{street} bom jesus da lapa", others=others))
+
+    def test_a_district_only_there_says_the_city(self):
+        found = search.search(self.db, "avenida brasil 50 maracana", near=self.HERE)
+        self.assertEqual(("Avenida Brasil", "Anápolis", "Maracanã"),
+                         (found[0].name, found[0].municipality, found[0].district))
+        with mock.patch.object(search, "DISTRICT_TOWNS", 0):
+            self.assertEqual(["Goiânia", "Anápolis"], self.cities("avenida brasil 50 maracana"))
+
+    def test_the_city_typed_stays(self):
+        """O "Setor Anápolis" é de Goiânia, mas quem escreve "anapolis" depois de uma rua de lá quer a cidade."""
+        for query in ("avenida brasil 50 anapolis", "rua iguacu 50 anapolis", "avenida brasil 50 anapolis go",
+                      "avenida brasil 50 centro anapolis"):
+            self.assertEqual("Anápolis", self.first(query)[1], query)
+        # "paraíso do tocantins" perde o fim na leitura sem o estado: vale o que foi digitado
+        with mock.patch.object(search, "_readings", return_value=[("avenida brasil 50 maracana".split(), "")]), \
+                mock.patch.object(search, "DISTRICT_TOWNS", 0):
+            self.assertEqual("Anápolis", self.first("avenida brasil 50 maracana anapolis")[1])
+        # depois do tipo, ou se a cidade não tem a rua, é o bairro
+        self.assertEqual(("Rua Amazonas", "Goiânia"), self.first("rua amazonas 50 setor anapolis"))
+        self.assertEqual(("Rua Amazonas", "Goiânia"), self.first("rua amazonas 50 anapolis"))
+        self.assertIsNone(self.first("rua amazonas 50 aparecida de goiania"), "não é bairro de Goiânia")
+
+    def test_a_district_with_the_name_of_a_city_of_another_state(self):
+        cities = {"sao jose", "santo andre", "santos", "campina grande"}
+        for query in ("rua amazonas 50 sao jose", "rua amazonas 50 vila santos"):
+            self.assertEqual(("Rua Amazonas", "Goiânia"), self.first(query, cities=cities), query)
+        # nenhum bairro do pacote, ou uma cidade grande: só o bairro do próprio município
+        for query in ("rua amazonas 50 santos", "rua amazonas 50 santo andre", "rua amazonas 50 sao jose sc",
+                      "rua amazonas 50 sao jose santa catarina", "rua amazonas 50 campina grande paraiba",
+                      "rua amazonas 50 sao jose campina grande"):
+            self.assertIsNone(self.first(query, cities=cities), query)
+        self.assertEqual(("Rua Iguaçu", "Anápolis"), self.first("rua iguacu 50 santo andre", near=self.THERE,
+                                                                cities=cities))
+
+    def test_the_ends_of_a_text(self):
+        for text, city, ends in (("rua x anapolis", "anapolis", True), ("rua x setor anapolis", "anapolis", False),
+                                 ("anapolis", "anapolis", False), ("rua x jardim goias", "goias", False),
+                                 ("rua x paraiso do tocantins", "paraiso do tocantins", True), ("", "goias", False)):
+            self.assertIs(ends, search._ends_with_city(text.split(), city), text)
+
+    def test_the_big_cities_are_folded_names(self):
+        self.assertEqual(47, len(search.BIG_CITIES))
+        self.assertEqual(search.BIG_CITIES, {search.fold(name) for name in search.BIG_CITIES})
+
+    def test_a_correction_of_two_words(self):
+        """A palavra colada vira duas: as que vêm depois dela não trocam de lugar."""
+        rules = search._Rules(self.db)
+        with mock.patch.object(type(rules), "correct_words",
+                               side_effect=lambda words, force=False: ["rua", "nao existe", "iguacu", "alto", "50"]), \
+                mock.patch.object(search, "_fallbacks", return_value=iter(())) as fallbacks:
+            search._steps(self.db, rules, ["rua", "naoexiste", "iguasu", "apto", "50"], None, 5)
+        self.assertEqual(["rua", "nao", "existe", "iguacu", "apto", "50"], fallbacks.call_args[0][2])
+
+
 class WhichStreetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

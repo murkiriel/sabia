@@ -315,7 +315,8 @@ def constants_section() -> Dict[str, Any]:
         "swapped_types": sorted(search.SWAPPED_TYPES), "street_types": sorted(search.STREET_TYPES),
         "titles": sorted(search.TITLES), "after_street": sorted(search.AFTER_STREET),
         "place_types": sorted(search.PLACE_TYPES), "district_types": sorted(search.DISTRICT_TYPES),
-        "street_cover": search.STREET_COVER, "alone_letters": search.ALONE_LETTERS,
+        "street_cover": search.STREET_COVER, "alone_letters": search.ALONE_LETTERS, "near_m": search.NEAR_M,
+        "district_towns": search.DISTRICT_TOWNS, "big_cities": sorted(search.BIG_CITIES),
     }
 
 
@@ -414,7 +415,12 @@ _OTHER_PLACE_INPUTS = [("rua augusta 500 consolacao sao paulo", ("sao paulo", "g
                        ("rua augusta 500 consolacao sao paulo", ()), ("rua augusta 500 sao paulo sp", ()),
                        ("rua augusta 500 sao paulo sp brasil", ("sao paulo",)), ("rua augusta 500 go", ()),
                        ("rua sao paulo 500 jardim y", ("sao paulo",)), ("rua x 50 vila esperanca", ("esperanca",)),
-                       ("rua x 50 centro esperanca", ("esperanca",)), ("rua augusta 500 brasil", ()), ("", ())]
+                       ("rua x 50 centro esperanca", ("esperanca",)), ("rua augusta 500 brasil", ()), ("", ()),
+                       ("rua x 50 centro campina grande paraiba", ("campina grande",)),
+                       ("rua x 50 centro campina grande paraiba brasil", ("campina grande",)),
+                       ("rua x 50 centro campina grande rio grande do norte", ("campina grande",)),
+                       ("rua x 50 jardim paraiba", ("campina grande",)), ("rua x 50 paraiba", ()),
+                       ("rua x 50 centro goias", ("goias",)), ("rua x 50 sao paulo sao paulo", ("sao paulo",))]
 _CORRECT_INPUTS = [("goiana", False, False), ("goiana", False, True), ("otel", False, False),
                    ("anhagu", True, False), ("beuno", False, False), ("xyz", False, False), ("postp", True, False),
                    ("socorro", False, False), ("pirenopols", False, False), ("brasilai", False, False),
@@ -767,6 +773,25 @@ def _whole_addresses(case: Mapping[str, Any], city: str, uf: str, near: Sequence
         {"query": f"{other} {name}, Jardim Que Não Existe, {city} - {uf}"})]
 
 
+def _near_first(db, capital_code: int) -> List[Dict[str, Any]]:
+    """O endereço de quem está noutra cidade, numa rua de mesmo nome que não tem o número: uma rua da capital que o tem,
+    só com ele e com o bairro dela (docs/DECISOES.md, D29)."""
+    rows = db.execute("SELECT i.name, i.lat, i.lng, d.name, h.rungs FROM item i JOIN house_number h ON h.street = i.id "
+                      "JOIN district d ON d.id = i.district WHERE i.municipality = ? AND i.cls = 'street' "
+                      "ORDER BY i.rank DESC, i.id LIMIT ?", (capital_code, HOUSE_CANDIDATES)).fetchall()
+    for name, lat, lng, district, blob in rows:
+        number = struct.unpack_from("<5i", blob)[2]
+        here = (lat / database.SCALE, lng / database.SCALE)
+        for spot in db.execute("SELECT lat, lng FROM item WHERE name = ? AND cls = 'street' AND municipality != ? "
+                               "AND id NOT IN (SELECT street FROM house_number) ORDER BY id LIMIT 50",
+                               (name, capital_code)):
+            near = [round(v / database.SCALE, 5) for v in spot]
+            if number and geo.dist_m(*here, near[0], near[1]) > 2 * search.NEAR_M:
+                return [{"type": "perto_primeiro", "query": query, "near": near}
+                        for query in (f"{fold(name)} {number}", f"{fold(name)} {number} {fold(district)}")]
+    return []
+
+
 def _finds_house(db, case: Mapping[str, Any]) -> bool:
     """A referência acha o número da casa? O caso em que ela não acha fica de fora: um porte não deve repetir o erro."""
     near = (case["near"][0], case["near"][1]) if "near" in case else None
@@ -824,6 +849,7 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
     out += [{"type": "numero_casa_estado", "query": f"{c['query']} {uf.lower()}"} for c in house[:1]]
     out += [c for c in (_house_variants(house[0], capital, near) if house else []) if _finds_house(db, c)]
     out += _whole_addresses(house[0], capital, uf, near) if house else []
+    out += _near_first(db, code)
     other = _one(db, "SELECT municipality, name FROM item WHERE kind = 'municipality' AND municipality != ? "
                      "ORDER BY rank DESC, id LIMIT 1", [code])
     out += [{**c, "type": "numero_casa_interior"} for c in (_house_case(db, *other)[:1] if other else [])]

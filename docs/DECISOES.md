@@ -1,9 +1,9 @@
 # Decisões
 
 Registro do que foi decidido em 2026-10-05 (D1 a D12), depois das medições resumidas no fim deste documento, em
-2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19) e na revisão de 2026-12-28 (D20 a D25). As propostas até a D19
-foram aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a seção da decisão diz como
-ficou.
+2026-11-11 (D13 e D14), em 2026-12-24 e 25 (D15 a D19), na revisão de 2026-12-28 (D20 a D25) e em 2027-01-02 (D26 a
+D29). As propostas até a D19 foram aceitas como estão; onde o que foi feito saiu diferente do decidido (D1, D9, D10), a
+seção da decisão diz como ficou.
 
 ## Resumo
 
@@ -37,6 +37,7 @@ ficou.
 | D26 | O ponto da quadra em Goiás (2027-01-02) | A busca com quadra e lote vai para o ponto da quadra na rua, e não para o meio dela |
 | D27 | O endereço escrito como nos cadastros (2027-01-02) | "s/n", "Qd12 Lt5", "Q. 12, L. 5", "12-A", "2º andar" e "fundos" se leem |
 | D28 | O endereço inteiro (2027-01-02) | Sem nada, só a rua, com o número, na cidade: o complemento e o bairro que o pacote não conhece saem da conta |
+| D29 | Perto primeiro (2027-01-02) | Sem a cidade no texto, a rua a até 30 km de quem procura vem antes da de mesmo nome, mais longe, que tem o número ou o bairro |
 
 ## D1: repositório público
 
@@ -524,6 +525,35 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
 - **Para quem porta.** O formato dos pacotes não muda. Passos novos da busca, com `address_forms` (agora com `short`),
   `other_forms`, `street_parts`, `street_cover` e `other_place` nas funções puras do conjunto de
   [conformidade](CONFORMIDADE.md), e o caso `endereco_inteiro`.
+
+## D29: perto primeiro (2027-01-02)
+
+- **O que acontecia.** "Rua Bahia, 153, Centro", sem a cidade, levava a outra cidade do estado, a 224 km, e não à Rua
+  Bahia de onde a pessoa está. Dois motivos: a de lá tem o número na escada, que pesava mais que a distância; e tem um
+  bairro "Centro" no mapa, e a daqui não tem bairro nenhum, então a busca inteira só casava com a de lá. Em 1.274
+  endereços de cadastro sem a cidade, procurados a 3 km deles, o primeiro resultado ficava a mais de 30 km em 103.
+- **A regra.** Com a posição e sem a cidade no texto ([`CONSUMO.md`](CONSUMO.md), passos 7 e 9):
+  1. entre as ruas que casam, as de até 30 km (`NEAR_M`) vêm antes, com ou sem o número da casa;
+  2. se nada do que se achou está perto e o texto é um endereço, a rua na cidade de quem procura (D28) vem na frente, e o
+     resto continua na lista.
+- **Quando o texto diz outra cidade, vale ela.** O nome dela no fim, ou um bairro que existe em até 3 municípios do
+  estado (`DISTRICT_TOWNS`): "av getulio vargas 1151 menino deus" é Porto Alegre, de onde for, e "centro" não é cidade
+  nenhuma. Sem isso, 25 dos 844 endereços com bairro procurados de longe passavam para a rua errada; com 3, são 5, e os
+  de perto perdem 4 dos 81 que ganham. Com 1, 2, 5 ou 10 municípios a troca é igual ou pior.
+- **O bairro com nome de cidade.** Um em cada quatro endereços tem um bairro com o nome de uma cidade do país ("São
+  José", "Planalto", "Vitória"). A trava da D28 deixava 110 de 330 deles sem resposta; agora, 79. O nome do fim é o
+  bairro se vem depois do tipo dele ("vila bom jardim"), se é um bairro do município ou, para uma cidade de outro estado,
+  se é exatamente o nome de um bairro de qualquer município do pacote. As capitais e as cidades de mais de 500 mil
+  habitantes (`BIG_CITIES`, Censo de 2022) ficam fora deste último caso: sem essa exceção, 33 de 320 endereços com uma
+  cidade grande de outro estado no fim iam para uma rua daqui, contra 3.
+- **Medido** em [`QUALIDADE.md`](QUALIDADE.md#endereço-sem-a-cidade): o primeiro resultado a até 1 km vai de 52% para 58%,
+  e o que fica a mais de 30 km, de 103 para 43. Nas buscas com a cidade ou sem a posição nada muda: as 437 de
+  conferência passam, e as 2.373 com nomes sorteados dão o mesmo.
+- **Junto com ela.** Uma palavra colada que a correção parte em duas ("caixaeletronico") desalinhava as palavras do
+  endereço que vêm depois dela.
+- **Para quem porta.** O formato dos pacotes não muda. Um critério novo na ordem (o que está a mais de `near_m` vem
+  depois), a busca na cidade de quem procura, três constantes (`near_m`, `district_towns`, `big_cities`), o nome do
+  estado por extenso em `other_place` e o caso `perto_primeiro` no conjunto de [conformidade](CONFORMIDADE.md).
 
 ## Medições (2026-10-01 a 2026-10-05)
 

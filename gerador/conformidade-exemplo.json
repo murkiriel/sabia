@@ -510,7 +510,58 @@
    "vl"
   ],
   "street_cover": 0.6666666666666666,
-  "alone_letters": 6
+  "alone_letters": 6,
+  "near_m": 30000.0,
+  "district_towns": 3,
+  "big_cities": [
+   "aparecida de goiania",
+   "aracaju",
+   "belem",
+   "belo horizonte",
+   "boa vista",
+   "brasilia",
+   "campinas",
+   "campo grande",
+   "contagem",
+   "cuiaba",
+   "curitiba",
+   "duque de caxias",
+   "feira de santana",
+   "florianopolis",
+   "fortaleza",
+   "goiania",
+   "guarulhos",
+   "jaboatao dos guararapes",
+   "joao pessoa",
+   "joinville",
+   "juiz de fora",
+   "londrina",
+   "macapa",
+   "maceio",
+   "manaus",
+   "natal",
+   "nova iguacu",
+   "osasco",
+   "palmas",
+   "porto alegre",
+   "porto velho",
+   "recife",
+   "ribeirao preto",
+   "rio branco",
+   "rio de janeiro",
+   "salvador",
+   "santo andre",
+   "sao bernardo do campo",
+   "sao goncalo",
+   "sao jose dos campos",
+   "sao luis",
+   "sao paulo",
+   "serra",
+   "sorocaba",
+   "teresina",
+   "uberlandia",
+   "vitoria"
+  ]
  },
  "rules": {
   "word_form": [
@@ -5639,6 +5690,141 @@
     "cities": []
    },
    "expected": ""
+  },
+  {
+   "id": "other_place-11",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "centro",
+     "campina",
+     "grande",
+     "paraiba"
+    ],
+    "uf": "GO",
+    "cities": [
+     "campina grande"
+    ]
+   },
+   "expected": "campina grande"
+  },
+  {
+   "id": "other_place-12",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "centro",
+     "campina",
+     "grande",
+     "paraiba",
+     "brasil"
+    ],
+    "uf": "GO",
+    "cities": [
+     "campina grande"
+    ]
+   },
+   "expected": "campina grande"
+  },
+  {
+   "id": "other_place-13",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "centro",
+     "campina",
+     "grande",
+     "rio",
+     "grande",
+     "do",
+     "norte"
+    ],
+    "uf": "GO",
+    "cities": [
+     "campina grande"
+    ]
+   },
+   "expected": "campina grande"
+  },
+  {
+   "id": "other_place-14",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "jardim",
+     "paraiba"
+    ],
+    "uf": "GO",
+    "cities": [
+     "campina grande"
+    ]
+   },
+   "expected": ""
+  },
+  {
+   "id": "other_place-15",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "paraiba"
+    ],
+    "uf": "GO",
+    "cities": []
+   },
+   "expected": ""
+  },
+  {
+   "id": "other_place-16",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "centro",
+     "goias"
+    ],
+    "uf": "GO",
+    "cities": [
+     "goias"
+    ]
+   },
+   "expected": "goias"
+  },
+  {
+   "id": "other_place-17",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "sao",
+     "paulo",
+     "sao",
+     "paulo"
+    ],
+    "uf": "GO",
+    "cities": [
+     "sao paulo"
+    ]
+   },
+   "expected": "sao paulo"
   },
   {
    "id": "before_state-01",

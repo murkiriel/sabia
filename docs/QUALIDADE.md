@@ -106,12 +106,26 @@ tabela serve para comparar as duas buscas, não como taxa de acerto. Dos 287 que
 que o pacote não tem naquela cidade com aquele nome. Para repetir:
 `python scripts/measure_addresses.py --dbs PASTA --raw PASTA`.
 
-Os mesmos endereços digitados à mão, sem vírgula e sem a cidade, de quem está a 3 km dali ("rua x 100 centro", 320): com
-resposta, de 35% para 80%. Com a cidade de outro estado no fim, 3 dos 320 respondem (1 na busca publicada): a rua de
-mesmo nome perto de quem procura não serve.
-
 O que isso custa: nada nas buscas que já respondiam. Nas outras, que antes desistiam, a média em Python num computador vai
 de 0,17 para 0,23 s, e a pior, de 2,4 para cerca de 3,5 s (o aparelho não foi medido).
+
+### Endereço sem a cidade
+
+Os mesmos endereços digitados à mão, sem vírgula e sem a cidade ("rua x 100 centro"), com a posição de quem procura.
+"Antes" é a busca com o endereço inteiro (D28) e "depois", a com o que está perto primeiro
+([`DECISOES.md`](DECISOES.md), D29), medidas em 2027-01-02 nos mesmos pacotes:
+
+| De onde se procura | Sem resposta | O primeiro a até 1 km | O primeiro a mais de 30 km |
+|---|---:|---:|---:|
+| A 3 km, com o bairro "Centro" (397) | 69 → 69 | 217 → 264 | 71 → 18 |
+| A 3 km, com outro bairro (877) | 269 → 237 | 446 → 476 | 32 → 25 |
+| De outra cidade do estado, a mais de 50 km (1.241) | 639 → 634 | 345 → 338 | 180 → 192 |
+
+Na busca da geração publicada, 65% dos endereços digitados assim a 3 km dali ficavam sem resposta. Sem o bairro ("rua x
+100", 320), o primeiro a até 1 km vai de 56% para 61%.
+
+Com uma cidade de outro estado no fim, a rua de mesmo nome perto de quem procura não serve, e a resposta certa é
+nenhuma: uma cidade grande, 3 de 319 respondem (3 antes); uma cidade sorteada, 14 de 318 (8 antes).
 
 ### Endereço como nos cadastros
 

@@ -115,7 +115,8 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
   entra (muda a cada geração). E mais: `district`, `house_number`, `label`, `distance_m` (com `near`) e os
   **critérios da ordem** ([`CONSUMO.md`](CONSUMO.md), passo 9): `hits` (palavras casadas no nome ou no bairro citado),
   `house` (a rua com o número na escada), `elsewhere` (fora do município citado), `kind_match` (do tipo da categoria) e
-  `score` (a nota, arredondada a 9 casas, como na ordenação).
+  `score` (a nota, arredondada a 9 casas, como na ordenação). O que está a mais de `near_m` de quem procura também vem
+  depois, nas buscas com número e sem município citado: sai do `distance_m`, e não tem campo.
 - **`trace`**, as etapas da análise da referência, para diagnóstico: o texto dobrado, o corrigido (sem o estado do fim
   e com os erros de digitação trocados), o da troca forçada quando a busca não achou nada (`forced`), as palavras sem as
   vazias (`words`), as de texto (`text`), os tipos da categoria ou marca (`kinds`), as palavras da categoria, o
@@ -200,6 +201,7 @@ Os casos de busca vêm de duas fontes, nesta ordem (uma busca repetida, mesmo ba
 | `numero_casa_interior` | O número par da regra do `numero_casa`, no município mais importante da UF depois da capital (o DF não tem) |
 | `sem_numero` | A rua do caso `rua`, escrita como num cadastro: "Avenida Anhanguera, s/n, Goiânia" |
 | `endereco_inteiro` | O primeiro `numero_casa` com um bairro que não existe, de três jeitos: com o complemento e a cidade ("avenida castelo branco 202, bloco B, apto 101 - Jardim Que Não Existe, Goiânia - GO"); sem vírgula nem cidade, da sede da capital; e com o tipo da rua trocado |
+| `perto_primeiro` | Uma rua da capital que tem números e existe, sem eles, noutra cidade a mais de 60 km: o número, com e sem o bairro dela, de quem está nessa outra cidade ("avenida anhanguera 44", de Itapuranga) |
 | `rodovia` | A BR do município mais importante da UF que tem uma, com o município ("br-101 joinville") |
 | `quadra_lote` | Endereços por quadra e lote do DF e de GO, em que o número é do nome da quadra ou o lote não está no pacote |
 | `rua_e_bairro` | Em GO, a avenida que passa pelo bairro citado e tem o meio noutro ("avenida t 63 setor bueno goiania"), também com o número e o endereço inteiro |

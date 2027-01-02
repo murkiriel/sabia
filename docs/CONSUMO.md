@@ -77,7 +77,7 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    longa à mais curta: "posto de saude" é clínica, não posto de combustível; "pronto socorro"; "caixa eletronico");
    senão, a primeira palavra que está em `category` vira filtro de `kind` (os valores separados por vírgula). Sem
    categoria, uma palavra de `brand` ("ipiranga", "shell", "drogasil") dá os tipos da marca, mas **fica no texto**
-   (casa no nome) e o tipo dela vem antes no critério 4 da ordem. As palavras das frases e as marcas também são
+   (casa no nome) e o tipo dela vem antes no critério 5 da ordem. As palavras das frases e as marcas também são
    "conhecidas" para a correção de erros (passo 1).
    As outras palavras continuam como texto. Busque dos dois jeitos e junte: com o filtro de tipo (e sem a palavra da
    categoria no texto) e sem o filtro (com a palavra no texto: "Posto Cerrado" tem "posto" no nome). Só a categoria,
@@ -151,12 +151,17 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    **Só a rua, na cidade.** É o que acha o endereço de um recibo, de um cadastro ou de uma mensagem, com o complemento e
    um bairro que o pacote não conhece, ou que fica longe da rua: "Av. Anhanguera, 5000, bloco B, apto 101 - Jardim Tal,
    Goiânia".
-   - **A cidade** é o nome de município mais comprido no fim do texto. Sem ela, e com a posição, a do registro do pacote
-     mais perto dela (`search._municipality_at`: no quadrado dela e, sem nenhum, nos 8 em volta), a não ser que o texto
-     acabe com um lugar de fora (`search.other_place`): a sigla de outro estado, ou o nome de uma cidade do país sem um
-     tipo de bairro antes (`DISTRICT_TYPES`) e que não seja, no pacote, um bairro dessa cidade. Os nomes das cidades do
-     país são os da base (`cities`, em `search.search`). "Rua Augusta, 500, Consolação, São Paulo", de quem está em
-     Goiânia, não é a Rua Augusta de Goiânia. Sem cidade nenhuma, nada.
+   - **A cidade** (`search._cities_of`) é o nome de município mais comprido no fim do texto. Sem nada nela, ou sem ela, e
+     com a posição, tente também **a de quem procura**: a do registro do pacote mais perto da posição
+     (`search._municipality_at`: no quadrado dela e, sem nenhum, nos 8 em volta), com o texto inteiro. Mas não quando ele
+     acaba com outro lugar: "Rua Augusta, 500, Consolação, São Paulo", de quem está em Goiânia, não é a Rua Augusta de
+     Goiânia. Sem cidade nenhuma, nada.
+     O outro lugar é o município do estado, a sigla de outro estado ou uma cidade do país, com ou sem o nome do estado
+     depois (`search.other_place`; os nomes das cidades são os da base, em `cities` de `search.search`). Ele é, mesmo
+     assim, um **bairro daqui** se: vem depois do tipo de um bairro (`DISTRICT_TYPES`: "vila esperança", e aí esta leitura
+     é tentada antes da outra); é o nome de um bairro do município de quem procura, com ou sem o tipo ("campinas", em
+     Goiânia); ou, só para a cidade de outro estado que não está em `BIG_CITIES` (as capitais e as de mais de 500 mil
+     habitantes) e acaba o texto, é exatamente o nome de um bairro de qualquer município do pacote ("são josé").
    - Nada também para o km de uma estrada (passo 8), se o texto não começa com um tipo de rua de cidade (`CITY_TYPES`): a
      estrada inteira não diz onde. O tipo repetido ("rua rua do cruzeiro") vale uma vez.
    - **Os pedaços** do texto que podem ser a rua (`search.street_parts`), do mais comprido ao mais curto. Da última
@@ -177,8 +182,18 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
      com exatamente esse nome, sem o que se escreve antes dele (`PLACE_TYPES`): "Povoado Terra Nova, s/n".
    - Com `swap` (o item 4 da lista): só o pedaço mais curto, com uma palavra trocada, como abaixo. Se o nome tem uma
      palavra só, ela precisa de `ALONE_LETTERS` (6) letras ou mais, e a troca, de um erro só: "rua nova" não é a Rua Nove.
-   - **Com vários pacotes**, se algum reconhece a cidade do fim, só os que a reconhecem. Se nenhum, os que têm registros
-     em volta da posição, com os municípios da base e dos outros pacotes em `cities`.
+   - **Com vários pacotes**, cada um procura pela regra dele, com os municípios da base e dos outros pacotes em `cities`.
+     A nota de um pacote não se compara com a do outro neste passo: junte um resultado de cada por vez, a começar pelo
+     pacote mais perto de quem procura.
+
+   **Perto primeiro** (`search.here_first`, em `_answer`). Com a posição, quando o que se achou, na busca comum ou nas
+   formas do item 2, está todo a mais de `NEAR_M` (30 km), e o texto é um endereço (`street_parts` dá algum pedaço),
+   procure também **só a rua, na cidade** de quem procura, sem a do fim do texto. O que isso achar vem na frente, e o
+   resto continua na lista, sem repetir. "Rua Bahia, 153, Centro" não pode levar à cidade a 200 km que tem um bairro
+   Centro no mapa quando a daqui, sem bairro, tem a Rua Bahia. Não faça isso quando o texto já diz a cidade do primeiro
+   resultado: acaba com o nome dela (sem um tipo de bairro antes) ou cita um bairro que existe em até `DISTRICT_TOWNS`
+   (3) municípios do pacote, o dela entre eles ("av getulio vargas 1151 menino deus" é Porto Alegre, de onde for). Com
+   vários pacotes, "o que se achou" é a lista de todos, e a rua é a do pacote da cidade de quem procura.
 
    **Uma palavra de cada vez.** Troque só uma palavra e mantenha as outras como na primeira tentativa (já corrigidas).
    Para cada palavra só de letras que não está nas tabelas de busca, as candidatas são as do passo 1, menos ela mesma e a
@@ -230,9 +245,11 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
       bairro;
    2. registros do município citado primeiro (ou cujo nome tem as palavras dele: "avenida anapolis" é também a
       Avenida Anápolis de Goiânia; com o nome repetido, "avenida anapolis 30 anapolis", só os do município);
-   3. a rua que tem o número da casa na escada;
-   4. com categoria, os do tipo dela primeiro;
-   5. a **nota** (maior primeiro), uma soma com pesos de notas de 0 a 1, calibrada nas buscas de verdade do gerador
+   3. com o número da casa e a posição, e sem um município citado, o que está a até `NEAR_M` (30 km) primeiro: a rua
+      daqui, mesmo sem o número, antes da de mesmo nome, noutra cidade, que o tem;
+   4. a rua que tem o número da casa na escada;
+   5. com categoria, os do tipo dela primeiro;
+   6. a **nota** (maior primeiro), uma soma com pesos de notas de 0 a 1, calibrada nas buscas de verdade do gerador
       (os pesos estão no começo de `gerador/sabia/search.py`):
       - `W_FULL` 0,2 × o casamento das palavras da busca, **em ordem**, com o nome (sem as palavras vazias), contando
         as do município citado: 1 o nome é a busca, palavra por palavra inteira; 2/3 o nome começa com ela (ou é ela
@@ -247,7 +264,7 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
       - `W_RANK` 1,0 × `item.rank` / 255 (pacote sem a coluna: o valor do tipo em `ranks.py`);
       - `W_PLACE` 0,2 × o `rank` do município do registro / 255 (o registro `kind = 'municipality'` dele);
       - com a posição, `W_DISTANCE` 1,5 × (1 − log10(1 + km) / log10(2001)), zero a partir de 2.000 km;
-   6. o nome mais curto; o `id` menor.
+   7. o nome mais curto; o `id` menor.
    Só a categoria com a posição ("posto"): os registros do tipo nos 9 quadrados em volta e, se forem menos que os
    pedidos, nos 25 e nos 81 (até ~20 km).
 10. **Rótulo:** nome, o número da casa se houver, bairro e município, sem repetir ("Rua 10, 152, Setor Oeste,
