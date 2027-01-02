@@ -137,7 +137,7 @@ def main() -> None:
     tag = cat["build_id"]
     files = [config.DIST / name for name in publishing.release_files(cat)]
     report = json.loads((config.DIST / "relatorio.json").read_text(encoding="utf-8"))  # publishing.check já o leu
-    notes = publishing.release_notes(cat, report)
+    notes = publishing.release_notes(cat, report, published)
     try:
         publishing.publish_release(publishing.gh_real, tag, files, f"Sabiá {tag}", notes)
         print(f"Release {tag} publicada com {len(files)} arquivos (os pacotes, o conjunto de conformidade e o "

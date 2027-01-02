@@ -271,6 +271,35 @@ class ReleaseNotesTest(unittest.TestCase):
         self.assertTrue(notes.endswith("Buscas de conferência que falharam (o mapa mudou?):\n- GO: busca 'a' não traz A"
                                        "\n\nCópias de fontes para renovar:\n- a cópia A é velha"))
 
+    def previous(self):
+        cat = sample_catalog()
+        cat["build_id"], cat["osm"] = "2026-09-07-0011aabb", {"timestamp": "2026-09-07T01:00:00Z"}
+        cat["states"]["GO"]["counts"] = {"items": 10, "street": 1500, "poi": 40}
+        cat["states"]["ES"]["counts"] = {"items": 30, "street": 500}
+        return cat
+
+    def test_what_changed_since_the_published_generation(self):
+        cat = sample_catalog()
+        cat["states"]["GO"]["counts"] = {"items": 12, "street": 2750, "poi": 40, "postal_code": 7}
+        cat["states"]["ES"]["counts"] = {"items": 25, "street": 495}
+        notes = publishing.release_notes(cat, {"problems": []}, self.previous())
+        self.assertIn("Desde a geração 2026-09-07-0011aabb (OpenStreetMap de 2026-09-07):", notes)
+        self.assertIn("| Ruas | 2.000 | 3.245 | +1.245 |", notes)
+        self.assertIn("| Comércios e serviços | 40 | 40 | 0 |", notes)
+        self.assertIn("| CEPs | 0 | 7 | +7 |", notes)  # classe que a geração anterior não tinha
+        self.assertIn("| Tamanho dos pacotes |", notes)
+        self.assertIn("Estados com menos registros que antes: ES (-5).", notes)
+        self.assertNotIn("Rodovias", notes)  # nada antes nem agora
+        self.assertTrue(notes.endswith(config.ATTRIBUTION))
+
+    def test_no_comparison_without_a_previous_generation_or_with_the_same_one(self):
+        for published in (None, sample_catalog()):
+            self.assertNotIn("Desde a geração", publishing.release_notes(sample_catalog(), {}, published))
+
+    def test_a_broken_previous_catalog_never_stops_the_publication(self):
+        for published in ({}, {"build_id": "x"}, {"build_id": "x", "osm": None, "states": []}):
+            self.assertNotIn("Desde a geração", publishing.release_notes(sample_catalog(), {}, published))
+
 
 def sample_catalog():
     def package(file, size):

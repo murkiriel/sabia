@@ -306,15 +306,62 @@ def entries(cat: dict) -> dict:
     return {"base": cat["base"], **cat["states"]}
 
 
-def release_notes(cat: dict, report: dict) -> str:
-    """As notas da release: o que ela é, o conjunto de conformidade e, no fim, os avisos do relatorio.json que não
+CHANGE_ROWS = (("street", "Ruas"), ("house_number_rungs", "Pontos de número nas ruas"), ("postal_code", "CEPs"),
+               ("poi", "Comércios e serviços"), ("place", "Bairros e povoados"), ("road", "Rodovias"))
+
+
+def _thousands(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
+def _signed(n: int) -> str:
+    return ("+" if n > 0 else "") + _thousands(n)
+
+
+def changes_since(published: Optional[dict], cat: dict) -> str:
+    """O que mudou em números desde a geração `published` (o catalogo.json da raiz antes desta), para as notas da
+    release: a soma dos estados por classe, o tamanho dos pacotes e os estados que encolheram. Sem geração anterior,
+    ou com um catálogo dela que não se entende, devolve vazio: é um enfeite e não segura a publicação."""
+    try:
+        if not published or published["build_id"] == cat["build_id"]:
+            return ""
+        old_states, new_states = published["states"], cat["states"]
+        rows = []
+        for key, label in CHANGE_ROWS:
+            old = sum(e["counts"].get(key, 0) for e in old_states.values())
+            new = sum(e["counts"].get(key, 0) for e in new_states.values())
+            if old or new:
+                rows.append(f"| {label} | {_thousands(old)} | {_thousands(new)} | {_signed(new - old)} |")
+        old_size = sum(e["bytes"] for e in entries(published).values())
+        new_size = sum(e["bytes"] for e in entries(cat).values())
+        rows.append(f"| Tamanho dos pacotes | {_mb(old_size)} | {_mb(new_size)} | "
+                    f"{'+' if new_size >= old_size else '-'}{_mb(abs(new_size - old_size))} |")
+        shrunk = []
+        for uf in sorted(new_states):
+            lost = new_states[uf]["counts"].get("items", 0) - old_states.get(uf, {}).get("counts", {}).get("items", 0)
+            if lost < 0:
+                shrunk.append(f"{uf} ({_signed(lost)})")
+        text = (f"Desde a geração {published['build_id']} (OpenStreetMap de {published['osm']['timestamp'][:10]}):"
+                "\n\n| Soma dos estados | Antes | Agora | Diferença |\n|---|---:|---:|---:|\n" + "\n".join(rows))
+        if shrunk:
+            text += f"\n\nEstados com menos registros que antes: {', '.join(shrunk)}."
+        return text
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return ""
+
+
+def release_notes(cat: dict, report: dict, published: Optional[dict] = None) -> str:
+    """As notas da release: o que ela é, o conjunto de conformidade, o que mudou desde a geração `published`
+    (`changes_since`) e, no fim, os avisos do relatorio.json que não
     travam mas pedem alguém: as fontes lidas da última cópia boa (`last_good_copies`), as buscas que falharam sem travar
     (`missed_searches`) e as cópias versionadas velhas (`old_copies`)."""
     name = conformance.FILE
     notes = (f"Busca de lugares sem internet, um banco por estado (formato {cat['format_version']}), OpenStreetMap "
              f"de {cat['osm']['timestamp']}. Índice: catalogo.json na raiz do repositório. Conjunto de conformidade "
              f"da busca (para conferir um porte da busca de referência): {name}, com o sha256 em "
-             f"{name}.sha256 (docs/CONFORMIDADE.md).\n\n{config.ATTRIBUTION}")
+             f"{name}.sha256 (docs/CONFORMIDADE.md).")
+    changes = changes_since(published, cat)
+    notes += (f"\n\n{changes}" if changes else "") + f"\n\n{config.ATTRIBUTION}"
     for title, key in (("Fontes fora do ar nesta geração", "last_good_copies"),
                        ("Buscas de conferência que falharam (o mapa mudou?)", "missed_searches"),
                        ("Cópias de fontes para renovar", "old_copies")):
