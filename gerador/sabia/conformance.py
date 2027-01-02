@@ -307,6 +307,7 @@ def constants_section() -> Dict[str, Any]:
         "district_reach_m": search.DISTRICT_REACH_M, "district_rows": search.DISTRICT_ROWS,
         "district_tries": search.DISTRICT_TRIES, "letter_rows": search.LETTER_ROWS,
         "one_word_neighbours": search.ONE_WORD_NEIGHBOURS, "one_word_tries": search.ONE_WORD_TRIES,
+        "block_words": sorted(search.BLOCK_WORDS), "block_rows": search.BLOCK_ROWS,
     }
 
 
@@ -375,6 +376,8 @@ _STATE_INPUTS = [("campina grande pb", "PB"), ("campina grande paraiba", "PB"), 
                  ("sao paulo sao paulo", "SP"), ("hospital de base", "base"), ("", "GO")]
 _LETTER_NUMBER_INPUTS = ["rua b 100 goiania", "rua 17 a 40", "rua b n 100", "rua 10 100", "b 100", "avenida t 63",
                          "avenida t 63 1200", "rua b"]
+_BLOCK_INPUTS = ["rua rb 15 quadra 12 lote 5", "qd 012 a lote 3", "quadra 12 e lote 5", "quadra 12 a", "qd a3 lt 2",
+                 "quadra 5 b goiania", "quadra de esportes", "rua da quadra", "avenida t 63 setor bueno"]
 _CORRECT_INPUTS = [("goiana", False, False), ("goiana", False, True), ("otel", False, False),
                    ("anhagu", True, False), ("beuno", False, False), ("xyz", False, False), ("postp", True, False),
                    ("socorro", False, False), ("pirenopols", False, False), ("brasilai", False, False),
@@ -414,6 +417,8 @@ def unit_inputs() -> List[Dict[str, Any]]:
         add("house_number_in", {"words": q.split()})
     for q in _LETTER_NUMBER_INPUTS:
         add("letter_number", {"words": q.split()})
+    for q in _BLOCK_INPUTS:
+        add("block_in", {"words": q.split()})
     for text, uf in _STATE_INPUTS:
         add("before_state", {"words": text.split(), "uf": uf})
     for word, last in _OPTIONS_INPUTS:
@@ -504,6 +509,8 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
         return None if found is None else {"number": found[0], "words": found[1]}
     if fn == "letter_number":
         return search.letter_number(a["words"])
+    if fn == "block_in":
+        return search.block_in(a["words"])
     if fn == "before_state":
         return search.before_state(a["words"], a["uf"])
     if fn == "ladder_position":

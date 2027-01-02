@@ -132,8 +132,8 @@ O que cada chave do [`catalogo.json`](catalogo.json) diz, e os tamanhos dos paco
   municipal do IBGE.
 - **O número da casa só existe onde o CNEFE casa com uma rua do mapa**: nos nove estados medidos, foram para uma rua
   de 57% (BA) a 89% (SP) dos endereços que têm número. A posição é a de um endereço do CNEFE ou interpolada entre os
-  vizinhos, e em parte dos casos fica a mais de 100 m. O endereço "SN" com quadra e lote, quase dois terços dos de
-  Goiás, fica sem número ([`docs/ENDERECOS.md`](docs/ENDERECOS.md)).
+  vizinhos, e em parte dos casos fica a mais de 100 m. O endereço "SN" com quadra e lote, 42% dos de
+  Goiás, vai para o ponto da quadra na rua, não para o do lote ([`docs/ENDERECOS.md`](docs/ENDERECOS.md)).
 - **O CEP é o do Censo 2022 e o do mapa**, não a lista de hoje dos Correios, que é paga: um CEP novo pode faltar (a busca
   responde pelos vizinhos, dizendo que é aproximado), e o ponto erra por mais de 2 km em 0,6 a 2,5% dos CEPs de rua,
   conforme a fonte com que se confere ([`docs/CEP.md`](docs/CEP.md)).
@@ -263,7 +263,8 @@ convenções do Sabiá: coordenadas em inteiros × 100.000, latitude primeiro, e
 **Sabiá** builds offline place search packs for Brazil from OpenStreetMap and Brazilian open data (rebuilt every 29
 days): one small SQLite database per state with an FTS4 index (readable by Android's built-in SQLite), with cities,
 neighbourhoods, streets, highways, points of interest, house numbers and postal codes (CEP), plus simplified street
-lines for reverse lookup, and a national base pack with every municipality. The whole country is a 379 MB download
+lines for reverse lookup, and a national base pack with every municipality. In Goiás, where many addresses
+are block and lot with no house number, the pack also has the point of each block on each street. The whole country is a 379 MB download
 (1.3 to 87.6 MB per state; generation 2026-12-08). Try it with Python alone: [`exemplos/buscar.py`](exemplos/buscar.py);
 accuracy and limits, measured: [`docs/QUALIDADE.md`](docs/QUALIDADE.md) (in Portuguese). Packs are GitHub release
 assets indexed by [`catalogo.json`](catalogo.json). Coordinates are WGS84, latitude first (also in the catalogue `bbox`:

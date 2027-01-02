@@ -234,7 +234,12 @@
   "district_tries": 3,
   "letter_rows": 50,
   "one_word_neighbours": 3,
-  "one_word_tries": 12
+  "one_word_tries": 12,
+  "block_words": [
+   "qd",
+   "quadra"
+  ],
+  "block_rows": 50
  },
  "rules": {
   "word_form": [
@@ -2953,6 +2958,126 @@
     [],
     ""
    ]
+  },
+  {
+   "id": "block_in-01",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "rua",
+     "rb",
+     "15",
+     "quadra",
+     "12",
+     "lote",
+     "5"
+    ]
+   },
+   "expected": "12"
+  },
+  {
+   "id": "block_in-02",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "qd",
+     "012",
+     "a",
+     "lote",
+     "3"
+    ]
+   },
+   "expected": "12a"
+  },
+  {
+   "id": "block_in-03",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "quadra",
+     "12",
+     "e",
+     "lote",
+     "5"
+    ]
+   },
+   "expected": "12"
+  },
+  {
+   "id": "block_in-04",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "quadra",
+     "12",
+     "a"
+    ]
+   },
+   "expected": "12a"
+  },
+  {
+   "id": "block_in-05",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "qd",
+     "a3",
+     "lt",
+     "2"
+    ]
+   },
+   "expected": "a3"
+  },
+  {
+   "id": "block_in-06",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "quadra",
+     "5",
+     "b",
+     "goiania"
+    ]
+   },
+   "expected": "5"
+  },
+  {
+   "id": "block_in-07",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "quadra",
+     "de",
+     "esportes"
+    ]
+   },
+   "expected": ""
+  },
+  {
+   "id": "block_in-08",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "rua",
+     "da",
+     "quadra"
+    ]
+   },
+   "expected": ""
+  },
+  {
+   "id": "block_in-09",
+   "fn": "block_in",
+   "args": {
+    "words": [
+     "avenida",
+     "t",
+     "63",
+     "setor",
+     "bueno"
+    ]
+   },
+   "expected": ""
   },
   {
    "id": "before_state-01",

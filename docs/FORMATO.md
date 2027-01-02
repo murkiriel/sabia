@@ -35,6 +35,7 @@ coluna renomeada ou removida, valor que muda de significado); tabelas e colunas 
 | `category` | `word`, `kinds` | Palavras e frases de categoria: "posto" → `amenity=fuel`; "posto de saude" → `amenity=clinic,...` |
 | `brand` | `word`, `kinds` | Marcas: "ipiranga" → `amenity=fuel` (a palavra fica no texto). Pacote anterior: sem a tabela |
 | `house_number` | `street`, `rungs` | O número das casas pelo CNEFE do IBGE: a escada de números de cada rua (veja abaixo). Pacote anterior: sem a tabela |
+| `street_block` | `street`, `blocks` | Só em Goiás: onde fica cada quadra na rua, pelo CNEFE (veja abaixo). Pacote anterior e de outro estado: sem a tabela |
 | `postal_code` | `cep`, `kind`, `municipality`, `district`, `street`, `name`, `place`, `lat`, `lng`, `radius` | De que rua, bairro ou cidade é cada CEP do estado, e onde fica (veja abaixo). Pacote anterior: sem a tabela |
 | `vocab` | `word`, `n` | As palavras do índice (`item_text`, nome e área) só de letras, com 3 letras ou mais, e em quantos registros cada uma aparece: o dicionário da correção de erros de digitação ([`CONSUMO.md`](CONSUMO.md)). Pacote anterior: sem a tabela |
 | `item_source` | `item`, `source` | A origem dos registros cuja posição não foi conferida no mapa: `anp` (posto que só a ANP tem). Só os marcados; o registro que não está aqui veio do mapa. Pacote anterior: sem a tabela |
@@ -114,6 +115,14 @@ entre os dois que o CNEFE põe em outro lugar da cidade, no mesmo nome. Para ach
 "Rua X, 123": a rua como hoje e, no lado do número (123 é ímpar), o pedaço cujos degraus o cercam; a posição se
 interpola entre os dois degraus pelo número. Fora de todos os pedaços, a rua. Degrau a cada 20 números; como o
 gerador escolhe a rua de cada endereço e o erro medido: [ENDERECOS.md](ENDERECOS.md).
+
+### `street_block`
+
+Só no pacote de Goiás. Uma linha por rua em que o CNEFE tem quadras; `street` é o `item.id` da rua. `blocks` guarda as
+quadras uma depois da outra, cada uma assim: 1 byte com o tamanho do nome; o nome em ASCII (`12`, `12a`, `a3`: sem
+acento, minúsculo, sem espaço e sem zero à esquerda); e o ponto, `lat` e `lng` em int32 little-endian × 100.000. O ponto
+é a mediana dos endereços daquela quadra naquela rua. O lote não está no pacote. Como a quadra é escolhida e o erro
+medido: [ENDERECOS.md](ENDERECOS.md).
 
 ### `postal_code`
 

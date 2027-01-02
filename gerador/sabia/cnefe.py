@@ -30,7 +30,7 @@ import zipfile
 from array import array
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, Iterator, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 import numpy as np
 import shapely
@@ -113,6 +113,12 @@ def ladder(addrs: Sequence[Tuple[int, float, float]], elsewhere: Sides = ((), ()
     return out
 
 
+def street_of(row: Mapping[str, str]) -> str:
+    """O logradouro de uma linha do CNEFE: tipo, título e nome."""
+    parts = (row.get("NOM_TIPO_SEGLOGR"), row.get("NOM_TITULO_SEGLOGR"), row.get("NOM_SEGLOGR"))
+    return " ".join(x.strip() for x in parts if x and x.strip())
+
+
 def _rows(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None
           ) -> Iterator[Tuple[str, str, int, float, float]]:
     """(município, logradouro, número, lat, lng) dos endereços numerados com a coordenada do próprio endereço. `each`
@@ -135,9 +141,7 @@ def _rows(path: Path, each: Optional[Callable[[Mapping[str, str]], None]] = None
                         continue
                     if not 0 < number <= MAX_NUMBER:
                         continue
-                    parts = (r.get("NOM_TIPO_SEGLOGR"), r.get("NOM_TITULO_SEGLOGR"), r.get("NOM_SEGLOGR"))
-                    name = " ".join(x.strip() for x in parts if x and x.strip())
-                    yield r["COD_MUNICIPIO"], name, number, lat, lng
+                    yield r["COD_MUNICIPIO"], street_of(r), number, lat, lng
 
 
 @dataclass
@@ -301,16 +305,21 @@ class _Town:
         return even, odd
 
 
-def _number(streets: Sequence[Item], ways: Sequence[Way], a: Addresses, rows: np.ndarray, count: Count) -> None:
-    """Põe os endereços de um município (as posições `rows` do balde) nas ruas dele."""
-    town = _Town(streets, ways)
-    used, street = np.unique(a.street[rows], return_inverse=True)
-    readings = [street_names.readings(a.names[n]) for n in used.tolist()]
+class Placed(NamedTuple):
+    """A rua de cada endereço de um município (`place`)."""
+    owner: np.ndarray                           # a posição em `streets`; -1 sem rua
+    key: np.ndarray                             # o nome e tipo de cada endereço, como posição em `names`
+    names: Dict[street_names.Name, int]
+    beyond: int                                 # quantos ficaram na de mesmo nome mais perto, e não na do lado
+
+
+def place(town: "_Town", addresses: Sequence[str], street: np.ndarray, lat: np.ndarray, lng: np.ndarray) -> Placed:
+    """A rua de cada endereço (a ordem do cabeçalho do módulo): `street` é o logradouro dele em `addresses`."""
+    readings = [street_names.readings(name) for name in addresses]
     names: Dict[street_names.Name, int] = {}
     # o nome e o tipo de cada endereço (a primeira leitura), como número
     key = np.array([names.setdefault(r[0], len(names)) for r in readings], np.int64)[street]
     listed = list(names)
-    number, lat, lng = a.number[rows], a.lat[rows], a.lng[rows]
 
     owner, exact = town.beside(readings, street, lat, lng)
     rest = np.nonzero(~exact)[0]
@@ -320,12 +329,22 @@ def _number(streets: Sequence[Item], ways: Sequence[Way], a: Addresses, rows: np
         far = town.nearest(listed[k], lat[at], lng[at])
         owner[at[far >= 0]] = far[far >= 0]
         beyond += int((far >= 0).sum())
-    count.beyond += beyond
-    count.beside += int((owner >= 0).sum()) - beyond
     # o endereço com o nome da via que caiu numa pista dela é da via: é o nome que se procura
     for lane, road in town.lanes.items():
         at = np.nonzero(owner == lane)[0]
         owner[at[np.isin(key[at], [names[name] for name in town.names[road] if name in names])]] = road
+    return Placed(owner, key, names, beyond)
+
+
+def _number(streets: Sequence[Item], ways: Sequence[Way], a: Addresses, rows: np.ndarray, count: Count) -> None:
+    """Põe os endereços de um município (as posições `rows` do balde) nas ruas dele."""
+    town = _Town(streets, ways)
+    used, street = np.unique(a.street[rows], return_inverse=True)
+    number, lat, lng = a.number[rows], a.lat[rows], a.lng[rows]
+    owner, key, names, beyond = place(town, [a.names[n] for n in used.tolist()], street, lat, lng)
+    listed = list(names)
+    count.beyond += beyond
+    count.beside += int((owner >= 0).sum()) - beyond
 
     numbers = {listed[k]: _by_side(number[at]) for k, at in _groups(key) if listed[k] in town.same}
     for n, at in _groups(owner):

@@ -14,12 +14,33 @@ import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterator, List, Mapping, Optional, Sequence
+from typing import Callable, Dict, Iterator, List, Mapping, Optional, Sequence
 
 from . import (anac, anp, blocks, census_districts, cnefe, cnes, config, database, dedup, districts, geonames,
                localities, memory, osm_postal, osm_reader, overture, postal_codes, postal_table, prf, records, schools,
-               snv, sources, street_lines, wikidata)
+               snv, sources, street_blocks, street_lines, wikidata)
 from .municipalities import MunicipalityIndex
+
+
+def _both(first: Callable, second: Callable) -> Callable:
+    """Uma função que passa cada linha para as duas (o CNEFE é lido uma vez só)."""
+    def each(row):
+        first(row)
+        second(row)
+    return each
+
+
+def _add_blocks(uf: str, items: Sequence[records.Item], found: street_blocks.Collector, ways: Sequence) -> None:
+    """A quadra é um acréscimo: se a conta dela falha, o pacote sai sem ela, com um aviso, e a geração segue."""
+    try:
+        done = street_blocks.add(items, found, ways)
+    except Exception as error:
+        for item in items:
+            item.blocks = None
+        print(f"::warning::{uf}: as quadras ficaram de fora do pacote ({error!r})", flush=True)
+        return
+    _log(f"[build] {uf}: {done.blocks} quadras em {done.streets} ruas; de fora, {done.few} com menos de "
+         f"{street_blocks.MIN_ADDRESSES} endereços e {done.scattered} espalhadas demais")
 
 
 def _log(message: str) -> None:
@@ -156,7 +177,9 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
             # a mesma leitura entrega as linhas do CEP, que esperam no disco até os números saírem da memória; delas sai
             # também o bairro que o Censo dá a cada lugar
             collector, tally = postal_codes.Collector(Path(tmp)), census_districts.Tally()
-            census = cnefe.add(items, cnefe.read(path, collector.add, Path(tmp)), data.ways, uf)
+            quadras = street_blocks.Collector() if uf in street_blocks.STATES else None
+            each = collector.add if quadras is None else _both(collector.add, quadras.add)
+            census = cnefe.add(items, cnefe.read(path, each, Path(tmp)), data.ways, uf)
             _log(f"[build] {uf}: números do CNEFE em {census.streets} ruas: de {census.addresses} endereços, "
                  f"{census.beside} na rua que passa ao lado, {census.beyond} na de mesmo nome mais perto e "
                  f"{census.left_out} de fora")
@@ -164,6 +187,10 @@ def run(states: List[str], osm: Dict[str, object], today: Optional[str] = None) 
                 pickle.dump(postal_codes.collect(collector, tally.add), f)
             with open(config.BUILD / f"bairros-{uf}.pickle", "wb") as f:
                 pickle.dump(tally.votes(), f)
+            # D26: onde fica cada quadra na rua
+            if quadras is not None:
+                _add_blocks(uf, items[uf], quadras, data.ways)
+                quadras = None
         # D19: no DF o endereço é a quadra, o conjunto e o lote
         if uf in blocks.STATES:
             done = blocks.Count()

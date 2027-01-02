@@ -21,6 +21,9 @@ Banco do estado (`format_version` 1; nomes em inglês, a convenção do projeto)
                   escada do CNEFE de cada rua numa linha (a chave é o rowid, sem índice à parte); os degraus em
                   int32 little-endian, de 5 em 5: lado (0 par, 1 ímpar), pedaço, número, lat, lng x 100.000, em
                   ordem; entre dois degraus do mesmo lado e pedaço se interpola; um leitor antigo não a lê
+    street_block  street, blocks (blob)                           onde fica cada quadra na rua (D26, street_blocks.py):
+                  para cada quadra, o tamanho do nome (1 byte), o nome e o ponto (lat, lng em int32 x 100.000); só em
+                  Goiás; um leitor antigo não a lê
     postal_code   cep, kind (0 rua, 1 só o bairro, 2 a cidade toda), municipality, district, street (item.id), name,
                   place, lat, lng, radius (m)                    o CEP (docs/CEP.md); um leitor antigo não a lê
 
@@ -78,6 +81,7 @@ CREATE TABLE category(word TEXT PRIMARY KEY, kinds TEXT NOT NULL);
 CREATE TABLE brand(word TEXT PRIMARY KEY, kinds TEXT NOT NULL);
 CREATE TABLE item_source(item INTEGER PRIMARY KEY, source TEXT NOT NULL);
 CREATE TABLE house_number(street INTEGER PRIMARY KEY, rungs BLOB NOT NULL);
+CREATE TABLE street_block(street INTEGER PRIMARY KEY, blocks BLOB NOT NULL);
 CREATE TABLE vocab(word TEXT PRIMARY KEY, n INTEGER NOT NULL);
 CREATE TABLE postal_code(cep INTEGER PRIMARY KEY, kind INTEGER NOT NULL, municipality INTEGER NOT NULL,
                          district INTEGER, street INTEGER, name TEXT, place TEXT, lat INTEGER NOT NULL,
@@ -122,6 +126,15 @@ def index_text(name: str) -> str:
     for n, word in enumerate(words, 1):
         out += [word, *search_rules.number_forms(word), *([values[n]] if n in values else [])]
     return " ".join(out)
+
+
+def encode_blocks(blocks: Sequence[Tuple[str, float, float]]) -> bytes:
+    """As quadras de uma rua, em ordem: para cada uma, 1 byte com o tamanho do nome, o nome em ASCII e o ponto (lat,
+    lng) em int32 little-endian x 100.000."""
+    out = bytearray()
+    for name, lat, lng in sorted(blocks):
+        out += bytes([len(name)]) + name.encode("ascii") + struct.pack("<ii", _i(lat), _i(lng))
+    return bytes(out)
 
 
 def encode_polygon(geometry: BaseGeometry) -> bytes:
@@ -254,6 +267,8 @@ def write_state(path: Path, uf: str, items: Sequence[Item], districts: Sequence[
                    sorted((new_id[k], i.source) for k, i in enumerate(items) if i.source))
     ladders = sorted(((new_id[k], _rungs(i.numbers)) for k, i in enumerate(items) if i.numbers), key=lambda x: x[0])
     db.executemany("INSERT INTO house_number VALUES(?,?)", ((n, r.tobytes()) for n, r in ladders))
+    db.executemany("INSERT INTO street_block VALUES(?,?)",
+                   sorted((new_id[k], encode_blocks(i.blocks)) for k, i in enumerate(items) if i.blocks))
     _search_tables(db)
     _meta(db, uf, meta)
     _finish(db, STATE_INDEXES)

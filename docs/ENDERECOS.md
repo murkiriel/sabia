@@ -23,8 +23,8 @@ endereço; 3 a 6: estimada pela face de quadra, localidade ou setor). É o retra
 | Ruas (município + nome) com número | 63.885 |
 | Ruas que casam pelo nome com as do pacote | 24.913 (39%), com 68% dos endereços numerados |
 
-Em Goiás quase dois terços dos endereços são "SN" com quadra e lote (Goiânia, Aparecida e boa parte das cidades): o
-número só resolve um terço. Quadra e lote ficam para outra etapa.
+Em Goiás quase dois terços dos endereços não têm número, e 42% são "SN" com quadra e lote (Goiânia, Aparecida e boa
+parte das cidades): o número só resolve um terço. Para o resto há o ponto da quadra ([abaixo](#a-quadra-em-goiás-2027-01-02)).
 
 ## A escada de números
 
@@ -235,3 +235,40 @@ ruas e os endereços ao redor:
   CNEFE que o pacote não tem vira item novo, `kind` `cnefe`), `side` 0 par / 1 ímpar, `seg` o pedaço da escada.
 - A busca "Rua X, 123": acha a rua como hoje e, com o número, o pedaço da escada que o contém; fora de todos, a rua.
 - Crédito do IBGE no `catalogo.json` e no README, como as outras fontes.
+
+## A quadra em Goiás (2027-01-02)
+
+**O que faltava.** Num endereço "Rua RB 15, Quadra 12, Lote 5" o número não existe. A busca achava a rua e mostrava o
+meio dela, que numa avenida fica a quilômetros.
+
+**A regra** (`sabia/street_blocks.py`). Cada endereço do CNEFE com quadra e coordenada própria vai para uma rua do mapa
+pela mesma regra do número da casa. O ponto de (rua, quadra) é a mediana das latitudes e das longitudes dela. Fica de
+fora a quadra com menos de 3 endereços, e a espalhada demais: metade deles a mais de 150 m do ponto. O lote não entra:
+são 1,6 milhão, e o ponto da quadra já chega perto.
+
+**No pacote de Goiás**, com o mapa de 2027-01-01: 168.297 quadras em 45.036 ruas. De fora, 83.387 com menos de 3
+endereços e 724 espalhadas demais. O download vai de 13,8 para 15,2 MB (10% a mais) e o banco aberto, de 49,0 para
+51,3 MB. A geração de Goiás sozinha levou 165 s, contra 162 s sem a tabela.
+
+**Medido de ponta a ponta.** 500 endereços sorteados entre os 1.668.568 de Goiás com quadra e lote e sem número,
+buscados como "rua, Quadra Q Lote L, localidade, cidade" no mesmo pacote, sem e com a tabela; 200 deles também sem a
+localidade. A distância é a do primeiro resultado até o endereço do CNEFE.
+
+| | Até 100 m, sem → com | Até 300 m | Mediana, dos que dão numa rua |
+|---|---:|---:|---:|
+| Com a localidade (500) | 32,0% → 67,6% | 60,2% → 74,0% | 132 m → 29 m |
+| Sem a localidade (200) | 22,5% → 68,0% | 42,0% → 71,0% | 300 m → 29 m |
+| Com a localidade, quando a quadra é achada (348) | 43,7% → 94,8% | 78,2% → 98,0% | 118 m → 24 m |
+| O mesmo, só quadras com 20 endereços ou mais (124) | 41,1% → 90,3% | 73,4% → 97,6% | 128 m → 38 m |
+
+Em 30% das buscas com a localidade a quadra não é achada, quase sempre porque a própria rua não é: aí nada muda. Ficou
+mais de 100 m pior em 6 das 500.
+
+**O limite da medida.** O endereço sorteado também entra na mediana da quadra dele. Nas quadras de 20 endereços ou mais
+um só pesa pouco, e o ganho continua. Uma prova anterior, com os endereços medidos fora da conta, deu 84 m → 30 m na
+mediana. O Censo também erra: não foi conferido no terreno.
+
+**Fora de Goiás.** No Distrito Federal a quadra é o próprio registro (D19). Nos outros estados, menos de 2% dos
+endereços têm quadra sem número, menos no Tocantins (5,9%). Ligar o Tocantins é acrescentar a sigla em
+`street_blocks.STATES` e medir; não foi medido aqui.
+

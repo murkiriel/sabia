@@ -470,6 +470,18 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   São passos novos da busca, com `before_state`, `letter_number` e `closest` nas funções puras do conjunto de
   [conformidade](CONFORMIDADE.md).
 
+## D26: o ponto da quadra em Goiás (2027-01-02)
+
+- **O que acontecia.** D19 deixou por fazer o ponto da quadra em Goiás: a busca com quadra e lote mostrava o meio da
+  rua. São quase metade dos endereços do estado.
+- **No pacote (só GO).** Tabela nova `street_block`: o ponto de cada quadra em cada rua, pela mediana do CNEFE. Nenhuma
+  tabela, coluna ou sentido de antes muda, e um leitor antigo não a lê. O download de Goiás cresce 10% (13,8 → 15,2 MB).
+- **Na busca.** Só com "quadra" ou "qd" no texto: as ruas que têm a quadra vêm na frente, no ponto dela. O número de
+  casa tem preferência, mesmo o que saiu do "lote N" (D19): trocar isso foi medido e não ganhou nada.
+- **Se a conta falhar** na geração, o pacote sai sem a tabela, com um aviso, e a publicação segue.
+- **Medido** em [ENDERECOS.md](ENDERECOS.md#a-quadra-em-goiás-2027-01-02).
+- **Para quem porta.** [`CONSUMO.md`](CONSUMO.md), passo 7, e `block_in` no conjunto de [conformidade](CONFORMIDADE.md).
+
 ## Medições (2026-10-01 a 2026-10-05)
 
 | Medição | Resultado |

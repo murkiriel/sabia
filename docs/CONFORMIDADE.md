@@ -62,6 +62,7 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
 | `same_sound` | `a`, `b` (uma letra) | booleano | `search._same_sound` |
 | `house_number_in` | `words` | `{"number", "words"}` ou `null` | `search.house_number_in` |
 | `letter_number` | `words` | `[as palavras com "n" antes do último número, a letra que vem antes dele]`; `[[], ""]` se não vem uma letra solta | `search.letter_number` |
+| `block_in` | `words` | a quadra citada, como `street_block` a grava (`"12a"`), ou `""` | `search.block_in` |
 | `before_state` | `words`, `uf` | `[as palavras antes do estado, se é a sigla]`; `[[], false]` sem ele | `search.before_state` |
 | `options` | `word`, `last` | `[[termo, inteiro?], ...]`, na ordem | `_Rules.options` (com `rules`) |
 | `name_score` | `words`, `name`, `prefix_last` | 0 a 3 | `search.name_score` |

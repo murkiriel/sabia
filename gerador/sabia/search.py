@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 import struct
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
@@ -100,6 +101,9 @@ SOUND_GROUPS = ["ckqszx", "gj", "iy", "uvw"]
 # estraga as certas.
 ONE_WORD_NEIGHBOURS = 3
 ONE_WORD_TRIES = 12
+# Com uma quadra no texto ("rua x quadra 12 lote 5"), quantos resultados se leem para pôr na frente as ruas que a têm
+# (tabela `street_block`, D26): a mesma "Rua 1" existe em muitos bairros.
+BLOCK_ROWS = 50
 
 
 def max_errors(length: int) -> int:
@@ -170,6 +174,7 @@ class Result:
     # do ponto; None quando o ponto é o da casa ou o da sede do município.
     postal_code: Optional[int] = None
     radius_m: Optional[int] = None
+    block: Optional[str] = None     # a quadra, quando o ponto é o dela (tabela `street_block`)
 
     @property
     def label(self) -> str:
@@ -652,7 +657,64 @@ def search(db, query: str, near: Optional[Tuple[float, float]] = None, limit: in
     if code is not None:
         return _postal_search(db, code, near, limit)
     rules = _Rules(db)
-    return _answer(db, rules, fold(query).split(), near, limit)[1]
+    words = fold(query).split()
+    block = block_in(words)
+    if not block or not _has_table(db, "street_block"):
+        return _answer(db, rules, words, near, limit)[1]
+    return _in_block(db, _answer(db, rules, words, near, max(limit, BLOCK_ROWS))[1], block, near)[:limit]
+
+
+def block_key(value: str) -> str:
+    """O nome de uma quadra como o pacote grava e a busca compara: dobrado, sem espaço e sem zero à esquerda ("012" ->
+    "12", "12-A" -> "12a"); vazio se não parece nome de quadra (até 4 algarismos e uma letra, ou uma letra e até 3)."""
+    key = "".join(fold(value).split()).lstrip("0")
+    return key if re.fullmatch(r"[0-9]{1,4}[a-z]?|[a-z][0-9]{0,3}", key) else ""
+
+
+def block_in(words: Sequence[str]) -> str:
+    """A quadra citada nas palavras dobradas ("quadra 12", "qd 12 a lote 5" -> "12a"), ou vazio."""
+    for i, word in enumerate(words[:-1]):
+        if word not in BLOCK_WORDS:
+            continue
+        value, after = words[i + 1], words[i + 2:i + 4]
+        # a letra solta depois do número é dele se fecha o texto ou antes do lote ("quadra 12 a lote 5"), salvo o "e"
+        # de "quadra 12 e lote 5"
+        letter = after[0] if after and len(after[0]) == 1 and after[0].isalpha() else ""
+        if value.isdigit() and letter and (len(after) == 1 or (after[1] in ("lote", "lt") and letter != "e")):
+            value += letter
+        return block_key(value)
+    return ""
+
+
+def _in_block(db, found: List[Result], block: str, near: Optional[Tuple[float, float]]) -> List[Result]:
+    """As ruas que têm a quadra, no ponto dela, na frente das outras. A que já está no ponto do número da casa fica."""
+    ids = [r.id for r in found if r.cls == "street" and r.house_number is None]
+    points: Dict[int, Tuple[float, float]] = {}
+    if ids:
+        marks = ",".join("?" * len(ids))
+        for street, blob in _rows(db, f"SELECT street, blocks FROM street_block WHERE street IN ({marks})", ids):
+            point = decode_blocks(bytes(blob)).get(block)
+            if point:
+                points[street] = point
+    for r in found:
+        if r.cls == "street" and r.id in points:
+            r.lat, r.lng = points[r.id]
+            r.block = block
+            r.distance_m = None if near is None else geo.dist_m(r.lat, r.lng, *near)
+    return sorted(found, key=lambda r: r.block is None)
+
+
+def decode_blocks(blob: bytes) -> Dict[str, Tuple[float, float]]:
+    """{quadra: (lat, lng)} de uma linha de `street_block` (database.encode_blocks)."""
+    out: Dict[str, Tuple[float, float]] = {}
+    at = 0
+    while at < len(blob):
+        size = blob[at]
+        name = blob[at + 1:at + 1 + size].decode("ascii")
+        lat, lng = struct.unpack_from("<ii", blob, at + 1 + size)
+        out[name] = (lat / database.SCALE, lng / database.SCALE)
+        at += 9 + size
+    return out
 
 
 def _answer(db, rules: _Rules, typed: List[str], near: Optional[Tuple[float, float]],

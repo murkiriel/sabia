@@ -102,6 +102,11 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    ("qr 425 conjunto 1 lote 14" → "qr 425 conjunto 1 n 14"); sem o lote; sem a quadra. Pule o texto em que, fora a
    cidade, só sobrou um número: "quadra 138, 17, planaltina" não é a Rua 17. Com vários pacotes, só passe ao passo
    seguinte quando nenhum deles achou nada.
+   **A quadra** (`search._in_block`, só no pacote que tem `street_block`). Se a busca traz `quadra` ou `qd` seguido do
+   nome dela (`search.block_in`: "quadra 12", "qd 12 a lote 5"), responda como acima, mas pedindo pelo menos
+   `BLOCK_ROWS` (50) resultados. Para cada rua sem número de casa que tem a quadra em `street_block`, troque o ponto
+   pelo dela; essas ruas vão para a frente, na ordem em que já estavam, e só então corte no limite pedido. O lote não muda
+   o ponto.
    **A rua perto do bairro** (`search._around_district`): se nem assim, e as palavras do fim, antes da cidade, são o nome
    inteiro de um bairro de `district` (todas elas são dele e todas as dele estão ali, menos as vazias e, dele, o tipo
    de `DISTRICT_FILLERS`; vale a sequência mais comprida), procure o que vem antes, com a cidade, e fique só com o que

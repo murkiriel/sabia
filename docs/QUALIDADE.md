@@ -93,6 +93,10 @@ interpolado ([`ENDERECOS.md`](ENDERECOS.md)): o primeiro resultado tem o número
 (PR) das buscas; um ponto com o número a mais de 100 m de qualquer endereço de mesmo nome e número aparece em 3,8 a
 12,3%. O resto é rua sem o número. Goiás e o Norte têm o pior resultado: endereço por quadra e lote, sem número.
 
+**Quadra e lote em Goiás** (2027-01-02, [`ENDERECOS.md`](ENDERECOS.md#a-quadra-em-goiás-2027-01-02)): com o ponto da
+quadra, o endereço sem número fica a até 100 m em 68% das buscas, contra 32% sem ele; a mediana, dos que dão numa rua,
+cai de 132 para 29 m. O endereço medido entra na conta da quadra dele; e o lote não é posicionado.
+
 **CEP de rua** (código atual, [`CEP.md`](CEP.md)): mediana de 64 m e 9 em cada 10 a até 355 m, contra o
 OpenStreetMap; 143 m e 652 m contra CNES e ANP.
 
@@ -133,5 +137,5 @@ de acerto entre eles.
 | [Organic Maps](https://organicmaps.app) | dentro do aplicativo dele | 23 arquivos, 1,97 GB (mapa, busca e rotas juntos) | erro de digitação, mapa e rota |
 | [gridpin](https://github.com/gridpin/gridpin) | um arquivo por país, biblioteca própria | endereços 677 MB, lugares 543 MB, CEP 22,5 MB | erro de digitação, endereço de um ponto, versões assinadas |
 
-O que o Sabiá não faz: dar o endereço completo de um ponto (só a rua mais perto), achar por quadra e lote fora do
-Distrito Federal, e entender texto livre fora das regras de [`CONSUMO.md`](CONSUMO.md).
+O que o Sabiá não faz: dar o endereço completo de um ponto (só a rua mais perto), posicionar o lote fora do
+Distrito Federal (em Goiás o ponto é o da quadra), e entender texto livre fora das regras de [`CONSUMO.md`](CONSUMO.md).
