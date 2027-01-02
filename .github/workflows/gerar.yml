@@ -82,7 +82,9 @@ jobs:
     # O máximo de um executor do GitHub, com folga: a geração do Brasil inteiro leva ~1 h (medido acima).
     timeout-minutes: 360
     permissions:
-      contents: write
+      contents: write       # a release e o catálogo
+      id-token: write       # o selo de origem (passo "Selo de origem dos anexos"): assina com a identidade deste workflow
+      attestations: write   # e grava o atestado no repositório
     env:
       PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
       SWAP_GB: "12"
@@ -177,6 +179,20 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python scripts/publish.py --release --commit --push
+
+      # Selo de origem: quem baixa confere que o arquivo saiu deste workflow (gh attestation verify, SECURITY.md). Vem
+      # depois de publicar e não derruba nada: sem o selo, a release fica como sempre foi. São os arquivos que o
+      # publish.py sobe (publishing.release_files).
+      - name: Selo de origem dos anexos
+        if: env.PUBLISH == 'true'
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: |
+            gerador/data/dist/sabia-*.sqlite.zst
+            gerador/data/dist/sabia-conformidade.json.zst
+            gerador/data/dist/sabia-conformidade.json.zst.sha256
+            gerador/data/dist/catalogo.json
 
   notify:
     # O aviso, só em execução agendada (à mão não avisa: quem disparou está olhando). Roda por último, com o resultado

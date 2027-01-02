@@ -250,8 +250,28 @@ class NotifyJobTest(unittest.TestCase):
     def test_only_the_generation_writes_to_the_repository(self):
         """O `interval` só lê uma data: o token dele, e o de um job novo, não escreve no repositório público."""
         self.assertRegex(self.text, r"(?m)^permissions:\n  contents: read\n\nconcurrency:")
-        self.assertRegex(job(self.text, "generate"), r"(?m)^    permissions:\n      contents: write\n    env:")
-        self.assertEqual(1, len(re.findall(r"(?m)^\s+contents: write$", self.text)))
+        generate = job(self.text, "generate")
+        self.assertRegex(generate, r"(?m)^    permissions:\n      contents: write[^\n]*\n      id-token: write[^\n]*\n"
+                                   r"      attestations: write[^\n]*\n    env:")
+        for permission in ("contents: write", "id-token: write", "attestations: write"):
+            self.assertEqual(1, len(re.findall(rf"(?m)^\s+{permission}(?:\s|$)", self.text)), permission)
+
+    def test_the_attestation_comes_after_publishing_and_never_stops_it(self):
+        """O selo de origem (gh attestation verify) vem depois de a release e o catálogo estarem no ar: se ele falhar,
+        a publicação fica como sempre foi."""
+        generate = job(self.text, "generate")
+        publish = generate.index("      - name: Publicar\n")
+        step = re.search(r"(?ms)^      - name: Selo de origem dos anexos\n(.*?)(?=^      - |\Z)", generate)
+        self.assertIsNotNone(step)
+        self.assertGreater(step.start(), publish)
+        body = step.group(1)
+        self.assertIn("if: env.PUBLISH == 'true'\n", body)
+        self.assertIn("continue-on-error: true\n", body)
+        self.assertRegex(body, r"uses: actions/attest-build-provenance@[0-9a-f]{40}  # v\d+\.\d+\.\d+\n")
+        # os mesmos arquivos que a publicação sobe (publishing.release_files)
+        for pattern in ("gerador/data/dist/sabia-*.sqlite.zst", "gerador/data/dist/sabia-conformidade.json.zst",
+                        "gerador/data/dist/sabia-conformidade.json.zst.sha256", "gerador/data/dist/catalogo.json"):
+            self.assertIn(f"            {pattern}\n", body)
 
     def test_needs_no_dependency_install(self):
         """Só a stdlib: o job não instala nada."""

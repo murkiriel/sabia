@@ -14,3 +14,10 @@ abra uma issue pedindo um canal, sem os detalhes. Vale a versão mais recente: a
 ```
 sha256sum sabia-SE.sqlite.zst     # compare com states.SE.sha256 do catalogo.json
 ```
+
+As gerações publicadas a partir de janeiro de 2027 levam também um selo de origem do GitHub, que diz que o arquivo saiu
+do workflow deste repositório:
+
+```
+gh attestation verify sabia-SE.sqlite.zst -R Murkiriel/sabia
+```
