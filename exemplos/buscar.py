@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Baixa o pacote de um estado, confere o sha256 e busca nele. Só a biblioteca padrão do Python.
 
-    python3 buscar.py SE "mercado central aracaju"
+    python3 buscar.py SE "rodoviaria aracaju"
 
 Para descompactar (zstd) serve qualquer um destes: Python 3.14 ou mais novo, o módulo `zstandard`
 (pip install zstandard) ou o programa `zstd`. Os arquivos ficam na pasta de onde você rodar; na segunda vez não baixa.
@@ -37,7 +37,9 @@ def install(uf, folder):
     """O caminho do .sqlite do estado `uf`, baixado e conferido se ainda não está em `folder`."""
     with urllib.request.urlopen(CATALOG, timeout=60) as answer:
         catalog = json.load(answer)
-    package = catalog["states"][uf]
+    package = catalog["states"].get(uf)
+    if package is None:
+        sys.exit(f"Não há a UF {uf} no catálogo. As que há: {', '.join(sorted(catalog['states']))}.")
     packed = folder / package["file"]
     database = folder / f"sabia-{uf}-{catalog['build_id']}.sqlite"
     if database.exists():
@@ -118,7 +120,7 @@ def without_house_number(text):
 
 def main():
     if len(sys.argv) < 3:
-        sys.exit('Uso: python3 buscar.py UF "o que procurar"   (ex.: python3 buscar.py SE "mercado central aracaju")')
+        sys.exit('Uso: python3 buscar.py UF "o que procurar"   (ex.: python3 buscar.py SE "rodoviaria aracaju")')
     database = install(sys.argv[1].upper(), Path.cwd())
     text = " ".join(sys.argv[2:])
     results = search(database, text)

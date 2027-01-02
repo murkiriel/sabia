@@ -80,6 +80,12 @@ class ExampleTest(unittest.TestCase):
         self.assertIn("o número 500 não foi posicionado", out.getvalue())
         self.assertIn("Avenida Goiás", out.getvalue())
 
+    def test_an_unknown_state_is_said_in_a_sentence(self):
+        answer = io.BytesIO(b'{"states": {"SE": {}, "GO": {}}}')
+        with mock.patch("urllib.request.urlopen", return_value=answer), self.assertRaises(SystemExit) as stopped:
+            self.example.install("XX", Path(self.folder.name))
+        self.assertEqual("Não há a UF XX no catálogo. As que há: GO, SE.", stopped.exception.code)
+
     def test_a_newer_format_is_refused(self):
         newer = Path(self.folder.name) / "novo.sqlite"
         db = sqlite3.connect(newer)

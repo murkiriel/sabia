@@ -73,8 +73,9 @@ ruas, 200 bairros, 200 lugares), buscados com a busca de referência e o código
 | tecla vizinha | 90,6% |
 | letra de mesmo som | 85,3% |
 
-Das 190 buscas com erro que falharam, 145 não trouxeram nada: em 100, a palavra errada existe no pacote e por isso não é
-trocada; em 70 foi trocada por outra; em 13 a palavra digitada tinha menos de 4 letras.
+Das 1.573 buscas com erro, 190 falharam, e 145 dessas não trouxeram nada. A causa, contada nas 190: em 100, a palavra
+errada existe no pacote (ou é começo de uma) e por isso não é trocada; em 70 foi trocada por outra; em 13 tinha menos de
+4 letras; em 7 não havia palavra parecida para a troca.
 
 **Endereço escrito por inteiro** ("rua, número - bairro, cidade"), achado a até 1 km do endereço do CNEFE, em
 2026-12-28: com as regras de busca da geração publicada, 20,5% em Goiás (600 sorteados) e 17% em São Paulo (120); com o
