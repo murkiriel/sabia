@@ -1,0 +1,54 @@
+name: Dado errado ou faltando
+description: Um lugar, rua, número ou CEP que a busca erra ou não tem
+title: "Dado errado: "
+body:
+  - type: dropdown
+    id: o-que
+    attributes:
+      label: O que está errado
+      options:
+        - A busca não acha um lugar que existe
+        - O ponto está no lugar errado
+        - O nome está errado
+        - O número da casa ou o CEP está errado ou faltando
+        - Aparece um lugar que não existe mais
+        - Outra coisa
+    validations:
+      required: true
+  - type: input
+    id: busca
+    attributes:
+      label: O que você digitou
+      description: O texto exato da busca e o estado.
+      placeholder: "rua 10 setor oeste goiânia (GO)"
+    validations:
+      required: true
+  - type: input
+    id: lugar
+    attributes:
+      label: Onde é o lugar certo
+      description: Latitude e longitude, ou o link do lugar num mapa.
+      placeholder: "-16.680000,-49.255000"
+  - type: textarea
+    id: resposta
+    attributes:
+      label: O que a busca diz
+      description: O primeiro resultado, ou que não veio nada.
+    validations:
+      required: true
+  - type: dropdown
+    id: como
+    attributes:
+      label: Como você sabe
+      options:
+        - Moro ou passei no local
+        - Documento ou página oficial (ponha o link abaixo)
+        - Imagem de satélite ou de rua
+        - Me contaram
+    validations:
+      required: true
+  - type: textarea
+    id: mais
+    attributes:
+      label: Link ou outra informação
+      description: Não mande nome de morador, telefone, foto com placa ou rosto, nem o arquivo de uma viagem.

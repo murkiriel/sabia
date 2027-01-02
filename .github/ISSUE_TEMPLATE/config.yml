@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: O erro também está no OpenStreetMap
+    url: https://wiki.openstreetmap.org/wiki/Pt:Guia_para_iniciantes
+    about: O conserto é no mapa e chega aqui na geração seguinte (a cada 29 dias).
