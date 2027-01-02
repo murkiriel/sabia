@@ -1,24 +1,48 @@
 # Sabiá — busca de lugares sem internet, por estado
 
-**Busca offline de lugares no Brasil**, a partir do OpenStreetMap e de dados abertos: cidades, bairros, ruas,
-endereços com número, CEPs, rodovias e pontos de interesse (postos, borracharias, hospitais, pedágios…) num banco SQLite
-pequeno por estado, pronto para buscar no celular sem sinal. O nome vem do trocadilho: o Sabiá **sabia** onde fica.
+[![testes](https://github.com/Murkiriel/sabia/actions/workflows/testes.yml/badge.svg)](https://github.com/Murkiriel/sabia/actions/workflows/testes.yml)
+[![gerar](https://github.com/Murkiriel/sabia/actions/workflows/gerar.yml/badge.svg)](https://github.com/Murkiriel/sabia/actions/workflows/gerar.yml)
+
+**Para quem faz um aplicativo, um site ou um script que precisa achar lugares no Brasil sem internet.** Um banco SQLite
+por estado, com cidades, bairros, ruas, número da casa, CEP, rodovias e comércios (postos, borracharias, hospitais,
+pedágios…), lido pelo SQLite do próprio aparelho, sem servidor e sem cobrança por consulta. Os dados são abertos:
+OpenStreetMap, Censo 2022 do IBGE e outros cadastros. O nome vem do trocadilho: o Sabiá **sabia** onde fica.
+
+![Busca por "avenida t 63 1000 goiânia" no pacote de Goiás: o primeiro resultado é a Avenida T-63, 1000, no Setor Jardim América, marcada no mapa de ruas](docs/img/busca.png)
+
+<sub>A busca de referência no pacote publicado de Goiás; o mapa é o traçado de ruas que vem dentro do pacote.
+© colaboradores do OpenStreetMap; número da casa: IBGE (CNEFE).</sub>
+
+| | |
+|---|---|
+| O Brasil inteiro | 379 MB para baixar, em 28 arquivos (a base e os 27 estados); um estado vai de 1,3 MB (AP) a 87,6 MB (SP) |
+| O que tem | 1,6 milhão de ruas (1,0 milhão com número de casa), 2,1 milhões de comércios e serviços, os 5.571 municípios |
+| Onde roda | SQLite com FTS4, o que o Android tem desde a versão 10; para descompactar, zstd |
+| De quando é | uma geração nova a cada 29 dias; a data está em [Baixar por estado](#baixar-por-estado) |
+| CEP | entra nas gerações feitas depois de 2026-12-25 |
+
+Números da geração 2026-12-08-ce43353d. Quanto acerta, quanto erra e o que não faz: [`docs/QUALIDADE.md`](docs/QUALIDADE.md).
+
+## Experimente
+
+Só com o Python, sem instalar nada (para descompactar, Python 3.14, o módulo `zstandard` ou o programa `zstd`):
+
+```
+curl -sSO https://raw.githubusercontent.com/Murkiriel/sabia/main/exemplos/buscar.py
+python3 buscar.py SE "rodoviaria aracaju"
+```
+
+```
+Rodoviária de Aracaju  [amenity=bus_station]  Aracaju  -10.91661,-37.08863
+```
+
+O programa baixa o pacote de Sergipe (3,7 MB), confere o `sha256` e busca. É um começo de leitor, não a busca completa:
+ver [`exemplos/`](exemplos/), com o mesmo trecho em Kotlin, e [como usar os pacotes](#usar).
 
 > **Aviso.** Os dados vêm do OpenStreetMap e de cadastros públicos e podem estar incompletos ou errados.
 
 **Índice:** [`catalogo.json`](catalogo.json) · **Pacotes:** [releases](https://github.com/Murkiriel/sabia/releases)
-(a etiqueta de cada uma é o `build_id` da geração)
-
-## Situação
-
-| Item | Como está |
-|---|---|
-| Geração publicada | A mais recente está sempre em [Baixar e usar](#baixar-e-usar), que cada geração reescreve, e no `built_at` do [`catalogo.json`](catalogo.json); as fontes, em [Licença e atribuição](#licença-e-atribuição) |
-| Próxima geração | 29 dias depois dela ([Geração e reprodutibilidade](#geração-e-reprodutibilidade)) |
-| Pacotes | 28 arquivos por geração (a base e os 27 estados); na 2026-12-08-ce43353d, 379 MB para baixar e 1,37 GB descompactados |
-| Gerações no ar | As 3 mais recentes |
-| Formato | SQLite com FTS4, compactado em zstd: [`docs/FORMATO.md`](docs/FORMATO.md) (tabelas novas são acrescentadas sem mudar a versão); catálogo no `schema` 1 |
-| Repositório | Público desde 2026-11-11; as decisões e as medições que levaram ao formato estão em [`docs/DECISOES.md`](docs/DECISOES.md) |
+(a etiqueta de cada uma é o `build_id` da geração) · **Ajudar:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 ## Baixar e usar
 
@@ -68,7 +92,7 @@ Com os pacotes instalados, dá para:
 2. **Dizer "que rua é esta?"** a partir de uma coordenada (o traçado simplificado de cada rua vai no pacote).
 3. **Achar o mais perto** por categoria: "posto", "borracharia", "hospital".
 
-Para instalar:
+Para instalar (um exemplo pronto, em Python e em Kotlin: [`exemplos/`](exemplos/)):
 
 1. Leia o `catalogo.json` e escolha os pacotes: a **base** (todos os municípios do país) e os estados que interessam,
    pelo `bbox`.
@@ -97,51 +121,10 @@ Cada pacote é um banco **SQLite com índice FTS4**, que o SQLite do Android (de
 compactado em **zstd** e descompactado uma vez, na instalação. Um estado não depende do vizinho: cada um pode ser
 instalado e atualizado sozinho. Tabelas, colunas e codificações: [`docs/FORMATO.md`](docs/FORMATO.md).
 
-Tamanhos da geração 2026-11-10-c17dff60 (banco aberto, o espaço no aparelho, e compactado, o download):
-
-| Pacote | Registros | Banco | Compactado (zstd 19) |
-|---|---:|---:|---:|
-| Base (5.571 municípios, 172 rodovias federais) | 5.743 | 1,3 MB | 0,4 MB |
-| Amapá (AP), o menor | 12.176 | 4,7 MB | 1,3 MB |
-| Distrito Federal (DF) | 46.307 | 11,1 MB | 2,6 MB |
-| Goiás (GO) | 138.188 | 40,7 MB | 10,9 MB |
-| São Paulo (SP), o maior | 976.272 | 323,7 MB | 90,2 MB |
-| **Brasil inteiro** (a base e as 27 UFs) | 4.007.858 | 1.354,9 MB | 376,4 MB |
-
-Os de cada estado estão no `catalogo.json` (`bytes_db` e `bytes`).
-
-### `catalogo.json`
-
-```
-schema             versão deste formato de catálogo (1)
-format_version     versão do formato dos bancos (meta.format_version): recuse uma maior que a que você conhece
-build_id           a geração: data + 8 primeiros do md5 do extrato (ex.: 2026-10-05-93a54bc6), também o nome da release
-built_at           quando foi gerada (UTC)
-generator_commit   commit do gerador que produziu a geração
-osm                data (timestamp), md5 e endereço (url) do extrato do OpenStreetMap usado
-release_url        onde baixar os arquivos desta geração
-attribution        crédito obrigatório dos dados
-base               a base nacional (campos abaixo; counts: municipality, road, postal_area)
-states             {UF: pacote}, um por estado
-contract           o mesmo catálogo no contrato comum aos quatro geradores (v1): ver docs/CATALOGO.md#sabia
-  name             nome do estado (só em states)
-  file             nome do arquivo na release (.sqlite.zst)
-  bytes            tamanho do arquivo compactado
-  sha256           para conferir o download
-  bytes_db         tamanho do banco descompactado (o espaço no aparelho)
-  bbox             [lat mín, lon mín, lat máx, lon máx] dos municípios do estado (na base, o Brasil), arredondado
-                   para fora; use para escolher o que baixar. Latitude primeiro, ao contrário do GeoJSON; graus
-                   WGS84, como as coordenadas dos bancos (inteiros × 100.000, lat e lng): docs/FORMATO.md
-  counts           registros por classe (place, street, road, poi), bairros (district), pedaços de traçado
-                   (street_line), municípios, o total (items), as ruas com número das casas (house_number), os
-                   degraus da escada de números delas (house_number_rungs) e os CEPs (postal_code); na base, só
-                   municipality, road e os começos de CEP (postal_area)
-```
-
-**Coordenadas e ordem do `bbox`.** Tudo em WGS84 (EPSG:4326) e com a **latitude primeiro**: `lat` e `lng` no banco
-(inteiros, graus × 100.000) e `[lat_min, lon_min, lat_max, lon_max]` no `bbox` do catálogo (no DF,
-`[-16.05, -48.29, -15.5, -47.3]`). É o contrário do GeoJSON: não passe o `bbox` direto para uma biblioteca de
-GeoJSON. A ordem fica assim no formato 1 ([`docs/DECISOES.md`](docs/DECISOES.md), D13).
+O que cada chave do [`catalogo.json`](catalogo.json) diz, e os tamanhos dos pacotes abertos:
+[`docs/FORMATO.md`](docs/FORMATO.md#catalogojson); o contrato comum aos quatro geradores:
+[`docs/CATALOGO.md`](docs/CATALOGO.md#sabia). Tudo em WGS84 e com a **latitude primeiro**, também no `bbox` do catálogo
+(`[lat_min, lon_min, lat_max, lon_max]`, ao contrário do GeoJSON).
 
 ## Cobertura e limitações
 
@@ -164,6 +147,17 @@ GeoJSON. A ordem fica assim no formato 1 ([`docs/DECISOES.md`](docs/DECISOES.md)
   ([`docs/DECISOES.md`](docs/DECISOES.md), D16).
 - **Os dados são os das fontes no dia da geração**, com as lacunas delas; a cada 29 dias o pacote fica mais velho que
   o mapa e as rotas, que saem toda semana.
+
+## Situação
+
+| Item | Como está |
+|---|---|
+| Geração publicada | A mais recente está sempre em [Baixar e usar](#baixar-e-usar), que cada geração reescreve, e no `built_at` do [`catalogo.json`](catalogo.json); as fontes, em [Licença e atribuição](#licença-e-atribuição) |
+| Próxima geração | 29 dias depois dela ([Geração e reprodutibilidade](#geração-e-reprodutibilidade)) |
+| Pacotes | 28 arquivos por geração (a base e os 27 estados); na 2026-12-08-ce43353d, 379 MB para baixar e 1,37 GB descompactados |
+| Gerações no ar | As 3 mais recentes |
+| Formato | SQLite com FTS4, compactado em zstd: [`docs/FORMATO.md`](docs/FORMATO.md) (tabelas novas são acrescentadas sem mudar a versão); catálogo no `schema` 1 |
+| Repositório | Público desde 2026-11-11; as decisões e as medições que levaram ao formato estão em [`docs/DECISOES.md`](docs/DECISOES.md) |
 
 ## Geração e reprodutibilidade
 
@@ -268,8 +262,10 @@ convenções do Sabiá: coordenadas em inteiros × 100.000, latitude primeiro, e
 **Sabiá** builds offline place search packs for Brazil from OpenStreetMap and Brazilian open data (rebuilt every 29
 days): one small SQLite database per state with an FTS4 index (readable by Android's built-in SQLite), with cities,
 neighbourhoods, streets, highways, points of interest, house numbers and postal codes (CEP), plus simplified street
-lines for reverse lookup, and a national base pack with every municipality. Packs are GitHub release assets indexed by
-[`catalogo.json`](catalogo.json). Coordinates are WGS84, latitude first (also in the catalogue `bbox`:
+lines for reverse lookup, and a national base pack with every municipality. The whole country is a 379 MB download
+(1.3 to 87.6 MB per state; generation 2026-12-08). Try it with Python alone: [`exemplos/buscar.py`](exemplos/buscar.py);
+accuracy and limits, measured: [`docs/QUALIDADE.md`](docs/QUALIDADE.md) (in Portuguese). Packs are GitHub release
+assets indexed by [`catalogo.json`](catalogo.json). Coordinates are WGS84, latitude first (also in the catalogue `bbox`:
 `[lat_min, lon_min, lat_max, lon_max]`, unlike GeoJSON). Only the current generation is reproducible: dependencies are
 locked with hashes and actions pinned by commit SHA, but the inputs (the "latest" OpenStreetMap extract and the other
 live sources) are not archived. Data under the ODbL 1.0 (© OpenStreetMap contributors); generator code under MIT.

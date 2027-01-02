@@ -156,3 +156,49 @@ Tudo dobrado. Ver as regras de uso em [`CONSUMO.md`](CONSUMO.md).
 | `word_form`, `category`, `brand` | Como no estado |
 
 Com a base, "Pirenópolis" é achada sem nenhum estado instalado, e a UF diz qual pacote baixar.
+
+## `catalogo.json`
+
+```
+schema             versão deste formato de catálogo (1)
+format_version     versão do formato dos bancos (meta.format_version): recuse uma maior que a que você conhece
+build_id           a geração: data + 8 primeiros do md5 do extrato (ex.: 2026-10-05-93a54bc6), também o nome da release
+built_at           quando foi gerada (UTC)
+generator_commit   commit do gerador que produziu a geração
+osm                data (timestamp), md5 e endereço (url) do extrato do OpenStreetMap usado
+release_url        onde baixar os arquivos desta geração
+attribution        crédito obrigatório dos dados
+base               a base nacional (campos abaixo; counts: municipality, road, postal_area)
+states             {UF: pacote}, um por estado
+contract           o mesmo catálogo no contrato comum aos quatro geradores (v1): ver CATALOGO.md#sabia
+  name             nome do estado (só em states)
+  file             nome do arquivo na release (.sqlite.zst)
+  bytes            tamanho do arquivo compactado
+  sha256           para conferir o download
+  bytes_db         tamanho do banco descompactado (o espaço no aparelho)
+  bbox             [lat mín, lon mín, lat máx, lon máx] dos municípios do estado (na base, o Brasil), arredondado
+                   para fora; use para escolher o que baixar. Latitude primeiro, ao contrário do GeoJSON; graus
+                   WGS84, como as coordenadas dos bancos (inteiros × 100.000, lat e lng): "Coordenadas", acima
+  counts           registros por classe (place, street, road, poi), bairros (district), pedaços de traçado
+                   (street_line), municípios, o total (items), as ruas com número das casas (house_number), os
+                   degraus da escada de números delas (house_number_rungs) e os CEPs (postal_code); na base, só
+                   municipality, road e os começos de CEP (postal_area)
+```
+
+No `bbox` a latitude vem primeiro (no DF, `[-16.05, -48.29, -15.5, -47.3]`): não passe direto para uma biblioteca de
+GeoJSON. A ordem fica assim no formato 1 ([`DECISOES.md`](DECISOES.md), D13).
+
+## Tamanhos
+
+Geração 2026-12-08-ce43353d (banco aberto, o espaço no aparelho, e compactado, o download):
+
+| Pacote | Registros | Banco | Compactado (zstd 19) |
+|---|---:|---:|---:|
+| Base (5.571 municípios, 171 rodovias federais) | 5.742 | 1,3 MB | 0,4 MB |
+| Amapá (AP), o menor | 12.196 | 4,7 MB | 1,3 MB |
+| Distrito Federal (DF) | 46.404 | 11,1 MB | 2,6 MB |
+| Goiás (GO) | 138.394 | 42,6 MB | 11,6 MB |
+| São Paulo (SP), o maior | 976.416 | 323,6 MB | 87,6 MB |
+| **Brasil inteiro** (a base e as 27 UFs) | 4.014.689 | 1.366,9 MB | 378,7 MB |
+
+Os de cada estado estão no [`catalogo.json`](../catalogo.json) (`bytes_db` e `bytes`).
