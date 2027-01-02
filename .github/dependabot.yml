@@ -1,0 +1,30 @@
+# Avisa das versões novas por pull request: uma vez por mês e tudo junto por tipo. O projeto anda sozinho, e um pull
+# request por pacote e por semana só faria barulho. Nada entra sem os testes passarem e sem alguém aceitar. Uma versão só
+# é proposta com uma semana de vida, para dar tempo de um pacote adulterado ser descoberto e tirado do ar. Os alertas de
+# segurança do GitHub continuam chegando na hora, por fora desta agenda.
+#
+# O que olhar em cada um:
+# - Python: o requirements.txt e o requirements-dev.txt saem refeitos pelo uv, com os hashes. Um pyarrow novo pede a
+#   conferência do recorte da Overture (o mesmo dado de antes); um osmium ou shapely novo, a dos pacotes de um estado.
+# - Actions: o SHA e a etiqueta em comentário mudam juntos em todos os workflows (há teste).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv   # é o uv que gera os requirements travados (o comando está no topo de cada um)
+    directory: /gerador
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
