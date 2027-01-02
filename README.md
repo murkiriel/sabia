@@ -88,7 +88,8 @@ Geração **2026-12-08-ce43353d**: OpenStreetMap de 2026-12-07, formato 1. Baixe
 Com os pacotes instalados, dá para:
 
 1. **Buscar sem internet:** "Rua 10, Setor Oeste", "Avenida Brasil, 1500, Anápolis", "70040-010", "posto ipiranga
-   anápolis", "br-153 anápolis", "BR-060 km 120".
+   anápolis", "br-153 anápolis", "BR-060 km 120"; e o endereço inteiro, como vem num recibo: "Av. Anhanguera, 5000, bloco
+   B, apto 101 - Jardim Tal, Goiânia - GO".
 2. **Dizer "que rua é esta?"** a partir de uma coordenada (o traçado simplificado de cada rua vai no pacote).
 3. **Achar o mais perto** por categoria: "posto", "borracharia", "hospital".
 
@@ -139,6 +140,8 @@ O que cada chave do [`catalogo.json`](catalogo.json) diz, e os tamanhos dos paco
   conforme a fonte com que se confere ([`docs/CEP.md`](docs/CEP.md)).
 - **A ordem dos resultados é de quem consome:** o FTS4 não ordena por relevância, e as regras (correção de erros de
   digitação, município citado, categorias, nota) estão em [`docs/CONSUMO.md`](docs/CONSUMO.md).
+- **Um endereço só se acha se o mapa tem a rua com aquele nome:** de 1.296 endereços de cadastros públicos, 22% ficam sem
+  resposta, quase todos por isso; os outros mostram a rua ([`docs/QUALIDADE.md`](docs/QUALIDADE.md)).
 - **"Que rua é esta?"** responde só até ~75 m de uma via com nome.
 - **Posição sem conferência no mapa:** os postos que só a ANP tem entram no ponto declarado à ANP, marcados na tabela
   `item_source`.
@@ -167,7 +170,7 @@ uma release nova; o `catalogo.json` da raiz sempre aponta para a mais recente. F
 recentes**: use sempre o `release_url` do `catalogo.json`, não um link fixo de release. Cada estado é independente:
 dá para atualizar um sem mexer nos outros.
 
-Uma geração só é publicada se passar nas travas: 413 buscas de verdade (10 ou mais em cada uma das 27 UFs) com o resultado esperado, todos os municípios do
+Uma geração só é publicada se passar nas travas: 437 buscas de verdade (10 ou mais em cada uma das 27 UFs) com o resultado esperado, todos os municípios do
 IBGE presentes, nenhuma queda grande de registros em relação à geração anterior, e o banco abrindo e respondendo igual
 no SQLite 3.22 (o do Android 10). Como é gerado: [`gerador/README.md`](gerador/README.md).
 

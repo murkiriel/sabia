@@ -97,20 +97,27 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    (par 0, ímpar 1), o pedaço com um degrau igual a ele ou com dois degraus seguidos que o cercam, e a posição
    interpolada entre os dois. Nunca de um pedaço para outro. A rua com o número vem antes das outras com as mesmas
    palavras, no ponto do número; sem pedaço que o cerque, a rua continua no resultado, no ponto dela e sem número.
-   Se nada foi achado e a busca traz um lote, uma quadra, um apartamento ou um "s/n", procure de novo, até achar
-   (`search.looser`). Primeiro, o endereço como a busca o lê (`search.address_forms`):
+   Se nada foi achado e a busca traz um lote, uma quadra, um complemento ou um "s/n", procure de novo, até achar
+   (`search.looser`). Daqui em diante, as palavras do endereço (`UNIT_WORDS`, `LOT_WORDS`, `BLOCK_WORDS` e `FLOOR_WORDS`)
+   valem como foram digitadas, sem a correção do passo 1: "apto", que não está em nome nenhum, virava "alto". Primeiro,
+   o endereço como a busca o lê (`search.address_forms`):
    - sem o "sem número": `s n` (o "s/n" dobrado), `s no`, `sn`, `s numero`, `sem numero`, `sem no`, `sem n`, quando há uma
      palavra antes e não vem um número depois;
-   - a quadra e o lote colados no valor ("qd12", "lt5", "q12", "l5") e `q` ou `l` soltos antes de número viram
-     "quadra N" e "lote N";
+   - a quadra e o lote colados no valor separados dele ("qd12" → "qd 12", "lt5" → "lt 5");
    - sem o "nº" entre a cabeça e o número ("quadra no 12"), e com a letra junto do número da quadra ou do lote
      ("quadra 12 a" → "quadra 12a"), menos "e" e "n" e a letra seguida de número;
-   - depois de uma palavra que dá nome (`NAMING_WORDS`: "rua", "via", "avenida"...), a letra é o nome e nada disso vale
-     ("rua q 10", "via l 2", "rua s n").
+   - sem a letra depois do número da casa ("rua x 50 a" → "rua x 50"), se ele não é do nome: a palavra antes dele tem
+     mais de uma letra e não está em `NAME_NUMBER_WORDS` nem em `UNIT_WORDS` ("rua 50 a" e "avenida t 63 a" ficam);
+   - da terceira palavra em diante, sem "fundos", "terreo" e "sobreloja", sem o andar ("2o andar", "12 andar") e sem a
+     palavra "bairro" antes de outra;
+   - depois de uma palavra que dá nome (`NAMING_WORDS`: "rua", "via", "avenida"...), a letra é o nome e não é quadra,
+     lote nem "s/n" ("rua q 10", "via l 2", "rua s n").
    Depois, sobre esse texto: sem o apartamento (`UNIT_WORDS`) e com "lote N", "lt N" ou "casa N" trocado por "n N"
-   ("qr 425 conjunto 1 lote 14" → "qr 425 conjunto 1 n 14"); sem o lote; sem a quadra. Pule o texto em que, fora a
-   cidade, só sobrou um número: "quadra 138, 17, planaltina" não é a Rua 17. Com vários pacotes, só passe ao passo
-   seguinte quando nenhum deles achou nada.
+   ("qr 425 conjunto 1 lote 14" → "qr 425 conjunto 1 n 14"); sem o lote; sem a quadra. E os quatro de novo, lendo também
+   a quadra e o lote dados por uma letra só: "q 12" e "q12" viram "quadra 12" e, logo depois do valor de uma quadra, "l 5"
+   e "l5" viram "lote 5". Sozinho, o "l" é nome: "l2 sul quadra 605" é na L2 Sul. Pule o texto em que, fora a cidade, só
+   sobrou um número: "quadra 138, 17, planaltina" não é a Rua 17. Com vários pacotes, só passe ao passo seguinte quando
+   nenhum deles achou nada.
    **A quadra** (`search._in_block`, só no pacote que tem `street_block`). Se a busca traz a quadra
    (`search.block_in`, que lê as mesmas formas: "quadra 12", "qd12", "q. 12", "qd 12 a lote 5"), responda como acima, mas pedindo pelo menos
    `BLOCK_ROWS` (50) resultados. Para cada rua sem número de casa que tem a quadra em `street_block`, troque o ponto
@@ -130,13 +137,56 @@ tabela `postal_code`: [`CEP.md`](CEP.md). Os passos abaixo são os do texto sem 
    ("avenida t 63"), mas, se nada se achou, é o da casa. Ponha `n` antes do último número da busca ("rua b 100 goiania"
    → "rua b n 100 goiania"), leia até `LETTER_ROWS` (50) resultados e fique só com os de nome acabado nessa letra: a Rua
    B-5 é outra. Também com os textos de `looser` e, em cada um, primeiro a busca comum e depois a rua perto do bairro.
-   **Uma palavra de cada vez** (`search._one_word`), depois de tudo: se **nenhuma** leitura do texto (com e sem o
-   estado) achou nada, em nenhum pacote, troque só uma palavra e mantenha as outras como na primeira tentativa (já
-   corrigidas). Para cada palavra só de letras que não está nas tabelas de busca, as candidatas são as do passo 1, menos
-   ela mesma e a que já a substituiu, até `one_word_neighbours` (3) por palavra; aqui uma palavra de 3 letras também
-   entra, e só pode ganhar uma letra. Junte as de todas as palavras na ordem (menos erros, mais comum, mais perto do
-   começo do texto) e pare na primeira busca que acha algo, em `one_word_tries` (12) no máximo. É a busca do passo 8,
-   sem os outros passos deste item. Nunca muda uma busca que já respondia.
+
+   **Ainda sem nada**, em **nenhuma** leitura do texto (com e sem o estado) nem em nenhum pacote, tente nesta ordem, até
+   achar (`search._answer`). Nada disto muda uma busca que já respondia:
+   1. só a rua, na cidade (`search._address`, abaixo), em cada leitura;
+   2. a letra e o número de outro jeito (`search.other_forms`): sem o zero à esquerda ("rua 09" → "rua 9"); separados
+      ("rua t53" → "rua t 53", "br153" → "br 153"); juntos ("w 3 sul" → "w3 sul"); e sem o bloco e o conjunto
+      (`BUILDING_WORDS`: "scs quadra 1 bloco a" → "scs quadra 1"). Cada texto passa por todos os passos até aqui e, se
+      nenhum deles acha nada, por "só a rua, na cidade";
+   3. uma palavra de cada vez (`search._one_word`, abaixo), em cada leitura;
+   4. só a rua, na cidade, com uma palavra trocada (`search._address` com `swap`), em cada leitura.
+
+   **Só a rua, na cidade.** É o que acha o endereço de um recibo, de um cadastro ou de uma mensagem, com o complemento e
+   um bairro que o pacote não conhece, ou que fica longe da rua: "Av. Anhanguera, 5000, bloco B, apto 101 - Jardim Tal,
+   Goiânia".
+   - **A cidade** é o nome de município mais comprido no fim do texto. Sem ela, e com a posição, a do registro do pacote
+     mais perto dela (`search._municipality_at`: no quadrado dela e, sem nenhum, nos 8 em volta), a não ser que o texto
+     acabe com um lugar de fora (`search.other_place`): a sigla de outro estado, ou o nome de uma cidade do país sem um
+     tipo de bairro antes (`DISTRICT_TYPES`) e que não seja, no pacote, um bairro dessa cidade. Os nomes das cidades do
+     país são os da base (`cities`, em `search.search`). "Rua Augusta, 500, Consolação, São Paulo", de quem está em
+     Goiânia, não é a Rua Augusta de Goiânia. Sem cidade nenhuma, nada.
+   - Nada também para o km de uma estrada (passo 8), se o texto não começa com um tipo de rua de cidade (`CITY_TYPES`): a
+     estrada inteira não diz onde. O tipo repetido ("rua rua do cruzeiro") vale uma vez.
+   - **Os pedaços** do texto que podem ser a rua (`search.street_parts`), do mais comprido ao mais curto. Da última
+     palavra à segunda: até um número, que fica como número da casa ("rua x 50 predio azul" → "rua x n 50"), se a palavra
+     antes dele não é de complemento; e o que vem antes da primeira vírgula ou travessão do texto digitado, de um "s/n",
+     de um zero ou de uma palavra que só vem depois da rua (`AFTER_STREET`: "setor", "jardim", "apto", "centro"...). Cada
+     um tem de ter mais que o tipo da rua.
+   - Procure cada pedaço, com a cidade e as palavras inteiras já corrigidas (passo 1), nos passos 8 e 9, com até
+     `DISTRICT_ROWS` (50) resultados, a partir do bairro citado, se o pacote o conhece, ou da posição. Ficam as ruas e
+     estradas dessa cidade em que `search.street_cover` dá o mesmo tipo e pelo menos `STREET_COVER` (2/3): todas as
+     palavras digitadas estão no nome, e a primeira é a primeira dele. "Avenida Brasil" não é a Avenida Jaime Brasil, nem
+     "Rua Geral", a Rua Geraldo Melo. Ordem: o nome inteiro primeiro; a que tem o número da casa; a mais perto do bairro
+     citado; a ordem em que vieram. Vale o primeiro pedaço que acha.
+   - Sem nada, os mesmos pedaços **sem o tipo e sem o título** (`TITLES`), para a "Avenida Doutor X" que o mapa chama de
+     Rua X: só os que têm uma palavra de mais de 3 letras que não está em `NAME_NUMBER_WORDS` ("rua 10" não é a Avenida
+     10), e só as ruas de um tipo de `SWAPPED_TYPES` com o nome inteiro na busca.
+   - Sem nada, se o texto não começa com o tipo de uma rua, **o lugar** (`cls = 'place'`, menos o município) dessa cidade
+     com exatamente esse nome, sem o que se escreve antes dele (`PLACE_TYPES`): "Povoado Terra Nova, s/n".
+   - Com `swap` (o item 4 da lista): só o pedaço mais curto, com uma palavra trocada, como abaixo. Se o nome tem uma
+     palavra só, ela precisa de `ALONE_LETTERS` (6) letras ou mais, e a troca, de um erro só: "rua nova" não é a Rua Nove.
+   - **Com vários pacotes**, se algum reconhece a cidade do fim, só os que a reconhecem. Se nenhum, os que têm registros
+     em volta da posição, com os municípios da base e dos outros pacotes em `cities`.
+
+   **Uma palavra de cada vez.** Troque só uma palavra e mantenha as outras como na primeira tentativa (já corrigidas).
+   Para cada palavra só de letras que não está nas tabelas de busca, as candidatas são as do passo 1, menos ela mesma e a
+   que já a substituiu, até `one_word_neighbours` (3) por palavra; aqui uma palavra de 3 letras também entra, e só pode
+   ganhar uma letra. Num texto com número de casa, não troque por uma palavra de `category`, que sairia do texto:
+   "campinas" virava "camping". Junte as de todas as palavras na ordem (menos erros, mais comum, mais perto do começo do
+   texto) e pare na primeira busca que acha algo, em `one_word_tries` (12) no máximo. É a busca do passo 8, sem os outros
+   passos deste item.
 
 8. **As consultas:** uma `MATCH` por combinação de alternativas (o gerador limita a 16), cada uma só com termos
    separados por espaço, que o FTS junta com AND. **Não use `OR` nem parênteses dentro de uma `MATCH`**: a precedência
@@ -214,7 +264,8 @@ primeiro. As 31 com CEP ([`CEP.md`](CEP.md)) passam nos bancos da geração 2026
 As 112 com número ou erro de digitação
 ([`CONFORMIDADE.md`](CONFORMIDADE.md#casos-levados-às-travas)) são o primeiro resultado nas gerações 2026-11-10-c17dff60
 e 2026-12-08-ce43353d. As 3 de km de rodovia passam em 2026-12-25: as duas de Goiás numa geração de DF e GO, e a de
-São Paulo no banco de 2026-12-08 com os marcos.
+São Paulo no banco de 2026-12-08 com os marcos. As 24 de endereço inteiro passam nos bancos de 2026-12-08, em que a
+busca daquela geração achava 4.
 
 Quem porta a busca para outra linguagem confere o porte com o conjunto de conformidade de cada release (as funções
 puras, centenas de buscas nas 27 UFs e o "que rua é esta?", com a saída da referência): [`CONFORMIDADE.md`](CONFORMIDADE.md).

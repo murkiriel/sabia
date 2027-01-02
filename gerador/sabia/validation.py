@@ -36,7 +36,7 @@ CLASSES = ("place", "street", "road", "poi", "postal_code")
 # O OpenStreetMap muda entre duas gerações sem nada estar quebrado: em três semanas de 2026-12, a "Avenida Brasil" de
 # Anápolis virou "Avenida Brasil Sul", e a busca que a esperava falhou no mesmo lugar. Até estes limites, a busca que
 # falha é aviso. Acima deles, trava: uma fonte que sumiu ou uma regra errada derruba várias de uma vez.
-MAX_MISSED = 0.02         # das buscas da geração (8 das 413)
+MAX_MISSED = 0.02         # das buscas da geração (8 das 437)
 MAX_MISSED_STATE = 0.04   # das buscas do estado, ou MIN_MISSED_STATE
 MIN_MISSED_STATE = 2
 # O que vem de cadastro não muda sozinho: a busca de município, de CEP ou de km de rodovia que falha trava sempre.

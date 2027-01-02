@@ -88,9 +88,9 @@ class SearchGateTest(unittest.TestCase):
             self.assertTrue(any(c.get("kind") == "postal_code=street" for c in mine), uf)
             if uf != "DF":  # um número com o ponto dele (o DF quase não tem número de casa)
                 self.assertTrue([c for c in mine if "house_number" in c and "lat" in c], uf)
-        # os 168 de antes, os 99 da receita (docs/CONFORMIDADE.md), os 31 com CEP, os 3 de km e os 112 com número ou
-        # com erro de digitação
-        self.assertGreaterEqual(len(cases), 413)
+        # os 168 de antes, os 99 da receita (docs/CONFORMIDADE.md), os 31 com CEP, os 3 de km, os 112 com número ou
+        # com erro de digitação e os 24 de endereço inteiro
+        self.assertGreaterEqual(len(cases), 437)
         self.assertEqual(len(cases), len({(c["uf"], c["query"], tuple(c.get("near", ()))) for c in cases}))
         self.assertGreaterEqual(len([c for c in cases if "near" in c]), 10)
         for c in cases:

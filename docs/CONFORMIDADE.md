@@ -63,8 +63,12 @@ plataforma: a diferença vira aviso, não falha. Os resultados são valores JSON
 | `house_number_in` | `words` | `{"number", "words"}` ou `null` | `search.house_number_in` |
 | `letter_number` | `words` | `[as palavras com "n" antes do último número, a letra que vem antes dele]`; `[[], ""]` se não vem uma letra solta | `search.letter_number` |
 | `block_in` | `words` | a quadra citada, como `street_block` a grava (`"12a"`), ou `""` | `search.block_in` |
-| `address_forms` | `words` | as palavras com o endereço como a busca o lê: sem o "s/n", quadra e lote separados do valor, a letra junto do número | `search.address_forms` |
+| `address_forms` | `words`, `short` | as palavras com o endereço como a busca o lê: sem o "s/n" e o andar, quadra e lote separados do valor, a letra junto do número; com `short`, também "q 12" e "l 5" | `search.address_forms` |
 | `looser` | `words` | os textos a procurar, em ordem, quando o inteiro não acha nada (lista de listas) | `search.looser` |
+| `other_forms` | `words` | os textos com a letra e o número de outro jeito (lista de listas) | `search.other_forms` |
+| `street_parts` | `words` (sem a cidade), `first` (palavras antes da primeira vírgula) | os pedaços que podem ser só a rua, do mais comprido ao mais curto (lista de listas) | `search.street_parts` |
+| `street_cover` | `street` (palavras), `name` | `[quanto do nome a busca traz, 0 a 1; o tipo é o mesmo?]` | `search.street_cover` (com `rules`) |
+| `other_place` | `words`, `uf`, `cities` (nomes dobrados) | a sigla de outro estado ou a cidade que o texto traz no fim, ou `""` | `search.other_place` |
 | `before_state` | `words`, `uf` | `[as palavras antes do estado, se é a sigla]`; `[[], false]` sem ele | `search.before_state` |
 | `options` | `word`, `last` | `[[termo, inteiro?], ...]`, na ordem | `_Rules.options` (com `rules`) |
 | `name_score` | `words`, `name`, `prefix_last` | 0 a 3 | `search.name_score` |
@@ -195,6 +199,7 @@ Os casos de busca vêm de duas fontes, nesta ordem (uma busca repetida, mesmo ba
 | `numero_casa_perto` | O mesmo endereço, certo e sem a cidade, da sede da capital ("avenida castelo branco 202") |
 | `numero_casa_interior` | O número par da regra do `numero_casa`, no município mais importante da UF depois da capital (o DF não tem) |
 | `sem_numero` | A rua do caso `rua`, escrita como num cadastro: "Avenida Anhanguera, s/n, Goiânia" |
+| `endereco_inteiro` | O primeiro `numero_casa` com um bairro que não existe, de três jeitos: com o complemento e a cidade ("avenida castelo branco 202, bloco B, apto 101 - Jardim Que Não Existe, Goiânia - GO"); sem vírgula nem cidade, da sede da capital; e com o tipo da rua trocado |
 | `rodovia` | A BR do município mais importante da UF que tem uma, com o município ("br-101 joinville") |
 | `quadra_lote` | Endereços por quadra e lote do DF e de GO, em que o número é do nome da quadra ou o lote não está no pacote |
 | `rua_e_bairro` | Em GO, a avenida que passa pelo bairro citado e tem o meio noutro ("avenida t 63 setor bueno goiania"), também com o número e o endereço inteiro |
@@ -239,6 +244,12 @@ Em 2026-12-25 entraram mais 112, escritos à mão, de 3 a 11 por UF, e o `buscas
 O erro é sempre de letra trocada de lugar, a mais ou a menos, que não existe em nome nenhum. "Barrozo" e "Dumond" são
 erros mais comuns, mas também são sobrenomes: um lugar novo com esse nome faria a busca deixar de corrigir, e a trava
 cairia sem defeito. Os 112 estão em 1º lugar nas gerações 2026-11-10-c17dff60 e 2026-12-08-ce43353d.
+
+Em 2027-01-02 entraram mais 24, e o `buscas.json` foi para 437: o endereço inteiro, com o complemento e, na metade, um
+bairro que não existe ("Avenida Marcelino Pires, 1649, sala 5 - Jardim Que Não Existe, Dourados - MS"), um em cada UF
+que já tinha uma busca com número sem erro de digitação (menos AC, DF e RO). A rua com o número tem de vir em 1º lugar,
+no mesmo ponto da busca simples dela. A busca da geração 2026-12-08-ce43353d acha 4 dos 24
+([D28](DECISOES.md)).
 
 ## O conjunto da geração 2026-11-10-c17dff60
 

@@ -55,9 +55,9 @@ busca entram na geração seguinte (a publicada não os tem).
 
 ## Quanto acerta
 
-**Buscas de conferência.** 413 buscas escritas à mão, 10 ou mais por estado, com o resultado esperado. No ensaio de
-2026-12-28: 413 certas, e o certo vem quase sempre em primeiro (MRR 0,992, a média de 1 dividido pela posição). São
-escolhidas por nós e servem de trava: não são uma amostra do que as pessoas digitam.
+**Buscas de conferência.** 437 buscas escritas à mão, 10 ou mais por estado, com o resultado esperado. Nos pacotes do
+ensaio de 2026-12-28: 437 certas, e o certo vem quase sempre em primeiro (MRR 0,992, a média de 1 dividido pela posição).
+São escolhidas por nós e servem de trava: não são uma amostra do que as pessoas digitam.
 
 **Nomes sorteados, com e sem erro de digitação.** 800 nomes sorteados dos pacotes dos 27 estados (200 cidades, 200
 ruas, 200 bairros, 200 lugares), buscados com a busca de referência. "Achou" é o nome entre os 10 primeiros. As duas
@@ -86,6 +86,33 @@ roda quando nada se achou: nessas buscas, em Python num computador, acrescenta 6
 código atual, 69,2% e 78%. Parte do ganho depende de quem consome seguir as regras novas
 ([`CONSUMO.md`](CONSUMO.md)): só com os pacotes novos, sem elas, ficam em 53,9% e 70%.
 
+### Endereço de cadastro, inteiro
+
+Como vem num cadastro, num recibo ou numa mensagem: "RUA X, 100, LOJA 2, CENTRO, ANÁPOLIS - GO". São 1.296 endereços
+sorteados, 48 por estado, dos postos da ANP e das unidades de saúde do CNES, escritos por quem os cadastrou, contra a
+coordenada do próprio cadastro. Medido em 2027-01-02 nos pacotes publicados, com a busca da geração publicada e com a
+atual ([`DECISOES.md`](DECISOES.md), D27 e D28). As distâncias são as do primeiro resultado:
+
+| Tipo | Sem resposta | A até 300 m | A até 1 km |
+|---|---:|---:|---:|
+| Posto com complemento (324) | 94,1% → 23,8% | 3,7% → 42,0% | 5,2% → 61,7% |
+| Posto sem complemento (324) | 60,5% → 18,2% | 30,2% → 52,5% | 35,8% → 68,2% |
+| Saúde, com número (324) | 46,6% → 13,9% | 34,0% → 50,0% | 43,5% → 67,6% |
+| Saúde, "S/N" (324) | 100,0% → 32,7% | 0,0% → 33,3% | 0,0% → 48,5% |
+| **Todos (1.296)** | **75,3% → 22,1%** | **17,0% → 44,4%** | **21,1% → 61,5%** |
+
+O cadastro também erra (o ponto na sede da cidade, o endereço antigo), então uma parte do que aparece longe está certa: a
+tabela serve para comparar as duas buscas, não como taxa de acerto. Dos 287 que seguem sem resposta, 267 são de uma rua
+que o pacote não tem naquela cidade com aquele nome. Para repetir:
+`python scripts/measure_addresses.py --dbs PASTA --raw PASTA`.
+
+Os mesmos endereços digitados à mão, sem vírgula e sem a cidade, de quem está a 3 km dali ("rua x 100 centro", 320): com
+resposta, de 35% para 80%. Com a cidade de outro estado no fim, 3 dos 320 respondem (1 na busca publicada): a rua de
+mesmo nome perto de quem procura não serve.
+
+O que isso custa: nada nas buscas que já respondiam. Nas outras, que antes desistiam, a média em Python num computador vai
+de 0,17 para 0,23 s, e a pior, de 2,4 para cerca de 3,5 s (o aparelho não foi medido).
+
 ### Endereço como nos cadastros
 
 "Rua X, s/n", "Qd12 Lt5", "Q. 12, L. 5", "Quadra 12-A". Medido em 2027-01-02, nos mesmos pacotes, antes e depois de a
@@ -98,7 +125,7 @@ busca ler essas formas ([`CONSUMO.md`](CONSUMO.md), passo 7).
 | GO, 40 quadras com letra: "12-A", "12 A lote 5": no ponto da quadra | 0 ou 1 | 39 |
 | GO, 500 endereços com quadra e lote, com a localidade: até 100 m do endereço | 67,6% | 69,8% |
 
-Nenhuma das 413 buscas de conferência nem das 2.373 com os nomes sorteados mudou. Das 1.000 buscas de quadra e lote em
+Nenhuma das buscas de conferência nem das 2.373 com os nomes sorteados mudou. Das 1.000 buscas de quadra e lote em
 Goiás, 3 mudaram, e das 710 das formas acima, 16: todas de outra rua ("Rua 12-A" para quem pediu a "Rua 12, lote 5-A")
 para a pedida. Fica de fora: num "Lt 5/6" ou "n 50" o número que sobra continua valendo como o da casa.
 

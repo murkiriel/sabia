@@ -34,6 +34,9 @@ ficou.
 | D23 | O estado no fim da busca (2026-12-28) | "Campina Grande - PB" é a cidade: o estado do pacote, depois de um lugar, não é palavra a procurar |
 | D24 | A rua perto do bairro citado (2026-12-28) | Sem nada com o bairro digitado, a rua a até 1 km dele: "avenida t 63 setor bueno" |
 | D25 | A rua com nome de letra (2026-12-28) | Sem nada, o número depois de uma letra solta é o da casa: "rua b, 100" |
+| D26 | O ponto da quadra em Goiás (2027-01-02) | A busca com quadra e lote vai para o ponto da quadra na rua, e não para o meio dela |
+| D27 | O endereço escrito como nos cadastros (2027-01-02) | "s/n", "Qd12 Lt5", "Q. 12, L. 5", "12-A", "2º andar" e "fundos" se leem |
+| D28 | O endereço inteiro (2027-01-02) | Sem nada, só a rua, com o número, na cidade: o complemento e o bairro que o pacote não conhece saem da conta |
 
 ## D1: repositório público
 
@@ -444,7 +447,7 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   | 1.500 m | 66,5% | 2,5% | 31,0% |
   | 2.000 m | 66,6% | 2,7% | 30,7% |
 
-- **O que falta.** A avenida comprida citada com um bairro a mais de 1 km dela não se acha com ele.
+- **O que faltava.** A avenida comprida citada com um bairro a mais de 1 km dela não se achava com ele: D28.
 
 ## D25: a rua com nome de letra (2026-12-28)
 
@@ -488,8 +491,39 @@ lugar errado, e "não sei" é melhor**. Só entra o km que uma segunda fonte, al
   busca exige como palavras. O mesmo com "qd12", "q. 12, l. 5" e a letra depois do número ("quadra 12-A").
 - **A regra** (`search.address_forms`, [`CONSUMO.md`](CONSUMO.md), passo 7). Só quando o texto inteiro não acha nada,
   como o lote e a quadra de D19: o que já respondia pela primeira tentativa não muda. Depois de "rua", "via" e afins,
-  a letra é o nome ("rua q 10").
+  a letra é o nome ("rua q 10"). Saem também o andar, "fundos", "térreo" e a letra depois do número da casa ("50-A").
+- **Duas leituras.** A quadra e o lote dados por uma letra só ("q 12", "l 5") vêm depois das formas que não deixam
+  dúvida, e o "l" só vale logo depois da quadra. Lido sempre como lote, "L2 Sul, Quadra 605", em Brasília, virava o lote
+  2 do Lago Sul, e "Caminho L2" e "Rua 1, Q. 12" pioravam: 228 de 3.312 buscas em ruas com esses nomes. Assim, 4 de 1.842
+  (todas numa rua que se chama "ERS-S/N"), contra 447 que melhoram.
+- **Palavras do endereço não são erro de digitação.** "Apto" não está em nome nenhum, e a correção fazia dele "alto" ou
+  "auto": "apto 101" deixava a busca sem nada em 183 de 307 endereços; agora, em 19.
 - **Medido** em [`QUALIDADE.md`](QUALIDADE.md#endereço-como-nos-cadastros).
+
+## D28: o endereço inteiro (2027-01-02)
+
+- **O que acontecia.** A busca exigia todas as palavras. O endereço de um cadastro, de um recibo ou de uma mensagem traz
+  o complemento, e o bairro escrito nele muitas vezes não é o do mapa: bastava um dos dois para não achar nada. Em 1.296
+  endereços sorteados de postos (ANP) e de unidades de saúde (CNES), nos 27 estados, 75% ficavam sem resposta.
+- **A regra** (`search._address`, [`CONSUMO.md`](CONSUMO.md), passo 7). Só quando nada mais achou: a rua, com o número, na
+  cidade do fim do texto, e, do que se corta, só o bairro conta, para a ordem. A rua tem de ser a pedida: todas as
+  palavras do nome digitado estão no dela, a começar pela primeira, e cobrem dois terços. Depois, a mesma com outro tipo
+  ou sem o título ("Avenida Doutor X", que o mapa chama de Rua X) e o povoado pelo nome.
+- **Nunca na cidade errada.** Sem a cidade no texto, vale a de quem procura, mas não se ele termina com a sigla de outro
+  estado ou com o nome de uma cidade do país. Sem essa trava, 251 de 320 endereços com a cidade de outro estado no fim
+  iam parar numa rua da cidade de quem procurava; com ela, 3, e nos 3 o nome é também o de um bairro dali. O preço são 6
+  de 263 respostas certas: um bairro que o pacote não tem, com o nome de uma cidade ("Bela Vista").
+- **Medido** em [`QUALIDADE.md`](QUALIDADE.md#endereço-de-cadastro-inteiro): sem resposta, de 75% para 22%; a rua certa em
+  primeiro, a até 1 km do ponto do cadastro, de 21% para 62%. Nada que já respondia mudou: nem as 413 buscas de
+  conferência, nem as 2.373 com nomes sorteados.
+- **O que falta é dado.** Dos 287 que continuam sem resposta, 267 (93%) são de uma rua que o pacote não tem, naquela
+  cidade, com todas as palavras do nome digitado: o mapa não a tem, ou a tem com outro nome ou outra grafia. Um quinto é
+  da zona rural. Procurar o bairro citado também entre os lugares do mapa, e não só nos de `district`, foi medido e não
+  melhorou nada.
+- **Junto com ela.** "Rua T53", "BR153", "W 3 Sul" e "Rua 09" passam a achar (`search.other_forms`).
+- **Para quem porta.** O formato dos pacotes não muda. Passos novos da busca, com `address_forms` (agora com `short`),
+  `other_forms`, `street_parts`, `street_cover` e `other_place` nas funções puras do conjunto de
+  [conformidade](CONFORMIDADE.md), e o caso `endereco_inteiro`.
 
 ## Medições (2026-10-01 a 2026-10-05)
 

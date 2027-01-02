@@ -602,7 +602,7 @@ class OneWordTest(unittest.TestCase):
         osm = OsmBuilder()
         # "moraes" é certo, mas "morais" é mais comum; "kenedy" é errado, mas existe (há uma rua escrita assim)
         for n, name in enumerate(("Rua Moraes Kennedy", "Rua Morais Um", "Rua Morais Dois", "Rua Morais Três",
-                                  "Rua Kenedy", "Rua Kennedy", "Rua Kennedy Filho")):
+                                  "Rua Kenedy", "Rua Kennedy", "Rua Kennedy Filho", "Rua Campinas", "Rua Campina")):
             osm.street((LAT - 0.01 * n, LNG), 300, name)
         data = osm_reader.read(osm.write(Path(cls._tmp.name) / "x.osm.pbf"))
         items = records.build(data, MUNICIPALITIES, ["GO"])
@@ -639,6 +639,13 @@ class OneWordTest(unittest.TestCase):
     def test_a_query_that_answers_is_not_touched(self):
         with mock.patch.object(search, "_one_word", side_effect=AssertionError("não devia rodar")):
             self.assertEqual(["Rua Kenedy"], self.names("rua kenedy"))
+
+    def test_an_address_does_not_lose_a_word_to_a_category(self):
+        """"camping" é categoria e sairia do texto: a rua responderia sem a cidade que se pediu."""
+        rules = search._Rules(self.db)
+        self.assertIn("camping", [w for *_, w in rules.neighbours("campinas", False)])
+        self.assertEqual([], self.names("rua kennedy 50 campinas"))
+        self.assertEqual(["Rua Moraes Kennedy"], self.names("rua moraes kenedy 50"))
 
     def test_the_number_of_searches_is_bounded(self):
         calls = []
@@ -720,7 +727,7 @@ class AddressFormsTest(unittest.TestCase):
             self.assertEqual((name, None), self.first(query), query)
 
     def test_what_already_answers_does_not_change(self):
-        with mock.patch.object(search, "address_forms", side_effect=list):
+        with mock.patch.object(search, "address_forms", side_effect=lambda words, short=True: list(words)):
             before = [self.first(q) for q in ("rua alfa goiania", "rua q", "rua alfa quadra 12")]
         self.assertEqual(before, [self.first(q) for q in ("rua alfa goiania", "rua q", "rua alfa quadra 12")])
 
@@ -730,6 +737,210 @@ class AddressFormsTest(unittest.TestCase):
         self.assertEqual(["rua x"], steps("rua x s n"))
         self.assertEqual(["rua x quadra 12 lote 5", "rua x quadra 12 n 5", "rua x quadra 12", "rua x"],
                          steps("rua x q 12 l 5"))
+        # o "l" é lote só depois da quadra, e o que é certo sai antes do que se supõe: a L2 Sul não é o lote 2
+        self.assertEqual(["l2 sul"], steps("l2 sul quadra 605"))
+        self.assertEqual("l2 sul", steps("quadra 605 l2 sul")[0])
+
+    def test_the_rest_of_the_complement(self):
+        def forms(query):
+            return " ".join(search.address_forms(query.split()))
+        for text in ("rua alfa 50 fundos", "rua alfa 50 terreo", "rua alfa 50 2o andar", "rua alfa 50 12 andar",
+                     "rua alfa 50 a"):
+            self.assertEqual("rua alfa 50", forms(text), text)
+        self.assertEqual("rua alfa setor bueno", forms("rua alfa bairro setor bueno"))
+        for text in ("rua 50 a", "avenida t 63 a", "rua fundos", "rua alfa andar 2", "rua alfa bairro", "rua b 10 a"):
+            self.assertEqual(text, forms(text), text)
+
+
+class WholeAddressTest(unittest.TestCase):
+    """O endereço inteiro, como vem num cadastro, num recibo ou numa mensagem: o complemento e o bairro que o pacote não
+    conhece faziam a busca não achar nada (docs/DECISOES.md, D28)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        folder = Path(cls._tmp.name)
+        osm = OsmBuilder()
+        osm.multipolygon([(LAT, LNG), (LAT, LNG + 0.01), (LAT + 0.01, LNG + 0.01), (LAT + 0.01, LNG)], place="suburb",
+                         name="Setor Bueno")
+        names = ("Avenida Anhanguera", "Rua Santos Dumont", "Rua Vereador Floriano Stein", "Rua Geraldo Melo",
+                 "Avenida Jaime Brasil", "Rua Nova do Moinho", "Rua T-53", "Rua 9", "W3 Sul", "SCS Quadra 1",
+                 "Rua Alto da Serra", "Avenida Presidente Getúlio Vargas", "Rodovia dos Romeiros",
+                 "Avenida Centenário", "Rua Centenaria da Paz Norte", "Rua Mangueira", "Rua Mangabeira Alta Norte")
+        cls.places = {name: (LAT + 0.05 + 0.003 * n, LNG) for n, name in enumerate(names)}
+        for name, start in cls.places.items():
+            osm.street(start, 400, name)
+        osm.street((LAT + 0.03, LNG), 300, "Rua Curitiba")    # a 3 km do Setor Bueno; a outra, a 7 km
+        osm.street((LAT + 0.07, LNG + 0.05), 300, "Rua Curitiba", highway="primary")
+        osm.street((-16.3, -48.95), 300, "Rua Amazonas")      # em Anápolis
+        osm.node(LAT + 0.1, LNG + 0.1, place="village", name="Terra Nova")
+        data = osm_reader.read(osm.write(folder / "x.osm.pbf"))
+        items = records.build(data, MUNICIPALITIES, ["GO"])
+        found = districts.build(data, MUNICIPALITIES, ["GO"])
+        districts.assign(items, found)
+        avenue = next(i for i in items["GO"] if i.name == "Avenida Anhanguera")
+        lat, lng = cls.places["Avenida Anhanguera"]
+        avenue.numbers = [(0, 0, 2, lat, lng), (0, 0, 400, lat, lng + 0.004)]
+        cls.path = folder / "sabia-GO.sqlite"
+        database.write_state(cls.path, "GO", items["GO"], found["GO"], street_lines.build(items["GO"], data),
+                             MUNICIPALITIES, {"build_id": "x", "osm_timestamp": "y", "uf": "GO"})
+        cls.db = sqlite3.connect(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+        cls._tmp.cleanup()
+
+    def first(self, query, near=None):
+        found = search.search(self.db, query, near=near)
+        return (found[0].name, found[0].house_number) if found else None
+
+    def test_the_complement_and_an_unknown_district_leave(self):
+        for rest in ("", ", apto 101", ", bloco B", ", bloco B, apto 101", ", fundos", ", térreo", ", 2º andar",
+                     ", sala 5", ", Ed. Solar das Flores, apto 101", ", esquina com a Rua 3"):
+            for district in ("", ", Jardim Que Não Existe", " - Setor Bueno", ", Bairro Centro"):
+                query = f"Av. Anhanguera, 50{rest}{district}, Goiânia - GO"
+                self.assertEqual(("Avenida Anhanguera", 50), self.first(query), query)
+        for query in ("avenida anhanguera 50 jardim que nao existe goiania", "Av. Anhanguera, 50-A, Goiânia",
+                      "avenida anhanguera 50 predio azul goiania", "Av. Anhanguera, 0050, Centro, Goiânia"):
+            self.assertEqual(("Avenida Anhanguera", 50), self.first(query), query)
+        for query in ("Av. Anhanguera, s/n, Jardim Que Não Existe, Goiânia", "Av. Anhanguera, 0, Centro, Goiânia",
+                      "Av. Anhanguera - Que Não Existe, Goiânia", "avenida anhanguera jardim que nao existe goiania"):
+            self.assertEqual(("Avenida Anhanguera", None), self.first(query), query)
+
+    def test_without_the_city_it_is_the_one_of_the_position(self):
+        query = "avenida anhanguera 50 jardim que nao existe"
+        self.assertEqual(("Avenida Anhanguera", 50), self.first(query, near=(LAT + 0.05, LNG)))
+        self.assertIsNone(self.first(query), "sem a cidade nem a posição, o que sobra pode ser outra cidade")
+        self.assertIsNone(self.first(query, near=(-16.3, -48.95)), "Anápolis não tem essa avenida")
+        self.assertIsNone(self.first(query, near=(-10.0, -60.0)), "nada do pacote em volta")
+
+    def test_the_city_of_the_position_is_not_the_one_of_another_state(self):
+        """Quem está em Goiânia e pede a rua de São Paulo não pode ir parar na de Goiânia."""
+        near = (LAT + 0.05, LNG)
+        street = "Rua Santos Dumont, 50, Centro"
+        self.assertEqual(("Rua Santos Dumont", None), self.first(f"{street}, Cantinho", near=near))
+        for end in ("São Paulo - SP", "São Paulo, SP, Brasil", "Planaltina - DF"):
+            self.assertIsNone(self.first(f"{street}, {end}", near=near), end)
+        # sem a sigla, só quem conhece as cidades do país sabe
+        cities = {"sao paulo", "goiania"}
+        self.assertEqual([], search.search(self.db, f"{street}, São Paulo", near=near, cities=cities))
+        self.assertEqual([], search.search(self.db, f"{street}, São Paulo, Brasil", near=near, cities=cities))
+        self.assertEqual("Rua Santos Dumont", search.search(self.db, f"{street}, Cantinho, Goiânia",
+                                                            near=near, cities=cities)[0].name)
+        # o bairro que tem o nome de uma cidade: o do pacote, e o que o tipo diz que é bairro
+        for district in ("Cantinho", "Setor Bueno", "Bueno", "Vila Esperança"):
+            found = search.search(self.db, f"{street}, {district}", near=near, cities={"bueno", "esperanca"})
+            self.assertEqual("Rua Santos Dumont", found[0].name, district)
+        self.assertEqual([], search.search(self.db, f"{street}, Esperança", near=near, cities={"bueno", "esperanca"}))
+
+    def test_a_city_of_another_state_is_not_dropped(self):
+        for query in ("Rua Santos Dumont, 50, Centro, São Paulo - SP", "rua santos dumont 50 centro sao paulo"):
+            self.assertIsNone(self.first(query), query)
+        self.assertIsNone(self.first("Rua Amazonas, 50, Centro, Goiânia"), "a rua é de Anápolis")
+
+    def test_the_name_has_to_be_the_one_typed(self):
+        for street in ("Rua Geral", "Avenida Brasil", "Rua Nova", "Rua Melo", "Rua Santos", "Praça Santos Dumont",
+                       "Avenida 9", "Rodovia dos Romeiros km 5"):
+            query = f"{street}, 50, Jardim Que Não Existe, Goiânia"
+            self.assertIsNone(self.first(query), query)
+
+    def test_the_kind_and_the_title_may_change(self):
+        for street, name in (("Avenida Santos Dumont", "Rua Santos Dumont"),
+                             ("Rua Professor Santos Dumont", "Rua Santos Dumont"),
+                             ("Rua Rua Santos Dumont", "Rua Santos Dumont"), ("Santos Dumont", "Rua Santos Dumont"),
+                             ("Rua Floriano Stein", "Rua Vereador Floriano Stein"),
+                             ("Av. Floriano Stein", "Rua Vereador Floriano Stein"),
+                             ("Av. Presidente Vargas", "Avenida Presidente Getúlio Vargas")):
+            query = f"{street}, 50, Jardim Que Não Existe, Goiânia"
+            self.assertEqual((name, None), self.first(query), query)
+
+    def test_one_word_written_another_way(self):
+        rest = "50, Jardim Que Não Existe, Goiânia"
+        for street, name in (("Rua Floriano Steim", "Rua Vereador Floriano Stein"),
+                             ("Avenida Centenaria", "Avenida Centenário")):
+            self.assertEqual((name, None), self.first(f"{street}, {rest}"), street)
+        # sozinhas no nome: a curta e a que está a dois erros são outra palavra
+        for street in ("Rua Nova", "Rua Mangabeira"):
+            self.assertIsNone(self.first(f"{street}, {rest}"), street)
+
+    def test_odd_texts_find_nothing_and_do_not_break(self):
+        for text in ("", " ", ",", "-", "s/n", "n", "0", "00", "de", "rua", "rua, 50", "rua rua rua", "rua 0", "andar",
+                     "fundos", "povoado,", "bloco b", "dr 5", "rua dr", "q 12", "l 5", "1 2 3 4 5", "\N{ROCKET}",
+                     "rua \N{ROCKET} 50", "rua* 50", '"', "rua " * 20):
+            for near in (None, (LAT, LNG), (0.0, 0.0)):
+                found = search.search(self.db, text, near=near)
+                self.assertIsInstance(found, list, (text, near))
+        for near in (None, (LAT, LNG)):
+            self.assertEqual([], search.search(self.db, "", near=near))
+
+    def test_the_nearest_to_the_cited_district_first(self):
+        """As duas ficam a mais de 1 km dele: vem antes a mais perto, e não a mais importante."""
+        found = search.search(self.db, "Rua Curitiba, 50 - Setor Bueno, Goiânia", near=(LAT + 0.07, LNG + 0.05))
+        self.assertEqual(2, len(found))
+        self.assertLess(found[0].lat, found[1].lat)
+        self.assertGreater(found[0].distance_m, found[1].distance_m, "a distância é de quem procura")
+
+    def test_a_village_after_its_kind(self):
+        for query in ("Povoado Terra Nova, s/n, Zona Rural, Goiânia", "povoado terra nova goiania",
+                      "Comunidade Terra Nova, S/N - Rural, Goiânia", "Terra Nova, s/n, Goiânia"):
+            self.assertEqual(("Terra Nova", None), self.first(query), query)
+
+    def test_the_letter_and_the_number_another_way(self):
+        for query, name in (("rua t53", "Rua T-53"), ("rua t53 goiania", "Rua T-53"), ("rua 09 goiania", "Rua 9"),
+                            ("w-3 sul", "W3 Sul"), ("scs quadra 1 bloco a", "SCS Quadra 1"),
+                            ("Rua T53, 50, Jardim Que Não Existe, Goiânia", "Rua T-53"),
+                            ("Rua 09, 50, Jardim Que Não Existe, Goiânia", "Rua 9")):
+            self.assertEqual((name, None), self.first(query), query)
+
+    def test_the_words_of_an_address_are_not_typos(self):
+        """"apto" não está em nome nenhum: virava "alto", da Rua Alto da Serra, e deixava de ser o apartamento."""
+        self.assertEqual("avenida anhanguera 50 alto 101 goiania",
+                         search.corrected(self.db, "avenida anhanguera 50 apto 101 goiania"))
+        self.assertEqual(("Avenida Anhanguera", 50), self.first("avenida anhanguera 50 apto 101"))
+
+    def test_street_parts(self):
+        def parts(text, first=0):
+            return [" ".join(p) for p in search.street_parts(text.split(), first)]
+        self.assertEqual(["rua x n 50"], parts("rua x 50 predio azul"))
+        self.assertEqual(["rua x n 50"], parts("rua x n 050a"))
+        self.assertEqual(["rua x 50", "rua x n 50"], parts("rua x 50 bloco 2"))
+        self.assertEqual(["rua x 50", "rua x n 50", "rua x"], parts("rua x 50 jardim y", 2))
+        self.assertEqual(["rua 7 de setembro n 50"], parts("rua 7 de setembro 50"))
+        self.assertEqual(["rua x s n", "rua x"], parts("rua x s n centro"))
+        self.assertEqual(["rua x"], parts("rua x 00"))
+        for text in ("rua x", "rua 10", "rua jardim y", "rua", ""):
+            self.assertEqual([], parts(text), text)
+
+    def test_other_forms(self):
+        def forms(text):
+            return [" ".join(f) for f in search.other_forms(text.split())]
+        self.assertEqual(["rua 9 0"], forms("rua 09 0"))
+        self.assertEqual(["rua t 53"], forms("rua t53"))
+        self.assertEqual(["w3 sul"], forms("w 3 sul"))
+        self.assertEqual(["br 153 km 5"], forms("br153 km5"))
+        self.assertEqual(["sqs 308"], forms("sqs 308 bloco b"))
+        for text in ("rua 10", "rua x n 50", "quadra 12 e 13", "conjunto habitacional", "bloco b"):
+            self.assertEqual([], forms(text), text)
+
+    def test_street_cover(self):
+        rules = search._Rules(self.db)
+        for street, name, cover in (("rua santos dumont", "Rua Santos Dumont", (1.0, True)),
+                                    ("avenida santos dumont", "Rua Santos Dumont", (1.0, False)),
+                                    ("av santos dumont", "Avenida Santos Dumont", (1.0, True)),
+                                    ("santos dumont", "Rua Santos Dumont", (1.0, True)),
+                                    ("rua dr jose melo", "Rua Doutor José de Melo", (1.0, True)),
+                                    ("rua jose melo", "Rua Doutor José de Melo", (1.0, True)),
+                                    ("rua jose melo", "Rua José Maria de Melo", (2 / 3, True)),
+                                    ("rua desemb silva barros", "Rua Desembargador Silva Barros", (1.0, True)),
+                                    ("rua 25 de marco", "Rua Vinte e Cinco de Março", (1.0, True)),
+                                    ("rua geral", "Rua Geraldo Melo", (0.0, False)),
+                                    ("avenida brasil", "Avenida Jaime Brasil", (0.0, False)),
+                                    ("rua jose lima", "Rua José de Melo", (0.0, False)),
+                                    ("rua", "Rua José de Melo", (0.0, False))):
+            found = search.street_cover(rules, street.split(), name)
+            self.assertAlmostEqual(cover[0], found[0], 6, f"{street} x {name}")
+            self.assertEqual(cover[1], found[1], f"{street} x {name}")
 
 
 class WhichStreetTest(unittest.TestCase):
@@ -1041,7 +1252,9 @@ class AroundDistrictTest(unittest.TestCase):
             self.assertEqual(["Avenida T-63, Jardim América, Goiânia"], self.labels(query), query)
         self.assertEqual(["Avenida T-63, 102, Jardim América, Goiânia"],
                          self.labels("Avenida T-63, 102 - Setor Bueno, Goiânia - GO"))
-        self.assertEqual([], self.labels("Avenida T-63, 3800 - Setor Bueno, Goiânia"), "o número é longe dali")
+        # o número é longe do bairro: não é ele que acha, é a rua na cidade (WholeAddressTest)
+        self.assertEqual(["Avenida T-63, 3800, Jardim América, Goiânia"],
+                         self.labels("Avenida T-63, 3800 - Setor Bueno, Goiânia"))
 
     def test_the_place_of_the_street_is_the_one_near_the_district(self):
         """Quem diz o bairro quer a avenida ali, e não no meio dela, a 2 km. Com o número, o ponto é o dele."""
@@ -1061,7 +1274,8 @@ class AroundDistrictTest(unittest.TestCase):
                          self.labels("avenida t 63 102 13 de julho goiania"))
 
     def test_only_what_is_near_the_district(self):
-        self.assertEqual([], self.labels("rua das acacias setor bueno goiania"))
+        with mock.patch.object(search, "_address", return_value=[]):
+            self.assertEqual([], self.labels("rua das acacias setor bueno goiania"))
         self.assertEqual(["Rua Curitiba, Goiânia"], self.labels("rua curitiba setor bueno goiania"))
 
     def test_the_district_of_the_cited_city(self):

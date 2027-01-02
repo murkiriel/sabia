@@ -310,6 +310,12 @@ def constants_section() -> Dict[str, Any]:
         "one_word_neighbours": search.ONE_WORD_NEIGHBOURS, "one_word_tries": search.ONE_WORD_TRIES,
         "block_words": sorted(search.BLOCK_WORDS), "block_rows": search.BLOCK_ROWS,
         "no_number_marks": [list(mark) for mark in search.NO_NUMBER_MARKS], "naming_words": sorted(search.NAMING_WORDS),
+        "lot_words": sorted(search.LOT_WORDS), "building_words": sorted(search.BUILDING_WORDS),
+        "floor_words": sorted(search.FLOOR_WORDS), "city_types": sorted(search.CITY_TYPES),
+        "swapped_types": sorted(search.SWAPPED_TYPES), "street_types": sorted(search.STREET_TYPES),
+        "titles": sorted(search.TITLES), "after_street": sorted(search.AFTER_STREET),
+        "place_types": sorted(search.PLACE_TYPES), "district_types": sorted(search.DISTRICT_TYPES),
+        "street_cover": search.STREET_COVER, "alone_letters": search.ALONE_LETTERS,
     }
 
 
@@ -386,7 +392,29 @@ _ADDRESS_INPUTS = ["rua x s n goiania", "rua x s no bairro", "rua x sem numero",
                    "rua x qd12 lt5", "rua x q12 l5", "rua x q 12 l 5", "rua x quadra no 12 lote no 5",
                    "rua x quadra 12 a lote 5 a", "quadra 12 e lote 5", "quadra 12 n 50", "rua q 10", "rua s",
                    "rua s s n", "rua n 10", "rua sn 1", "rua l5", "via l 2 sul", "qr 425 conjunto 1 lote 14",
-                   "sqs 308 bloco b"]
+                   "sqs 308 bloco b", "l2 sul quadra 605", "quadra 605 l2 sul", "rua alfa 50 fundos",
+                   "rua alfa 50 2o andar apto 21", "rua alfa 50 12 andar", "rua alfa 50 a centro", "rua 50 a",
+                   "avenida t 63 a", "rua alfa bairro setor bueno", "rua alfa bairro"]
+_OTHER_FORM_INPUTS = ["rua 09 0", "rua t53", "w 3 sul", "br153 km5", "sqs 308 bloco b", "rua 10", "rua x n 50",
+                      "quadra 12 e 13", "rua t 09", "bloco b"]
+# (o endereço sem a cidade, as palavras antes da primeira vírgula)
+_STREET_PART_INPUTS = [("rua x 50 predio azul", 0), ("rua x n 050a", 0), ("rua x 50 bloco 2", 0),
+                       ("rua x 50 jardim y", 2), ("rua 7 de setembro 50", 0), ("rua x s n centro", 0), ("rua x 00", 0),
+                       ("rua x beltrano", 2), ("rua 10", 0), ("rua jardim y", 0), ("avenida t 63 1200 sala 5", 3),
+                       ("rua x quadra 5 lote 3 setor y", 0), ("jerusalem 599 jardim canaa", 1), ("", 0)]
+_STREET_COVER_INPUTS = [("rua santos dumont", "Rua Santos Dumont"), ("avenida santos dumont", "Rua Santos Dumont"),
+                        ("av santos dumont", "Avenida Santos Dumont"), ("santos dumont", "Rua Santos Dumont"),
+                        ("rua dr jose melo", "Rua Doutor José de Melo"), ("rua jose melo", "Rua Doutor José de Melo"),
+                        ("rua jose melo", "Rua José Maria de Melo"), ("rua 9", "Rua Nove"), ("rua 9", "Rua 9 A"),
+                        ("rua desemb silva barros", "Rua Desembargador Silva Barros"), ("rua", "Rua 10"),
+                        ("rua 25 de marco", "Rua Vinte e Cinco de Março"), ("rua geral", "Rua Geraldo Melo"),
+                        ("avenida brasil", "Avenida Jaime Brasil"), ("rua jose lima", "Rua José de Melo")]
+# (o texto, as cidades do país que o porte conhece), no pacote de Goiás
+_OTHER_PLACE_INPUTS = [("rua augusta 500 consolacao sao paulo", ("sao paulo", "goiania")),
+                       ("rua augusta 500 consolacao sao paulo", ()), ("rua augusta 500 sao paulo sp", ()),
+                       ("rua augusta 500 sao paulo sp brasil", ("sao paulo",)), ("rua augusta 500 go", ()),
+                       ("rua sao paulo 500 jardim y", ("sao paulo",)), ("rua x 50 vila esperanca", ("esperanca",)),
+                       ("rua x 50 centro esperanca", ("esperanca",)), ("rua augusta 500 brasil", ()), ("", ())]
 _CORRECT_INPUTS = [("goiana", False, False), ("goiana", False, True), ("otel", False, False),
                    ("anhagu", True, False), ("beuno", False, False), ("xyz", False, False), ("postp", True, False),
                    ("socorro", False, False), ("pirenopols", False, False), ("brasilai", False, False),
@@ -429,8 +457,18 @@ def unit_inputs() -> List[Dict[str, Any]]:
     for q in _BLOCK_INPUTS:
         add("block_in", {"words": q.split()})
     for q in _ADDRESS_INPUTS:
-        add("address_forms", {"words": q.split()})
+        add("address_forms", {"words": q.split(), "short": True})
         add("looser", {"words": q.split()})
+    for q in ("rua x q 12 l 5", "rua x q12 l5", "rua x qd12 lt5"):
+        add("address_forms", {"words": q.split(), "short": False})
+    for q in _OTHER_FORM_INPUTS:
+        add("other_forms", {"words": q.split()})
+    for q, first in _STREET_PART_INPUTS:
+        add("street_parts", {"words": q.split(), "first": first})
+    for street, name in _STREET_COVER_INPUTS:
+        add("street_cover", {"street": street.split(), "name": name})
+    for q, cities in _OTHER_PLACE_INPUTS:
+        add("other_place", {"words": q.split(), "uf": "GO", "cities": list(cities)})
     for text, uf in _STATE_INPUTS:
         add("before_state", {"words": text.split(), "uf": uf})
     for word, last in _OPTIONS_INPUTS:
@@ -524,9 +562,15 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
     if fn == "block_in":
         return search.block_in(a["words"])
     if fn == "address_forms":
-        return search.address_forms(a["words"])
+        return search.address_forms(a["words"], a["short"])
     if fn == "looser":
         return search.looser(a["words"])
+    if fn == "other_forms":
+        return search.other_forms(a["words"])
+    if fn == "street_parts":
+        return search.street_parts(a["words"], a["first"])
+    if fn == "other_place":
+        return search.other_place(a["words"], a["uf"], frozenset(a["cities"]))
     if fn == "before_state":
         return search.before_state(a["words"], a["uf"])
     if fn == "ladder_position":
@@ -558,6 +602,8 @@ def reference_unit(fn: str, args: Mapping[str, Any], rules_db: sqlite3.Connectio
         return search.name_cover(rules, a["words"], a["name"], a["prefix_last"])
     if fn == "name_hits":
         return search._name_hits(rules, a["words"], a["name"], a["last_word"])
+    if fn == "street_cover":
+        return search.street_cover(rules, a["street"], a["name"])
     if fn == "correct":
         return rules.correct(a["word"], a["prefix"], a["force"])
     if fn == "neighbours":
@@ -709,6 +755,18 @@ def _house_variants(case: Mapping[str, Any], city: str, near: Sequence[float]) -
     return wrong + [{"type": "numero_casa_perto", "query": address, "near": list(near)}]
 
 
+def _whole_addresses(case: Mapping[str, Any], city: str, uf: str, near: Sequence[float]) -> List[Dict[str, Any]]:
+    """O primeiro caso de `_house_case` como vem num recibo, com o complemento e um bairro que não existe: com a cidade;
+    sem ela, com a posição `near`; e com o tipo da rua trocado."""
+    address = case["query"][:-len(fold(city)) - 1]
+    kind, _, name = address.partition(" ")
+    other = "rua" if kind in ("avenida", "av") else "avenida"
+    return [{"type": "endereco_inteiro", **rest} for rest in (
+        {"query": f"{address}, bloco B, apto 101 - Jardim Que Não Existe, {city} - {uf}"},
+        {"query": f"{address} fundos jardim que nao existe", "near": list(near)},
+        {"query": f"{other} {name}, Jardim Que Não Existe, {city} - {uf}"})]
+
+
 def _finds_house(db, case: Mapping[str, Any]) -> bool:
     """A referência acha o número da casa? O caso em que ela não acha fica de fora: um porte não deve repetir o erro."""
     near = (case["near"][0], case["near"][1]) if "near" in case else None
@@ -765,6 +823,7 @@ def recipe_cases(db, uf: str) -> List[Dict[str, Any]]:
     out += house
     out += [{"type": "numero_casa_estado", "query": f"{c['query']} {uf.lower()}"} for c in house[:1]]
     out += [c for c in (_house_variants(house[0], capital, near) if house else []) if _finds_house(db, c)]
+    out += _whole_addresses(house[0], capital, uf, near) if house else []
     other = _one(db, "SELECT municipality, name FROM item WHERE kind = 'municipality' AND municipality != ? "
                      "ORDER BY rank DESC, id LIMIT 1", [code])
     out += [{**c, "type": "numero_casa_interior"} for c in (_house_case(db, *other)[:1] if other else [])]

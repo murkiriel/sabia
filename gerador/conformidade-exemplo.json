@@ -304,7 +304,213 @@
    "viela",
    "vila",
    "vl"
-  ]
+  ],
+  "lot_words": [
+   "casa",
+   "lote",
+   "lt"
+  ],
+  "building_words": [
+   "bl",
+   "bloco",
+   "cj",
+   "conj",
+   "conjunto"
+  ],
+  "floor_words": [
+   "fundos",
+   "sobreloja",
+   "terreo"
+  ],
+  "city_types": [
+   "al",
+   "alameda",
+   "av",
+   "avda",
+   "avenida",
+   "r",
+   "rua",
+   "trav",
+   "travessa",
+   "tv"
+  ],
+  "swapped_types": [
+   "al",
+   "alameda",
+   "av",
+   "avda",
+   "avenida",
+   "est",
+   "estr",
+   "estrada",
+   "r",
+   "rod",
+   "rodovia",
+   "rua",
+   "trav",
+   "travessa",
+   "tv",
+   "via"
+  ],
+  "street_types": [
+   "al",
+   "alameda",
+   "av",
+   "avda",
+   "avenida",
+   "beco",
+   "est",
+   "estr",
+   "estrada",
+   "ladeira",
+   "largo",
+   "pc",
+   "pca",
+   "praca",
+   "r",
+   "rod",
+   "rodovia",
+   "rua",
+   "trav",
+   "travessa",
+   "tv",
+   "via",
+   "viela"
+  ],
+  "titles": [
+   "almirante",
+   "brigadeiro",
+   "cap",
+   "capitao",
+   "cel",
+   "comandante",
+   "coronel",
+   "dep",
+   "deputado",
+   "des",
+   "desembargador",
+   "dom",
+   "dona",
+   "doutor",
+   "doutora",
+   "dr",
+   "dra",
+   "eng",
+   "engenheiro",
+   "frei",
+   "gal",
+   "gen",
+   "general",
+   "gov",
+   "governador",
+   "irma",
+   "madre",
+   "maj",
+   "major",
+   "mal",
+   "marechal",
+   "ministro",
+   "monsenhor",
+   "padre",
+   "pe",
+   "pref",
+   "prefeito",
+   "pres",
+   "presidente",
+   "prof",
+   "profa",
+   "professor",
+   "professora",
+   "sargento",
+   "sen",
+   "senador",
+   "sgt",
+   "ten",
+   "tenente",
+   "ver",
+   "vereador"
+  ],
+  "after_street": [
+   "andar",
+   "anexo",
+   "ap",
+   "apartamento",
+   "apt",
+   "apto",
+   "bairro",
+   "bl",
+   "bloco",
+   "box",
+   "casa",
+   "centro",
+   "cj",
+   "cond",
+   "condominio",
+   "conj",
+   "conjunto",
+   "distrito",
+   "ed",
+   "edif",
+   "edificio",
+   "esq",
+   "esquina",
+   "fundos",
+   "jardim",
+   "jd",
+   "lj",
+   "loja",
+   "lote",
+   "loteamento",
+   "lt",
+   "parque",
+   "pq",
+   "proximo",
+   "qd",
+   "quadra",
+   "res",
+   "residencial",
+   "sala",
+   "setor",
+   "sl",
+   "sobreloja",
+   "terreo",
+   "torre",
+   "un",
+   "unidade",
+   "vila",
+   "vl",
+   "zona"
+  ],
+  "place_types": [
+   "aldeia",
+   "assentamento",
+   "bairro",
+   "comunidade",
+   "distrito",
+   "fazenda",
+   "localidade",
+   "pov",
+   "povoado",
+   "sitio",
+   "vila"
+  ],
+  "district_types": [
+   "bairro",
+   "conj",
+   "conjunto",
+   "jardim",
+   "jd",
+   "loteamento",
+   "parque",
+   "pq",
+   "res",
+   "residencial",
+   "setor",
+   "vila",
+   "vl"
+  ],
+  "street_cover": 0.6666666666666666,
+  "alone_letters": 6
  },
  "rules": {
   "word_form": [
@@ -3206,7 +3412,8 @@
      "s",
      "n",
      "goiania"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3244,7 +3451,8 @@
      "s",
      "no",
      "bairro"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3281,7 +3489,8 @@
      "x",
      "sem",
      "numero"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3314,7 +3523,8 @@
      "rua",
      "x",
      "sn"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3349,7 +3559,8 @@
      "12",
      "s",
      "n"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3393,7 +3604,8 @@
      "x",
      "qd12",
      "lt5"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3453,7 +3665,8 @@
      "x",
      "q12",
      "l5"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3515,7 +3728,8 @@
      "12",
      "l",
      "5"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3581,7 +3795,8 @@
      "lote",
      "no",
      "5"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3649,7 +3864,8 @@
      "lote",
      "5",
      "a"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3706,7 +3922,8 @@
      "e",
      "lote",
      "5"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "quadra",
@@ -3755,7 +3972,8 @@
      "12",
      "n",
      "50"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "quadra",
@@ -3790,7 +4008,8 @@
      "rua",
      "q",
      "10"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3817,7 +4036,8 @@
     "words": [
      "rua",
      "s"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3844,7 +4064,8 @@
      "s",
      "s",
      "n"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3877,7 +4098,8 @@
      "rua",
      "n",
      "10"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3905,7 +4127,8 @@
      "rua",
      "sn",
      "1"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3932,7 +4155,8 @@
     "words": [
      "rua",
      "l5"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "rua",
@@ -3959,7 +4183,8 @@
      "l",
      "2",
      "sul"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "via",
@@ -3992,7 +4217,8 @@
      "1",
      "lote",
      "14"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "qr",
@@ -4042,7 +4268,8 @@
      "308",
      "bloco",
      "b"
-    ]
+    ],
+    "short": true
    },
    "expected": [
     "sqs",
@@ -4063,6 +4290,1355 @@
     ]
    },
    "expected": []
+  },
+  {
+   "id": "address_forms-22",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "l2",
+     "sul",
+     "quadra",
+     "605"
+    ],
+    "short": true
+   },
+   "expected": [
+    "l2",
+    "sul",
+    "quadra",
+    "605"
+   ]
+  },
+  {
+   "id": "looser-22",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "l2",
+     "sul",
+     "quadra",
+     "605"
+    ]
+   },
+   "expected": [
+    [
+     "l2",
+     "sul"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-23",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "quadra",
+     "605",
+     "l2",
+     "sul"
+    ],
+    "short": true
+   },
+   "expected": [
+    "quadra",
+    "605",
+    "lote",
+    "2",
+    "sul"
+   ]
+  },
+  {
+   "id": "looser-23",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "quadra",
+     "605",
+     "l2",
+     "sul"
+    ]
+   },
+   "expected": [
+    [
+     "l2",
+     "sul"
+    ],
+    [
+     "quadra",
+     "605",
+     "lote",
+     "2",
+     "sul"
+    ],
+    [
+     "quadra",
+     "605",
+     "n",
+     "2",
+     "sul"
+    ],
+    [
+     "quadra",
+     "605",
+     "sul"
+    ],
+    [
+     "sul"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-24",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "fundos"
+    ],
+    "short": true
+   },
+   "expected": [
+    "rua",
+    "alfa",
+    "50"
+   ]
+  },
+  {
+   "id": "looser-24",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "fundos"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "alfa",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-25",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "2o",
+     "andar",
+     "apto",
+     "21"
+    ],
+    "short": true
+   },
+   "expected": [
+    "rua",
+    "alfa",
+    "50",
+    "apto",
+    "21"
+   ]
+  },
+  {
+   "id": "looser-25",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "2o",
+     "andar",
+     "apto",
+     "21"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "alfa",
+     "50",
+     "apto",
+     "21"
+    ],
+    [
+     "rua",
+     "alfa",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-26",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "12",
+     "andar"
+    ],
+    "short": true
+   },
+   "expected": [
+    "rua",
+    "alfa",
+    "50"
+   ]
+  },
+  {
+   "id": "looser-26",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "12",
+     "andar"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "alfa",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-27",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "a",
+     "centro"
+    ],
+    "short": true
+   },
+   "expected": [
+    "rua",
+    "alfa",
+    "50",
+    "centro"
+   ]
+  },
+  {
+   "id": "looser-27",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "50",
+     "a",
+     "centro"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "alfa",
+     "50",
+     "centro"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-28",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "50",
+     "a"
+    ],
+    "short": true
+   },
+   "expected": [
+    "rua",
+    "50",
+    "a"
+   ]
+  },
+  {
+   "id": "looser-28",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "50",
+     "a"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-29",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "avenida",
+     "t",
+     "63",
+     "a"
+    ],
+    "short": true
+   },
+   "expected": [
+    "avenida",
+    "t",
+    "63",
+    "a"
+   ]
+  },
+  {
+   "id": "looser-29",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "avenida",
+     "t",
+     "63",
+     "a"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-30",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "bairro",
+     "setor",
+     "bueno"
+    ],
+    "short": true
+   },
+   "expected": [
+    "rua",
+    "alfa",
+    "setor",
+    "bueno"
+   ]
+  },
+  {
+   "id": "looser-30",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "bairro",
+     "setor",
+     "bueno"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "alfa",
+     "setor",
+     "bueno"
+    ]
+   ]
+  },
+  {
+   "id": "address_forms-31",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "bairro"
+    ],
+    "short": true
+   },
+   "expected": [
+    "rua",
+    "alfa",
+    "bairro"
+   ]
+  },
+  {
+   "id": "looser-31",
+   "fn": "looser",
+   "args": {
+    "words": [
+     "rua",
+     "alfa",
+     "bairro"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "address_forms-32",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "q",
+     "12",
+     "l",
+     "5"
+    ],
+    "short": false
+   },
+   "expected": [
+    "rua",
+    "x",
+    "q",
+    "12",
+    "l",
+    "5"
+   ]
+  },
+  {
+   "id": "address_forms-33",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "q12",
+     "l5"
+    ],
+    "short": false
+   },
+   "expected": [
+    "rua",
+    "x",
+    "q12",
+    "l5"
+   ]
+  },
+  {
+   "id": "address_forms-34",
+   "fn": "address_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "qd12",
+     "lt5"
+    ],
+    "short": false
+   },
+   "expected": [
+    "rua",
+    "x",
+    "qd",
+    "12",
+    "lt",
+    "5"
+   ]
+  },
+  {
+   "id": "other_forms-01",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "rua",
+     "09",
+     "0"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "9",
+     "0"
+    ]
+   ]
+  },
+  {
+   "id": "other_forms-02",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "rua",
+     "t53"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "t",
+     "53"
+    ]
+   ]
+  },
+  {
+   "id": "other_forms-03",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "w",
+     "3",
+     "sul"
+    ]
+   },
+   "expected": [
+    [
+     "w3",
+     "sul"
+    ]
+   ]
+  },
+  {
+   "id": "other_forms-04",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "br153",
+     "km5"
+    ]
+   },
+   "expected": [
+    [
+     "br",
+     "153",
+     "km",
+     "5"
+    ]
+   ]
+  },
+  {
+   "id": "other_forms-05",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "sqs",
+     "308",
+     "bloco",
+     "b"
+    ]
+   },
+   "expected": [
+    [
+     "sqs",
+     "308"
+    ]
+   ]
+  },
+  {
+   "id": "other_forms-06",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "rua",
+     "10"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "other_forms-07",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "n",
+     "50"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "other_forms-08",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "quadra",
+     "12",
+     "e",
+     "13"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "other_forms-09",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "rua",
+     "t",
+     "09"
+    ]
+   },
+   "expected": [
+    [
+     "rua",
+     "t",
+     "9"
+    ],
+    [
+     "rua",
+     "t09"
+    ]
+   ]
+  },
+  {
+   "id": "other_forms-10",
+   "fn": "other_forms",
+   "args": {
+    "words": [
+     "bloco",
+     "b"
+    ]
+   },
+   "expected": []
+  },
+  {
+   "id": "street_parts-01",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "predio",
+     "azul"
+    ],
+    "first": 0
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "n",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-02",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "n",
+     "050a"
+    ],
+    "first": 0
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "n",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-03",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "bloco",
+     "2"
+    ],
+    "first": 0
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "50"
+    ],
+    [
+     "rua",
+     "x",
+     "n",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-04",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "jardim",
+     "y"
+    ],
+    "first": 2
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "50"
+    ],
+    [
+     "rua",
+     "x",
+     "n",
+     "50"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-05",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "7",
+     "de",
+     "setembro",
+     "50"
+    ],
+    "first": 0
+   },
+   "expected": [
+    [
+     "rua",
+     "7",
+     "de",
+     "setembro",
+     "n",
+     "50"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-06",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "s",
+     "n",
+     "centro"
+    ],
+    "first": 0
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "s",
+     "n"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-07",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "00"
+    ],
+    "first": 0
+   },
+   "expected": [
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-08",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "beltrano"
+    ],
+    "first": 2
+   },
+   "expected": [
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-09",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "10"
+    ],
+    "first": 0
+   },
+   "expected": []
+  },
+  {
+   "id": "street_parts-10",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "jardim",
+     "y"
+    ],
+    "first": 0
+   },
+   "expected": []
+  },
+  {
+   "id": "street_parts-11",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "avenida",
+     "t",
+     "63",
+     "1200",
+     "sala",
+     "5"
+    ],
+    "first": 3
+   },
+   "expected": [
+    [
+     "avenida",
+     "t",
+     "63",
+     "1200"
+    ],
+    [
+     "avenida",
+     "t",
+     "63",
+     "n",
+     "1200"
+    ],
+    [
+     "avenida",
+     "t",
+     "63"
+    ],
+    [
+     "avenida",
+     "t",
+     "n",
+     "63"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-12",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "quadra",
+     "5",
+     "lote",
+     "3",
+     "setor",
+     "y"
+    ],
+    "first": 0
+   },
+   "expected": [
+    [
+     "rua",
+     "x",
+     "quadra",
+     "5",
+     "lote",
+     "3"
+    ],
+    [
+     "rua",
+     "x",
+     "quadra",
+     "5"
+    ],
+    [
+     "rua",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-13",
+   "fn": "street_parts",
+   "args": {
+    "words": [
+     "jerusalem",
+     "599",
+     "jardim",
+     "canaa"
+    ],
+    "first": 1
+   },
+   "expected": [
+    [
+     "jerusalem",
+     "599"
+    ],
+    [
+     "jerusalem",
+     "n",
+     "599"
+    ],
+    [
+     "jerusalem"
+    ]
+   ]
+  },
+  {
+   "id": "street_parts-14",
+   "fn": "street_parts",
+   "args": {
+    "words": [],
+    "first": 0
+   },
+   "expected": []
+  },
+  {
+   "id": "street_cover-01",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "santos",
+     "dumont"
+    ],
+    "name": "Rua Santos Dumont"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-02",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "avenida",
+     "santos",
+     "dumont"
+    ],
+    "name": "Rua Santos Dumont"
+   },
+   "expected": [
+    1.0,
+    false
+   ]
+  },
+  {
+   "id": "street_cover-03",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "av",
+     "santos",
+     "dumont"
+    ],
+    "name": "Avenida Santos Dumont"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-04",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "santos",
+     "dumont"
+    ],
+    "name": "Rua Santos Dumont"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-05",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "dr",
+     "jose",
+     "melo"
+    ],
+    "name": "Rua Doutor José de Melo"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-06",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "jose",
+     "melo"
+    ],
+    "name": "Rua Doutor José de Melo"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-07",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "jose",
+     "melo"
+    ],
+    "name": "Rua José Maria de Melo"
+   },
+   "expected": [
+    0.6666666666666666,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-08",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "9"
+    ],
+    "name": "Rua Nove"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-09",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "9"
+    ],
+    "name": "Rua 9 A"
+   },
+   "expected": [
+    0.5,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-10",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "desemb",
+     "silva",
+     "barros"
+    ],
+    "name": "Rua Desembargador Silva Barros"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-11",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua"
+    ],
+    "name": "Rua 10"
+   },
+   "expected": [
+    0.0,
+    false
+   ]
+  },
+  {
+   "id": "street_cover-12",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "25",
+     "de",
+     "marco"
+    ],
+    "name": "Rua Vinte e Cinco de Março"
+   },
+   "expected": [
+    1.0,
+    true
+   ]
+  },
+  {
+   "id": "street_cover-13",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "geral"
+    ],
+    "name": "Rua Geraldo Melo"
+   },
+   "expected": [
+    0.0,
+    false
+   ]
+  },
+  {
+   "id": "street_cover-14",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "avenida",
+     "brasil"
+    ],
+    "name": "Avenida Jaime Brasil"
+   },
+   "expected": [
+    0.0,
+    false
+   ]
+  },
+  {
+   "id": "street_cover-15",
+   "fn": "street_cover",
+   "args": {
+    "street": [
+     "rua",
+     "jose",
+     "lima"
+    ],
+    "name": "Rua José de Melo"
+   },
+   "expected": [
+    0.0,
+    false
+   ]
+  },
+  {
+   "id": "other_place-01",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "augusta",
+     "500",
+     "consolacao",
+     "sao",
+     "paulo"
+    ],
+    "uf": "GO",
+    "cities": [
+     "sao paulo",
+     "goiania"
+    ]
+   },
+   "expected": "sao paulo"
+  },
+  {
+   "id": "other_place-02",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "augusta",
+     "500",
+     "consolacao",
+     "sao",
+     "paulo"
+    ],
+    "uf": "GO",
+    "cities": []
+   },
+   "expected": ""
+  },
+  {
+   "id": "other_place-03",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "augusta",
+     "500",
+     "sao",
+     "paulo",
+     "sp"
+    ],
+    "uf": "GO",
+    "cities": []
+   },
+   "expected": "sp"
+  },
+  {
+   "id": "other_place-04",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "augusta",
+     "500",
+     "sao",
+     "paulo",
+     "sp",
+     "brasil"
+    ],
+    "uf": "GO",
+    "cities": [
+     "sao paulo"
+    ]
+   },
+   "expected": "sp"
+  },
+  {
+   "id": "other_place-05",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "augusta",
+     "500",
+     "go"
+    ],
+    "uf": "GO",
+    "cities": []
+   },
+   "expected": ""
+  },
+  {
+   "id": "other_place-06",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "sao",
+     "paulo",
+     "500",
+     "jardim",
+     "y"
+    ],
+    "uf": "GO",
+    "cities": [
+     "sao paulo"
+    ]
+   },
+   "expected": ""
+  },
+  {
+   "id": "other_place-07",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "vila",
+     "esperanca"
+    ],
+    "uf": "GO",
+    "cities": [
+     "esperanca"
+    ]
+   },
+   "expected": ""
+  },
+  {
+   "id": "other_place-08",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "x",
+     "50",
+     "centro",
+     "esperanca"
+    ],
+    "uf": "GO",
+    "cities": [
+     "esperanca"
+    ]
+   },
+   "expected": "esperanca"
+  },
+  {
+   "id": "other_place-09",
+   "fn": "other_place",
+   "args": {
+    "words": [
+     "rua",
+     "augusta",
+     "500",
+     "brasil"
+    ],
+    "uf": "GO",
+    "cities": []
+   },
+   "expected": ""
+  },
+  {
+   "id": "other_place-10",
+   "fn": "other_place",
+   "args": {
+    "words": [],
+    "uf": "GO",
+    "cities": []
+   },
+   "expected": ""
   },
   {
    "id": "before_state-01",

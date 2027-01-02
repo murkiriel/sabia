@@ -81,6 +81,11 @@ def parse(query: str) -> Optional[Query]:
     return None
 
 
+def first_part(text: str) -> str:
+    """O texto até a primeira vírgula ou travessão: num endereço, a rua."""
+    return _BREAK.split(text.translate(_PLAIN))[0]
+
+
 def _place_words(text: str) -> Tuple[str, ...]:
     words = [w for w in fold(text).split() if w not in _NOISE]
     return tuple(words[:-1] if words and words[-1] in _STATES else words)
