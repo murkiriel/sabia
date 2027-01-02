@@ -253,24 +253,26 @@ que já tinha uma busca com número sem erro de digitação (menos AC, DF e RO).
 no mesmo ponto da busca simples dela. A busca da geração 2026-12-08-ce43353d acha 4 dos 24
 ([D28](DECISOES.md)).
 
-## O conjunto da geração 2026-11-10-c17dff60
+## O conjunto da geração 2027-01-02-5148bb3f
 
-- **935 casos:** 241 das funções puras, 640 buscas e 54 de "que rua é esta?".
-- **Arquivo:** 134 kB compactado (`sabia-conformidade.json.zst`), 1,9 MB de JSON; 4.901 resultados esperados.
-- **Buscas por tipo:** `trava` 267, `municipio` 37, `erro_digitacao` 30, `base` 30, `numero_casa` 29, `bairro` 27,
-  `rua` 27, `prefixo` 27, `rua_comum` 27, `normalizacao` 27, `categoria_perto` 27, `marca` 27, `frase_categoria` 27,
-  `rodovia` 26, `lacuna` 3, `categoria` 2 (o "hospital <capital>" das outras 25 UFs já está nas travas).
-- **Por banco** (buscas e "que rua é esta?"): GO 92, DF 38, a base 30, AM, CE, ES, MT, PA, PE, RJ, SE e SP 22, as
-  outras 21.
-- **Funções puras:** `fold` 35, `options` 17, `house_number_in` 18, `name_score`, `name_cover` e `name_hits` 16 cada,
-  `ladder_position` 15, `correct` 14, `parse` 14, `edit_distance` 13, `same_sound` 12, `max_errors` 11,
-  `index_text` 10, `closeness` 9, `cell` 7, `dist_m` 4, `distance_to_line` 4, `score` 4, `label` 4, `cells_around` 2.
-- Medido aqui, as 27 UFs e a base: pouco mais de 1 min para fazer o conjunto e a referência conferir.
-
-Com os CEPs entram mais 333 casos, nas duas seções deles: 35 de `postal_code_query` e 298 de `postal_code` (31 travas, 27
-da base e 240 da receita: 9 por UF, 7 no DF, que não tem CEP geral de cidade, e 8 em GO, em que esse já é uma trava).
-Contados nos bancos da geração 2026-12-08-ce43353d com as tabelas do CEP: o arquivo passa a 149 kB, e fazer o conjunto e
-a referência conferir leva 3 min.
+- **1.949 casos:** 450 das funções puras, 1.112 buscas, 54 de "que rua é esta?", 35 de `postal_code_query` e 298 de
+  `postal_code`.
+- **Arquivo:** 209 kB compactado (`sabia-conformidade.json.zst`), 3,1 MB de JSON; 7.024 resultados esperados nas buscas.
+- **Buscas por tipo:** `trava` 406, `endereco_inteiro` 81, `municipio_estado` 54, `numero_casa` 51, `perto_primeiro` 38,
+  `municipio` 37, `base` 30, `erro_digitacao` 30, `bairro` 27, `rua` 27, `prefixo` 27, `rua_comum` 27,
+  `normalizacao` 27, `categoria_perto` 27, `marca` 27, `frase_categoria` 27, `numero_casa_estado` 27,
+  `numero_casa_perto` 27, `sem_numero` 27, `numero_casa_interior` 26, `rodovia` 26, `numero_casa_erro` 25,
+  `quadra_lote` 6, `categoria` 2 (o "hospital <capital>" das outras 25 UFs já está nas travas), `rua_e_bairro` 2,
+  `lacuna` 1.
+- **Por banco** (buscas e "que rua é esta?"): GO 120, DF 53, SP 48, RJ 42, a base 30, as outras de 36 a 40.
+- **Funções puras:** `fold` 35, `address_forms` 34, `looser` 31, `index_text` 24, `name_score`, `name_cover` e
+  `name_hits` 23 cada, `options` 21, `house_number_in` 18, `other_place` 17, `street_cover` e `ladder_position` 15 cada,
+  `street_parts`, `parse` e `correct` 14 cada, `edit_distance`, `block_in` e `before_state` 13 cada, `same_sound` 12,
+  `max_errors` e `neighbours` 11 cada, `other_forms` 10, `closeness` 9, `letter_number` 8, `cell` 7, `dist_m`,
+  `distance_to_line`, `closest`, `score` e `label` 4 cada, `cells_around` 2.
+- **Os 298 de `postal_code`:** 31 travas, 27 da base e 240 da receita (9 por UF, 7 no DF, que não tem CEP geral de
+  cidade, e 8 em GO, em que esse já é uma trava).
+- Na geração, fazer o conjunto e a referência conferir levou 5 min.
 
 ## Como a geração publica
 

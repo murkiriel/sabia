@@ -1,10 +1,7 @@
 # Qualidade: o que o Sabiá cobre, quanto acerta e quanto erra
 
-Medido em 2027-01-02, salvo onde há outra data. Escrito à mão: os números envelhecem a cada geração. Os tamanhos e as
-contagens do dia estão no [`catalogo.json`](../catalogo.json).
-
-Há dois conjuntos de números aqui: a **geração publicada** (2026-12-08-ce43353d, mapa de 2026-12-07) e o **código atual**
-(ensaio dos 27 estados em 2026-12-28, que não foi publicado; é o que a geração seguinte usa).
+A tabela por estado é refeita a cada geração. O resto foi medido à mão, na data dita em cada parte; onde não há data, em
+2027-01-02. Os tamanhos e as contagens de todos os pacotes estão no [`catalogo.json`](../catalogo.json).
 
 ## Idade do dado
 
@@ -17,46 +14,50 @@ Há dois conjuntos de números aqui: a **geração publicada** (2026-12-08-ce433
 
 ## Cobertura por estado
 
-Todos os 5.571 municípios do IBGE. "com número" é a parte das ruas do mapa que tem número de casa (do CNEFE). Geração
-publicada, mapa de 2026-12-07:
+Todos os 5.571 municípios do IBGE. "com número" é a parte das ruas do mapa que tem número de casa (do CNEFE).
 
-| Estado | Ruas | com número | Bairros e povoados | Comércios e serviços | Download |
-|---|---:|---:|---:|---:|---:|
-| AC | 6.602 | 70% | 2.194 | 5.783 | 1,5 MB |
-| AL | 19.334 | 58% | 3.248 | 15.168 | 3,7 MB |
-| AM | 19.881 | 61% | 9.130 | 24.964 | 5,5 MB |
-| AP | 3.597 | 64% | 1.267 | 7.292 | 1,3 MB |
-| BA | 101.225 | 63% | 40.406 | 89.376 | 21,3 MB |
-| CE | 44.084 | 66% | 13.639 | 67.051 | 11,7 MB |
-| DF | 15.424 | 0% | 989 | 29.856 | 2,6 MB |
-| ES | 33.244 | 62% | 8.424 | 42.590 | 8,0 MB |
-| GO | 74.929 | 37% | 5.008 | 57.494 | 11,6 MB |
-| MA | 38.518 | 67% | 12.784 | 36.734 | 7,9 MB |
-| MG | 206.127 | 71% | 32.556 | 196.612 | 47,4 MB |
-| MS | 24.164 | 70% | 3.117 | 39.637 | 7,3 MB |
-| MT | 34.057 | 60% | 5.747 | 43.533 | 8,5 MB |
-| PA | 38.463 | 63% | 9.080 | 44.957 | 9,1 MB |
-| PB | 30.974 | 64% | 9.474 | 28.470 | 6,5 MB |
-| PE | 65.220 | 66% | 10.091 | 54.493 | 12,5 MB |
-| PI | 22.095 | 60% | 10.438 | 28.915 | 5,8 MB |
-| PR | 96.743 | 73% | 7.011 | 169.112 | 26,1 MB |
-| RJ | 95.147 | 67% | 5.432 | 151.719 | 21,8 MB |
-| RN | 28.871 | 72% | 2.343 | 28.436 | 5,9 MB |
-| RO | 11.991 | 68% | 1.153 | 17.384 | 3,6 MB |
-| RR | 3.787 | 67% | 2.359 | 7.372 | 1,5 MB |
-| RS | 99.560 | 68% | 13.835 | 194.665 | 30,3 MB |
-| SC | 93.164 | 63% | 8.965 | 138.346 | 22,2 MB |
-| SE | 19.796 | 58% | 3.809 | 15.289 | 3,7 MB |
-| SP | 371.280 | 69% | 27.501 | 574.259 | 87,6 MB |
-| TO | 16.803 | 49% | 2.166 | 12.074 | 3,5 MB |
+<!-- cobertura:start -->
+Geração 2027-01-02-5148bb3f, mapa de 2027-01-01:
 
-No Distrito Federal o endereço é por quadra e lote, não por rua e número ([`DECISOES.md`](DECISOES.md), D19). CEPs na
-busca entram na geração seguinte (a publicada não os tem).
+| Estado | Ruas | com número | Bairros e povoados | Comércios e serviços | CEPs | Download |
+|---|---:|---:|---:|---:|---:|---:|
+| AC | 6.602 | 81% | 2.194 | 6.251 | 3.070 | 1,6 MB |
+| AL | 19.351 | 71% | 3.266 | 18.382 | 8.653 | 4,2 MB |
+| AM | 19.875 | 77% | 9.198 | 30.087 | 10.309 | 5,6 MB |
+| AP | 3.598 | 78% | 1.267 | 7.857 | 2.215 | 1,4 MB |
+| BA | 101.481 | 74% | 40.479 | 102.784 | 48.294 | 23,9 MB |
+| CE | 44.351 | 79% | 13.688 | 77.921 | 24.552 | 13,5 MB |
+| DF | 37.459 | 56% | 989 | 32.197 | 26.730 | 4,1 MB |
+| ES | 33.246 | 77% | 8.415 | 46.789 | 23.835 | 9,1 MB |
+| GO | 74.969 | 48% | 5.055 | 66.724 | 48.539 | 15,2 MB |
+| MA | 38.603 | 80% | 12.785 | 39.676 | 11.023 | 9,0 MB |
+| MG | 206.375 | 83% | 32.735 | 223.995 | 106.029 | 51,9 MB |
+| MS | 24.177 | 81% | 3.117 | 43.495 | 12.072 | 7,9 MB |
+| MT | 34.174 | 72% | 5.773 | 47.856 | 17.605 | 9,8 MB |
+| PA | 38.559 | 75% | 9.106 | 55.859 | 16.315 | 10,5 MB |
+| PB | 31.123 | 77% | 9.521 | 34.001 | 11.778 | 7,3 MB |
+| PE | 65.344 | 77% | 10.488 | 63.838 | 33.974 | 14,2 MB |
+| PI | 22.140 | 68% | 10.478 | 31.122 | 7.690 | 6,1 MB |
+| PR | 96.917 | 83% | 7.086 | 188.951 | 52.939 | 29,8 MB |
+| RJ | 95.347 | 80% | 5.572 | 169.854 | 77.921 | 26,4 MB |
+| RN | 28.926 | 82% | 2.384 | 33.098 | 12.486 | 6,7 MB |
+| RO | 12.161 | 80% | 1.155 | 18.840 | 9.093 | 3,9 MB |
+| RR | 3.787 | 75% | 2.359 | 7.822 | 2.366 | 1,5 MB |
+| RS | 99.725 | 81% | 13.908 | 212.163 | 49.725 | 33,9 MB |
+| SC | 93.353 | 72% | 8.970 | 153.387 | 41.270 | 24,9 MB |
+| SE | 19.808 | 71% | 3.814 | 17.510 | 6.016 | 4,1 MB |
+| SP | 371.539 | 81% | 27.685 | 657.872 | 280.790 | 106,9 MB |
+| TO | 16.848 | 55% | 2.188 | 13.125 | 6.438 | 3,3 MB |
+| **Estados** | 1.639.838 | 77% | 253.675 | 2.401.456 | 951.727 | 436,6 MB |
+<!-- cobertura:end -->
+
+No Distrito Federal o endereço é por quadra e lote, não por rua e número: lá, "com número" são os lotes de cada quadra
+([`DECISOES.md`](DECISOES.md), D19).
 
 ## Quanto acerta
 
-**Buscas de conferência.** 437 buscas escritas à mão, 10 ou mais por estado, com o resultado esperado. Nos pacotes do
-ensaio de 2026-12-28: 437 certas, e o certo vem quase sempre em primeiro (MRR 0,992, a média de 1 dividido pela posição).
+**Buscas de conferência.** 437 buscas escritas à mão, 10 ou mais por estado, com o resultado esperado. Nos pacotes da
+geração 2027-01-02-5148bb3f: 437 certas, e o certo vem quase sempre em primeiro (MRR 0,992, a média de 1 dividido pela posição).
 São escolhidas por nós e servem de trava: não são uma amostra do que as pessoas digitam.
 
 **Nomes sorteados, com e sem erro de digitação.** 800 nomes sorteados dos pacotes dos 27 estados (200 cidades, 200
@@ -82,16 +83,16 @@ roda quando nada se achou: nessas buscas, em Python num computador, acrescenta 6
 (medido sem o aparelho). Nenhuma busca que já respondia mudou.
 
 **Endereço escrito por inteiro** ("rua, número - bairro, cidade"), achado a até 1 km do endereço do CNEFE, em
-2026-12-28: com as regras de busca da geração publicada, 20,5% em Goiás (600 sorteados) e 17% em São Paulo (120); com o
-código atual, 69,2% e 78%. Parte do ganho depende de quem consome seguir as regras novas
+2026-12-28: com os pacotes e a busca da geração 2026-12-08, 20,5% em Goiás (600 sorteados) e 17% em São Paulo (120); com
+os daquele dia, 69,2% e 78%. Parte do ganho depende de quem consome seguir as regras novas
 ([`CONSUMO.md`](CONSUMO.md)): só com os pacotes novos, sem elas, ficam em 53,9% e 70%.
 
 ### Endereço de cadastro, inteiro
 
 Como vem num cadastro, num recibo ou numa mensagem: "RUA X, 100, LOJA 2, CENTRO, ANÁPOLIS - GO". São 1.296 endereços
 sorteados, 48 por estado, dos postos da ANP e das unidades de saúde do CNES, escritos por quem os cadastrou, contra a
-coordenada do próprio cadastro. Medido em 2027-01-02 nos pacotes publicados, com a busca da geração publicada e com a
-atual ([`DECISOES.md`](DECISOES.md), D27 e D28). As distâncias são as do primeiro resultado:
+coordenada do próprio cadastro. Medido em 2027-01-02 nos pacotes da geração 2026-12-08, com a busca dela e com a da
+geração 2027-01-02 ([`DECISOES.md`](DECISOES.md), D27 e D28). As distâncias são as do primeiro resultado:
 
 | Tipo | Sem resposta | A até 300 m | A até 1 km |
 |---|---:|---:|---:|
@@ -121,7 +122,7 @@ Os mesmos endereços digitados à mão, sem vírgula e sem a cidade ("rua x 100 
 | A 3 km, com outro bairro (877) | 269 → 237 | 446 → 476 | 32 → 25 |
 | De outra cidade do estado, a mais de 50 km (1.241) | 639 → 634 | 345 → 338 | 180 → 192 |
 
-Na busca da geração publicada, 65% dos endereços digitados assim a 3 km dali ficavam sem resposta. Sem o bairro ("rua x
+Na busca da geração 2026-12-08, 65% dos endereços digitados assim a 3 km dali ficavam sem resposta. Sem o bairro ("rua x
 100", 320), o primeiro a até 1 km vai de 56% para 61%.
 
 Com uma cidade de outro estado no fim, a rua de mesmo nome perto de quem procura não serve, e a resposta certa é
@@ -154,7 +155,7 @@ interpolado ([`ENDERECOS.md`](ENDERECOS.md)): o primeiro resultado tem o número
 quadra, o endereço sem número fica a até 100 m em 68% das buscas, contra 32% sem ele; a mediana, dos que dão numa rua,
 cai de 132 para 29 m. O endereço medido entra na conta da quadra dele; e o lote não é posicionado.
 
-**CEP de rua** (código atual, [`CEP.md`](CEP.md)): mediana de 64 m e 9 em cada 10 a até 355 m, contra o
+**CEP de rua** ([`CEP.md`](CEP.md)): mediana de 64 m e 9 em cada 10 a até 355 m, contra o
 OpenStreetMap; 143 m e 652 m contra CNES e ANP.
 
 **A fonte dos números.** O CNEFE também erra. Um estudo da UFMG, sem relação com este projeto, comparou o CNEFE com o
@@ -164,21 +165,22 @@ cadastro da prefeitura de Belo Horizonte: 90,0% dos endereços pareados, mediana
 
 ## O que pesa no pacote
 
-Medido em 2027-01-02 com os pacotes do código atual: quanto o download (zstd 19) encolhe sem cada parte, em MB. Serve
-para quem monta o próprio pacote e quer cortar o que não usa. As partes não somam o total: sobram os nomes, os tipos e a
-estrutura do banco.
+Medido em 2027-01-02 nos pacotes da geração 2027-01-02-5148bb3f: quanto o download (zstd 19) encolhe sem cada parte, em MB,
+com o banco refeito (`VACUUM`), e por isso o total difere um pouco do publicado. Serve para quem monta o próprio pacote e
+quer cortar o que não usa. As partes não somam o total: sobram os nomes, os tipos e a estrutura do banco.
 
 | Parte | Para que serve | DF | SE | GO | SP |
 |---|---|---:|---:|---:|---:|
-| **Pacote inteiro** | | **4,09** | **4,11** | **13,78** | **109,09** |
-| Índice de texto (`item_text`) | a busca pelo nome | 1,08 | 1,02 | 3,87 | 31,52 |
-| Número das casas (`house_number`) | "Rua X, 123" | 0,54 | 1,17 | 2,41 | 30,92 |
-| Traçado das ruas (`street_line`) | "que rua é esta?" e desenhar a rua | 0,46 | 0,61 | 2,70 | 16,00 |
-| Comércios e serviços (os registros) | achar posto, hospital, loja | 0,78 | 0,45 | 1,62 | 16,05 |
-| CEPs (`postal_code`) | busca por CEP | 0,38 | 0,10 | 0,76 | 4,99 |
-| Dicionário de palavras (`vocab`) | corrigir erro de digitação | 0,26 | 0,21 | 0,49 | 2,84 |
-| Índice por quadrado (`item_cell`) | o que há perto de um ponto | 0,12 | 0,13 | 0,33 | 2,45 |
-| Polígonos de bairro | saber em que bairro se está | 0,01 | 0,04 | 0,39 | 0,85 |
+| **Pacote inteiro** | | **4,16** | **4,17** | **15,36** | **108,27** |
+| Índice de texto (`item_text`) | a busca pelo nome | 1,10 | 1,00 | 3,76 | 31,18 |
+| Número das casas (`house_number`) | "Rua X, 123" | 0,54 | 1,21 | 2,68 | 29,51 |
+| Traçado das ruas (`street_line`) | "que rua é esta?" e desenhar a rua | 0,44 | 0,63 | 2,96 | 14,20 |
+| Comércios e serviços (os registros) | achar posto, hospital, loja | 0,78 | 0,42 | 1,75 | 15,85 |
+| CEPs (`postal_code`) | busca por CEP | 0,38 | 0,10 | 0,68 | 4,86 |
+| Dicionário de palavras (`vocab`) | corrigir erro de digitação | 0,22 | 0,21 | 0,39 | 2,59 |
+| Índice por quadrado (`item_cell`) | o que há perto de um ponto | 0,14 | 0,10 | 0,27 | 3,05 |
+| Pontos das quadras (`street_block`, só Goiás) | pôr a quadra no lugar certo da rua | — | — | 1,20 | — |
+| Polígonos de bairro | saber em que bairro se está | 0,01 | 0,03 | 0,29 | 0,78 |
 
 ## Alternativas
 
@@ -187,7 +189,7 @@ de acerto entre eles.
 
 | Projeto | Como se usa sem internet | Dado do Brasil | Onde ele faz mais que o Sabiá |
 |---|---|---|---|
-| **Sabiá** | um arquivo SQLite por estado, lido pelo SQLite do aparelho | 379 MB o país (publicado; 437 MB no ensaio do código atual) | |
+| **Sabiá** | um arquivo SQLite por estado, lido pelo SQLite do aparelho | 437 MB o país | |
 | [Nominatim](https://nominatim.org) | servidor PostgreSQL; exportação para SQLite em teste | importação própria; [na Alemanha](https://nominatim.org/2023/12/13/sqlite-search.html), 30 GB em SQLite | busca estruturada, endereço de um ponto |
 | [Photon](https://github.com/komoot/photon) | servidor Java | [dump do Brasil](https://download1.graphhopper.com/public/south-america/brazil/): 729 MB | tolerância a erro, busca enquanto se digita |
 | [Pelias](https://github.com/pelias/pelias) | vários serviços e Elasticsearch | importação própria | autocompletar, endereço de um ponto |

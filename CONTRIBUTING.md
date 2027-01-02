@@ -45,8 +45,8 @@ python -m mypy .
 Conserto vem com um teste que falhava antes. Os testes não usam a rede. Não mude nome, coluna nem sentido do que já é
 publicado: há aplicativos lendo; o que for novo entra como acréscimo. Se mudar a busca, atualize
 [`docs/CONSUMO.md`](docs/CONSUMO.md) e os casos de [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md). Não edite
-`catalogo.json` nem a tabela de downloads do README: a geração os escreve. Nada de dado pessoal em código, teste ou
-commit. Como o gerador é feito: [`gerador/README.md`](gerador/README.md).
+`catalogo.json` nem o que está entre as marcas `<!-- …:start -->` e `<!-- …:end -->` no README e em `docs/`: a geração
+os escreve. Nada de dado pessoal em código, teste ou commit. Como o gerador é feito: [`gerador/README.md`](gerador/README.md).
 
 ## O que não entra
 

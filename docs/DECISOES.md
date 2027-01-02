@@ -179,6 +179,12 @@ disparasse, o aviso calava junto. Um segundo workflow, o `vigia`, confere uma ve
 idade da geração publicada, das cópias versionadas e das fontes) e cuida dessas issues; no `gerar` ficou só o aviso que
 depende do resultado dele. Código em `gerador/sabia/alert.py` e `gerador/scripts/watch.py`.
 
+**Números que a geração escreve (2027-01-02).** O resumo do começo do README e as tabelas de cobertura e de tamanhos eram
+escritos à mão e continuaram com os números de 2026-12-08 depois da geração de 2027-01-02, que trouxe 952 mil CEPs e
+levou as ruas com número de 65% para 77%. Agora saem do `catalogo.json`, no commit que o publica, como a tabela de downloads. Um
+documento sem as marcas vira aviso e não segura a publicação: nessa hora a release já está no ar. O que foi medido à mão
+continua à mão, com a data. Código em `gerador/sabia/publishing.py` (`BLOCKS`).
+
 **Geração que passa do tempo (2026-12-26).** O job que passa do `timeout-minutes` termina como `cancelled`, e não como
 `failure`, e o aviso o tratava como cancelado à mão: ficava calado. Numa execução agendada, `cancelled` do `interval` ou
 do `generate` passou a contar como falha, também quando alguém cancela uma agendada de propósito. Disparo à mão não avisa.

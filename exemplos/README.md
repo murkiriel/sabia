@@ -7,8 +7,8 @@ curl -sSO https://raw.githubusercontent.com/Murkiriel/sabia/main/exemplos/buscar
 python3 buscar.py SE "rodoviaria aracaju"
 ```
 
-O programa lê o `catalogo.json`, baixa o pacote de Sergipe (3,7 MB), confere o `sha256`, descompacta e busca. Saída
-com a geração 2026-12-08-ce43353d, em 2027-01-02 (os três primeiros resultados):
+O programa lê o `catalogo.json`, baixa o pacote de Sergipe (uns 4 MB), confere o `sha256`, descompacta e busca. Saída
+com a geração 2027-01-02-5148bb3f (os três primeiros resultados):
 
 ```
 Rodoviária de Aracaju  [amenity=bus_station]  Aracaju  -10.91661,-37.08863

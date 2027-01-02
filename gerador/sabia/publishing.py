@@ -257,8 +257,13 @@ def _strip_accents(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
 
 
+def _comma(n: float) -> str:
+    """Um número com uma casa, como se escreve em português: 1.565,9."""
+    return f"{n:,.1f}".translate(str.maketrans(",.", ".,"))
+
+
 def _mb(n_bytes: int) -> str:
-    return f"{n_bytes / 1e6:.1f}".replace(".", ",") + " MB"
+    return _comma(n_bytes / 1e6) + " MB"
 
 
 def downloads_table(cat: dict) -> str:
@@ -280,12 +285,118 @@ def downloads_table(cat: dict) -> str:
     return "\n".join(lines)
 
 
+def replace_block(text: str, name: str, content: str) -> str:
+    """Troca só o que está entre as marcas `<!-- name:start -->` e `<!-- name:end -->`. Sem elas, ValueError."""
+    first, last = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+    start, end = text.find(first), text.find(last)
+    if start < 0 or end < start:
+        raise ValueError(f"faltam as marcas {first} e {last}")
+    return text[:start + len(first)] + "\n" + content + "\n" + text[end:]
+
+
 def update_readme(text: str, table: str) -> str:
     """Troca só o que está entre os marcadores de downloads do README."""
-    start, end = text.find(START_MARKER), text.find(END_MARKER)
-    if start < 0 or end < start:
-        raise ValueError(f"o README não tem os marcadores {START_MARKER} e {END_MARKER}")
-    return text[:start + len(START_MARKER)] + "\n" + table + "\n" + text[end:]
+    try:
+        return replace_block(text, "downloads", table)
+    except ValueError as e:
+        raise ValueError(f"o README não tem a tabela de downloads: {e}") from e
+
+
+def _about(n: int, what: str = "") -> str:
+    """Um número grande como se fala: "1,6 milhão de ruas", "952 mil CEPs"."""
+    if n >= 999_500:
+        text = _comma(n / 1e6) + (" milhão" if round(n / 1e6, 1) < 2 else " milhões")
+        return f"{text} de {what}" if what else text
+    text = f"{round(n / 1000)} mil" if n >= 10_000 else _thousands(n)
+    return f"{text} {what}" if what else text
+
+
+def _sum(cat: dict, key: str) -> int:
+    return sum(e["counts"].get(key, 0) for e in cat["states"].values())
+
+
+def summary_table(cat: dict) -> str:
+    """O resumo do começo do README, com os números desta geração."""
+    states = sorted(cat["states"].items(), key=lambda item: item[1]["bytes"])
+    (small, smallest), (big, largest) = states[0], states[-1]
+    every = [cat["base"], *cat["states"].values()]
+    total, opened = sum(e["bytes"] for e in every), sum(e["bytes_db"] for e in every)
+    codes = _sum(cat, "postal_code")
+    has = [f"{_about(_sum(cat, 'street'), 'ruas')} ({_about(_sum(cat, 'house_number'))} com número de casa)",
+           _about(_sum(cat, "poi"), "comércios e serviços"), *([_about(codes, "CEPs")] if codes else []),
+           f"os {_thousands(_sum(cat, 'municipality'))} municípios"]
+    return "\n".join([
+        "| | |",
+        "|---|---|",
+        f"| O Brasil inteiro | {total / 1e6:.0f} MB para baixar ({_comma(opened / 1e9)} GB depois de "
+        f"abertos), em {len(every)} arquivos (a base e os {len(states)} estados); um estado vai de "
+        f"{_mb(smallest['bytes'])} ({small}) a {_mb(largest['bytes'])} ({big}) |",
+        f"| O que tem | {', '.join(has[:-1])} e {has[-1]} |",
+        "| Onde roda | SQLite com FTS4, o que o Android tem desde a versão 10; para descompactar, zstd |",
+        f"| De quando é | mapa de {cat['osm']['timestamp'][:10]}, na geração {cat['build_id']}; uma nova a cada "
+        f"{config.GENERATION_INTERVAL_DAYS} dias |"])
+
+
+def coverage_table(cat: dict) -> str:
+    """A cobertura por estado de docs/QUALIDADE.md, com os números desta geração."""
+    def row(name: str, n: Dict[str, int], n_bytes: int) -> str:
+        streets = n.get("street", 0)
+        numbered = f"{100 * n.get('house_number', 0) / streets:.0f}%" if streets else "—"
+        others = " | ".join(_thousands(n.get(key, 0)) for key in ("place", "poi", "postal_code"))
+        return f"| {name} | {_thousands(streets)} | {numbered} | {others} | {_mb(n_bytes)} |"
+    keys = ("street", "house_number", "place", "poi", "postal_code")
+    return "\n".join([
+        f"Geração {cat['build_id']}, mapa de {cat['osm']['timestamp'][:10]}:",
+        "",
+        "| Estado | Ruas | com número | Bairros e povoados | Comércios e serviços | CEPs | Download |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+        *(row(uf, e["counts"], e["bytes"]) for uf, e in sorted(cat["states"].items())),
+        row("**Estados**", {k: _sum(cat, k) for k in keys}, sum(e["bytes"] for e in cat["states"].values()))])
+
+
+def sizes_table(cat: dict) -> str:
+    """Os tamanhos de docs/FORMATO.md: a base, o menor estado, o Distrito Federal, Goiás, o maior estado e o total."""
+    def row(name: str, items: int, n_db: int, n_bytes: int) -> str:
+        return f"| {name} | {_thousands(items)} | {_mb(n_db)} | {_mb(n_bytes)} |"
+    states, base = cat["states"], cat["base"]
+    by_size = sorted(states, key=lambda uf: states[uf]["bytes"])
+    shown = {**{uf: "" for uf in ("DF", "GO") if uf in states}, by_size[0]: ", o menor", by_size[-1]: ", o maior"}
+    cities, roads = base["counts"].get("municipality", 0), base["counts"].get("road", 0)
+    every = [base, *states.values()]
+    records = cities + roads + _sum(cat, "items")  # a base não conta os registros dela em `items`
+    return "\n".join([
+        f"Geração {cat['build_id']} (banco aberto, o espaço no aparelho, e compactado, o download):",
+        "",
+        "| Pacote | Registros | Banco | Compactado (zstd 19) |",
+        "|---|---:|---:|---:|",
+        row(f"Base ({_thousands(cities)} municípios, {_thousands(roads)} rodovias federais)", cities + roads,
+            base["bytes_db"], base["bytes"]),
+        *(row(f"{states[uf]['name']} ({uf}){shown[uf]}", states[uf]["counts"].get("items", 0), states[uf]["bytes_db"],
+              states[uf]["bytes"]) for uf in by_size if uf in shown),
+        row(f"**Brasil inteiro** (a base e as {len(states)} UFs)", records, sum(e["bytes_db"] for e in every),
+            sum(e["bytes"] for e in every))])
+
+
+# Os trechos que cada geração reescreve, além da tabela de downloads: o documento, a marca e quem o escreve.
+BLOCKS: Tuple[Tuple[str, str, Callable[[dict], str]], ...] = (
+    ("README.md", "resumo", summary_table),
+    ("docs/QUALIDADE.md", "cobertura", coverage_table),
+    ("docs/FORMATO.md", "tamanhos", sizes_table))
+
+
+def refresh_documents(repo: Path, cat: dict) -> Tuple[List[str], List[str]]:
+    """Reescreve os trechos de BLOCKS com os números da geração. Devolve os documentos mudados e os avisos: um documento
+    sem as marcas, ou um catálogo sem um campo, fica com os números de antes e não segura a publicação."""
+    changed, warnings = [], []
+    for name, block, write in BLOCKS:
+        path = repo / name
+        try:
+            text = path.read_text(encoding="utf-8")
+            path.write_text(replace_block(text, block, write(cat)), encoding="utf-8")
+            changed.append(name)
+        except Exception as e:  # a release já está no ar: nada daqui pode parar o catálogo
+            warnings.append(f"{name} ficou com os números da geração anterior ({block}): {e.__class__.__name__}: {e}")
+    return changed, warnings
 
 
 def flags_problem(release: bool, commit: bool, push: bool, prune: bool = False,

@@ -16,9 +16,9 @@
 # "publish" for marcado; sem isso, gera e confere (os logs, o relatório das travas e as medições ficam nos artefatos).
 #
 # Medido no executor de repositório público (4 CPUs, 15 GiB de RAM, 85 GB livres em /, 114 depois da limpeza): a geração
-# publicada 2026-12-08-ce43353d (run 48190014522) levou 60 min, 64 com o resto do job, com pico de RSS de 8,2 GB e até
-# 8,4 GB em data/ (data/tempo.txt e data/recursos.log, no artefato). O extrato do Brasil tem ~2,3 GB e o pyosmium guarda
-# as coordenadas dos nós na memória (SABIA_NODE_STORAGE muda).
+# 2027-01-02-5148bb3f (run 53329533196) levou 87 min, 92 com o resto do job, com pico de RSS de 8,2 GB e até 8,7 GB em
+# data/ (data/tempo.txt e data/recursos.log, no artefato); a 2026-12-08-ce43353d, sem CEPs nem as quadras, 60 min. O
+# extrato do Brasil tem ~2,3 GB e o pyosmium guarda as coordenadas dos nós na memória (SABIA_NODE_STORAGE muda).
 # Até 2026-11-11 o repositório era privado, com um executor de 2 CPUs, 7,7 GiB de RAM e ~14 GB livres em /: 75 a 90 min,
 # 6,9 a 7,1 GiB de RSS e de 2,2 a 7,5 GiB de swap. É por ele que o job apaga ferramentas pré-instaladas, liga o swap,
 # põe os dois no disco com mais espaço livre (/ ou o temporário em /mnt, quando a máquina tem um) e registra memória,
@@ -79,7 +79,7 @@ jobs:
     if: needs.interval.outputs.run == 'true'
     # Imagem fixa, não ubuntu-latest: o passo que compila o SQLite 3.22 só foi pensado para a imagem testada.
     runs-on: ubuntu-24.04
-    # O máximo de um executor do GitHub, com folga: a geração do Brasil inteiro leva ~1 h (medido acima).
+    # O máximo de um executor do GitHub, com folga: a geração do Brasil inteiro leva ~1 h 30 (medido acima).
     timeout-minutes: 360
     permissions:
       contents: write       # a release e o catálogo

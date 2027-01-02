@@ -199,15 +199,17 @@ GeoJSON. A ordem fica assim no formato 1 ([`DECISOES.md`](DECISOES.md), D13).
 
 ## Tamanhos
 
-Geração 2026-12-08-ce43353d (banco aberto, o espaço no aparelho, e compactado, o download):
+<!-- tamanhos:start -->
+Geração 2027-01-02-5148bb3f (banco aberto, o espaço no aparelho, e compactado, o download):
 
 | Pacote | Registros | Banco | Compactado (zstd 19) |
 |---|---:|---:|---:|
-| Base (5.571 municípios, 171 rodovias federais) | 5.742 | 1,3 MB | 0,4 MB |
-| Amapá (AP), o menor | 12.196 | 4,7 MB | 1,3 MB |
-| Distrito Federal (DF) | 46.404 | 11,1 MB | 2,6 MB |
-| Goiás (GO) | 138.394 | 42,6 MB | 11,6 MB |
-| São Paulo (SP), o maior | 976.416 | 323,6 MB | 87,6 MB |
-| **Brasil inteiro** (a base e as 27 UFs) | 4.014.689 | 1.366,9 MB | 378,7 MB |
+| Base (5.571 municípios, 171 rodovias federais) | 5.742 | 1,6 MB | 0,5 MB |
+| Amapá (AP), o menor | 12.762 | 5,1 MB | 1,4 MB |
+| Distrito Federal (DF) | 70.780 | 19,8 MB | 4,1 MB |
+| Goiás (GO) | 147.711 | 51,3 MB | 15,2 MB |
+| São Paulo (SP), o maior | 1.060.473 | 384,8 MB | 106,9 MB |
+| **Brasil inteiro** (a base e as 27 UFs) | 4.320.843 | 1.565,9 MB | 437,0 MB |
+<!-- tamanhos:end -->
 
 Os de cada estado estão no [`catalogo.json`](../catalogo.json) (`bytes_db` e `bytes`).

@@ -12,8 +12,8 @@ Com --push, o commit é refeito sobre o ramo de agora (`git pull --rebase`) ante
 a geração dura ~90 min e alguém pode ter empurrado nesse intervalo.
 
 A ordem importa: primeiro os pacotes sobem para a release, só depois o catalogo.json e a tabela "Baixar por estado"
-do README mudam (os dois no mesmo commit). Assim ninguém
-lê um catálogo que aponta para arquivos que ainda não existem. A release sobe como rascunho e só é publicada
+do README mudam, no mesmo commit que os outros números que a geração escreve nos documentos (publishing.BLOCKS). Assim
+ninguém lê um catálogo que aponta para arquivos que ainda não existem. A release sobe como rascunho e só é publicada
 com todos os pacotes presentes, do tamanho certo e com o sha256 do arquivo; se a subida cair no meio, rodar de novo
 retoma do que falta. Se cair depois da release no ar e antes do push, rodar de novo com o mesmo build_id leva para a
 raiz o catalogo.json que a release traz.
@@ -159,6 +159,10 @@ def main() -> None:
                       encoding="utf-8")
     print(f"catalogo.json e a tabela de downloads do README gravados ({config.REPO})")
     changed = [publishing.CATALOG_FILE, "README.md"]
+    documents, stale = publishing.refresh_documents(config.REPO, cat)
+    changed += [name for name in documents if name not in changed]
+    for line in stale:
+        print(f"::warning::{line}")
     try:
         saved = last_good.save(publishing.gh_real, tag)
         print(f"Última cópia boa das fontes guardada na release {config.LAST_GOOD_TAG}: {', '.join(saved) or 'nada'}.")

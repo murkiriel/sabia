@@ -335,6 +335,70 @@ class TableTest(unittest.TestCase):
         self.assertIn("2026-10-05", table)
 
 
+def counted_catalog():
+    """O catálogo de exemplo com contagens: o Acre é o menor pacote, São Paulo, o maior, e Goiás não tem ruas."""
+    cat = sample_catalog()
+    cat["base"]["counts"] = {"municipality": 5571, "road": 171, "postal_area": 9}
+    for uf, e in cat["states"].items():
+        e["counts"] = {"items": 1000, "street": 40_000, "house_number": 30_000, "place": 500, "poi": 90_000,
+                       "postal_code": 35_000, "municipality": 200}
+    cat["states"]["GO"]["counts"].update(street=0, house_number=0)
+    cat["states"]["AC"]["bytes"], cat["states"]["SP"]["bytes"] = 900_000, 1_250_000_000
+    return cat
+
+
+class NumbersTest(unittest.TestCase):
+    """Os trechos do README e dos documentos que cada geração reescreve (publishing.BLOCKS)."""
+
+    def test_big_numbers_as_people_say_them(self):
+        for n, what, said in ((1_639_838, "ruas", "1,6 milhão de ruas"), (2_401_456, "", "2,4 milhões"),
+                              (951_727, "CEPs", "952 mil CEPs"), (999_499, "", "999 mil"), (999_500, "", "1,0 milhão"),
+                              (1_960_000, "", "2,0 milhões"), (9_999, "ruas", "9.999 ruas")):
+            self.assertEqual(said, publishing._about(n, what))
+
+    def test_the_summary_says_size_content_and_age(self):
+        text = publishing.summary_table(counted_catalog())
+        self.assertIn("em 28 arquivos (a base e os 27 estados); um estado vai de 0,9 MB (AC) a 1.250,0 MB (SP)", text)
+        self.assertIn("1,0 milhão de ruas (780 mil com número de casa), 2,4 milhões de comércios e serviços, "
+                      "945 mil CEPs e os 5.400 municípios", text)
+        self.assertIn("mapa de 2026-10-05, na geração 2026-10-05-93a54bc6; uma nova a cada 29 dias", text)
+
+    def test_the_summary_of_a_generation_without_postal_codes_does_not_mention_them(self):
+        cat = counted_catalog()
+        for e in cat["states"].values():
+            del e["counts"]["postal_code"]
+        self.assertNotIn("CEP", publishing.summary_table(cat))
+
+    def test_coverage_has_every_state_and_the_total(self):
+        lines = publishing.coverage_table(counted_catalog()).splitlines()
+        self.assertEqual("Geração 2026-10-05-93a54bc6, mapa de 2026-10-05:", lines[0])
+        rows = [ln for ln in lines if ln.startswith("| ") and not ln.startswith("| Estado |")]
+        self.assertEqual([*sorted(config.STATES), "**Estados**"], [ln.split("|")[1].strip() for ln in rows])
+        self.assertIn("| AC | 40.000 | 75% | 500 | 90.000 | 35.000 | 0,9 MB |", rows)
+        self.assertTrue(rows[-1].startswith("| **Estados** | 1.040.000 | 75% | 13.500 | 2.430.000 | 945.000 |"))
+        self.assertIn("| GO | 0 | — |", publishing.coverage_table(counted_catalog()))  # sem rua não há conta a fazer
+
+    def test_sizes_show_the_extremes_once_and_count_the_base(self):
+        text = publishing.sizes_table(counted_catalog())
+        names = [ln.split("|")[1].strip() for ln in text.splitlines() if ln.startswith("| ")][1:]
+        self.assertEqual(["Base (5.571 municípios, 171 rodovias federais)", "Acre (AC), o menor",
+                          "Distrito Federal (DF)", "Goiás (GO)", "São Paulo (SP), o maior",
+                          "**Brasil inteiro** (a base e as 27 UFs)"], names)
+        self.assertIn("rodovias federais) | 5.742 |", text)
+        self.assertIn("27 UFs) | 32.742 |", text)
+        cat = counted_catalog()
+        cat["states"]["DF"]["bytes"] = 1
+        text = publishing.sizes_table(cat)
+        self.assertEqual(1, text.count("Distrito Federal"))
+        self.assertIn("Distrito Federal (DF), o menor", text)
+
+    def test_the_documents_of_the_repository_are_the_ones_of_the_published_catalog(self):
+        cat = json.loads((config.REPO / "catalogo.json").read_text(encoding="utf-8"))
+        for name, block, write in publishing.BLOCKS:
+            text = (config.REPO / name).read_text(encoding="utf-8")
+            self.assertEqual(text, publishing.replace_block(text, block, write(cat)), f"{name}: {block}")
+
+
 class ReadmeTest(unittest.TestCase):
     def test_replaces_only_between_markers(self):
         text = "antes\n<!-- downloads:start -->\nvelho\n<!-- downloads:end -->\ndepois\n"

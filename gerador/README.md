@@ -196,17 +196,10 @@ números dela, quebrada onde a cidade tem, no mesmo nome, um número entre dois 
 e casar) leva perto de 4 a 5 minutos e ocupa mais 1 GB, menos que a regra de antes (1,3 GB). A regra e as medidas:
 [`docs/ENDERECOS.md`](../docs/ENDERECOS.md).
 
-**Pacotes** (`sabia/database.py`, G6), na geração publicada 2026-11-10-c17dff60 (o Brasil inteiro, no Actions, com
-todas as fontes):
-
-| Pacote | Registros | Banco | Compactado (zstd 19) |
-|---|---:|---:|---:|
-| DF | 46.307 | 11,1 MB | 2,6 MB |
-| GO | 138.188 | 40,7 MB | 10,9 MB |
-| Base (5.571 municípios, 172 rodovias federais) | 5.743 | 1,3 MB | 0,4 MB |
-| O Brasil inteiro (a base e as 27 UFs) | 4.007.858 | 1.354,9 MB | 376,4 MB |
-
-O banco de Goiás inclui 142.877 pedaços de traçado, 3.365 bairros e a escada de números de 27.737 ruas. Em
+**Pacotes** (`sabia/database.py`, G6): os tamanhos da geração publicada estão em
+[`docs/FORMATO.md`](../docs/FORMATO.md#tamanhos), e o que cada parte pesa, em
+[`docs/QUALIDADE.md`](../docs/QUALIDADE.md#o-que-pesa-no-pacote). O país foi de 376,4 MB na geração 2026-11-10-c17dff60
+para 437,0 MB na 2027-01-02-5148bb3f, com os CEPs, as quadras do Distrito Federal e de Goiás e mais ruas com número. Em
 2026-10-05, só com o OpenStreetMap, o extrato do Centro-Oeste (`--states DF,GO`, 51 s ao todo, 25 s de leitura) dava
 30.934 registros no DF (7,4 MB, 1,5 MB compactado) e 92.760 em GO (23,8 MB, 6,2 MB).
 
@@ -286,15 +279,17 @@ A release sobe como rascunho, sem arquivos; cada pacote (e, depois deles, o conj
 dele e o `catalogo.json` da geração) que ainda não está lá (ou está com outro tamanho ou sha256) sobe; só com todos
 presentes e conferidos ela é publicada. Se a subida cair no meio, rodar o mesmo comando retoma do que falta. Em seguida,
 as fontes pequenas que a geração leu na hora vão para a release fixa `fontes-ultima` (a última cópia boa, acima); se
-isso falhar, seja qual for o erro, vira aviso e vale a cópia de antes. Só depois o `catalogo.json`, a tabela "Baixar
-por estado" do README da raiz e o índice das cópias (`gerador/fontes-ultima.json`) mudam, no mesmo commit; com
-`--push`, o commit é refeito sobre o ramo de agora (`git pull --rebase`) e o push é tentado duas vezes (alguém pode ter
-empurrado durante a geração; um conflito no `catalogo.json` ou no README para com aviso, com a release já publicada), e
-as releases antigas são apagadas no fim (ficam 3 gerações, `SABIA_KEEP_GENERATIONS` muda;
-`python scripts/publish.py --prune --dry-run` mostra o que seria apagado; a `fontes-ultima` nunca entra, só perde os
-arquivos que o índice não cita mais). O repositório das releases é `SABIA_REPO`, senão o do Actions
-(`GITHUB_REPOSITORY`), senão `Murkiriel/sabia`. Cada comando do `gh` e do `git` tem 30 min (`config.GH_TIMEOUT`): uma
-subida presa vira erro, em vez de segurar o job até o limite dele.
+isso falhar, seja qual for o erro, vira aviso e vale a cópia de antes. Só depois mudam, no mesmo commit, o
+`catalogo.json`, a tabela "Baixar por estado" do README da raiz, o índice das cópias (`gerador/fontes-ultima.json`) e os
+números que os documentos tiram do catálogo: o resumo do começo do README, a cobertura de `docs/QUALIDADE.md` e os
+tamanhos de `docs/FORMATO.md` (`publishing.BLOCKS`; um documento sem as marcas de começo e de fim do trecho fica como
+está, com aviso, e não segura a publicação). Com `--push`, o commit é refeito sobre o ramo de agora
+(`git pull --rebase`) e o push é tentado duas vezes (alguém pode ter empurrado durante a geração; um conflito no
+`catalogo.json` ou no README para com aviso, com a release já publicada), e as releases antigas são apagadas no fim
+(ficam 3 gerações, `SABIA_KEEP_GENERATIONS` muda; `python scripts/publish.py --prune --dry-run` mostra o que seria
+apagado; a `fontes-ultima` nunca entra, só perde os arquivos que o índice não cita mais). O repositório das releases é
+`SABIA_REPO`, senão o do Actions (`GITHUB_REPOSITORY`), senão `Murkiriel/sabia`. Cada comando do `gh` e do `git` tem
+30 min (`config.GH_TIMEOUT`): uma subida presa vira erro, em vez de segurar o job até o limite dele.
 
 Se a publicação cair **depois** da release no ar e **antes** do push (o push recusado duas vezes, a máquina que some),
 a raiz continua com o catálogo de antes, que vale. O disparo seguinte do mesmo dia lê o mesmo extrato, com o mesmo
@@ -347,8 +342,9 @@ inteiro (sem `--osm-file` nem `--states`), guarda como artefato os logs, o `rela
 `geracao.json` e as medições de memória, swap e disco a cada 30 s, e publica pelo
 `scripts/publish.py --release --commit --push`. O repositório das releases é o do próprio Actions
 (`GITHUB_REPOSITORY`). Só ele escreve no repositório: o token dos outros jobs só lê (e o do `notify` mexe nas issues).
-Medido no executor de repositório público (4 CPUs, 15 GiB de RAM, 114 GB livres depois da limpeza): a geração publicada
-2026-12-08-ce43353d levou 60 min, com pico de 8,2 GB de RSS e até 8,4 GB em `data/`. No de repositório privado, até
+Medido no executor de repositório público (4 CPUs, 15 GiB de RAM, 114 GB livres depois da limpeza): a geração
+2027-01-02-5148bb3f levou 87 min, com pico de 8,2 GB de RSS e até 8,7 GB em `data/` (a 2026-12-08-ce43353d, sem CEPs
+nem as quadras, 60 min). No de repositório privado, até
 2026-11-11 (2 CPUs e 7,7 GiB), foram 90 min, 7,1 GiB e até 7,5 GiB de swap, e 75 min e 6,9 GiB depois da redução de
 memória (`sabia/memory.py`, leitura do extrato em duas passadas). Os números estão no comentário do começo do workflow e
 no artefato `relatorio-da-geracao` de cada run.

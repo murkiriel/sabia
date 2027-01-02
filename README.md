@@ -13,15 +13,16 @@ OpenStreetMap, Censo 2022 do IBGE e outros cadastros. O nome vem do trocadilho: 
 <sub>A busca de referência no pacote publicado de Goiás; o mapa é o traçado de ruas que vem dentro do pacote.
 © colaboradores do OpenStreetMap; número da casa: IBGE (CNEFE).</sub>
 
+<!-- resumo:start -->
 | | |
 |---|---|
-| O Brasil inteiro | 379 MB para baixar, em 28 arquivos (a base e os 27 estados); um estado vai de 1,3 MB (AP) a 87,6 MB (SP) |
-| O que tem | 1,6 milhão de ruas (1,0 milhão com número de casa), 2,1 milhões de comércios e serviços, os 5.571 municípios |
+| O Brasil inteiro | 437 MB para baixar (1,6 GB depois de abertos), em 28 arquivos (a base e os 27 estados); um estado vai de 1,4 MB (AP) a 106,9 MB (SP) |
+| O que tem | 1,6 milhão de ruas (1,3 milhão com número de casa), 2,4 milhões de comércios e serviços, 952 mil CEPs e os 5.571 municípios |
 | Onde roda | SQLite com FTS4, o que o Android tem desde a versão 10; para descompactar, zstd |
-| De quando é | uma geração nova a cada 29 dias; a data está em [Baixar por estado](#baixar-por-estado) |
-| CEP | entra nas gerações feitas depois de 2026-12-25 |
+| De quando é | mapa de 2027-01-01, na geração 2027-01-02-5148bb3f; uma nova a cada 29 dias |
+<!-- resumo:end -->
 
-Números da geração 2026-12-08-ce43353d. Quanto acerta, quanto erra e o que não faz: [`docs/QUALIDADE.md`](docs/QUALIDADE.md).
+Quanto acerta, quanto erra e o que não faz: [`docs/QUALIDADE.md`](docs/QUALIDADE.md).
 
 ## Experimente
 
@@ -36,7 +37,7 @@ python3 buscar.py SE "rodoviaria aracaju"
 Rodoviária de Aracaju  [amenity=bus_station]  Aracaju  -10.91661,-37.08863
 ```
 
-O programa baixa o pacote de Sergipe (3,7 MB), confere o `sha256` e busca. É um começo de leitor, não a busca completa:
+O programa baixa o pacote de Sergipe (uns 4 MB), confere o `sha256` e busca. É um começo de leitor, não a busca completa:
 ver [`exemplos/`](exemplos/), com o mesmo trecho em Kotlin, e [como usar os pacotes](#usar).
 
 > **Aviso.** Os dados vêm do OpenStreetMap e de cadastros públicos e podem estar incompletos ou errados.
@@ -157,7 +158,7 @@ O que cada chave do [`catalogo.json`](catalogo.json) diz, e os tamanhos dos paco
 |---|---|
 | Geração publicada | A mais recente está sempre em [Baixar e usar](#baixar-e-usar), que cada geração reescreve, e no `built_at` do [`catalogo.json`](catalogo.json); as fontes, em [Licença e atribuição](#licença-e-atribuição) |
 | Próxima geração | 29 dias depois dela ([Geração e reprodutibilidade](#geração-e-reprodutibilidade)) |
-| Pacotes | 28 arquivos por geração (a base e os 27 estados); na 2026-12-08-ce43353d, 379 MB para baixar e 1,37 GB descompactados |
+| Pacotes | 28 arquivos por geração (a base e os 27 estados); o tamanho de hoje está no começo desta página |
 | Gerações no ar | As 3 mais recentes |
 | Formato | SQLite com FTS4, compactado em zstd: [`docs/FORMATO.md`](docs/FORMATO.md) (tabelas novas são acrescentadas sem mudar a versão); catálogo no `schema` 1 |
 | Repositório | Público desde 2026-11-11; as decisões e as medições que levaram ao formato estão em [`docs/DECISOES.md`](docs/DECISOES.md) |
@@ -267,8 +268,8 @@ convenções do Sabiá: coordenadas em inteiros × 100.000, latitude primeiro, e
 days): one small SQLite database per state with an FTS4 index (readable by Android's built-in SQLite), with cities,
 neighbourhoods, streets, highways, points of interest, house numbers and postal codes (CEP), plus simplified street
 lines for reverse lookup, and a national base pack with every municipality. In Goiás, where many addresses
-are block and lot with no house number, the pack also has the point of each block on each street. The whole country is a 379 MB download
-(1.3 to 87.6 MB per state; generation 2026-12-08). Try it with Python alone: [`exemplos/buscar.py`](exemplos/buscar.py);
+are block and lot with no house number, the pack also has the point of each block on each street. The size of each state
+is in [Baixar por estado](#baixar-por-estado). Try it with Python alone: [`exemplos/buscar.py`](exemplos/buscar.py);
 accuracy and limits, measured: [`docs/QUALIDADE.md`](docs/QUALIDADE.md) (in Portuguese). Packs are GitHub release
 assets indexed by [`catalogo.json`](catalogo.json). Coordinates are WGS84, latitude first (also in the catalogue `bbox`:
 `[lat_min, lon_min, lat_max, lon_max]`, unlike GeoJSON). Only the current generation is reproducible: dependencies are

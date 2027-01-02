@@ -555,7 +555,11 @@ class PublishScriptTest(LiveCase):
         self.git("config", "user.name", "t")
         self.git("config", "user.email", "t@users.noreply.github.com")
         (self.repo / "gerador").mkdir()
+        (self.repo / "docs").mkdir()
         (self.repo / "README.md").write_text(f"{publishing.START_MARKER}\n{publishing.END_MARKER}\n", encoding="utf-8")
+        for name, block, _ in publishing.BLOCKS:
+            with open(self.repo / name, "a", encoding="utf-8") as f:
+                f.write(f"<!-- {block}:start -->\n<!-- {block}:end -->\n")
         self.git("add", ".")
         self.git("commit", "-m", "base")
         self.git("push", "origin", "HEAD:main")
@@ -602,7 +606,8 @@ class PublishScriptTest(LiveCase):
         build_id = self.generation()
         out = self.run_script()
         self.assertNotIn("::warning::", out)
-        self.assertEqual(["README.md", "catalogo.json", "gerador/fontes-ultima.json"], self.published_files())
+        self.assertEqual(["README.md", "catalogo.json", "docs/FORMATO.md", "docs/QUALIDADE.md",
+                          "gerador/fontes-ultima.json"], self.published_files())
         index = json.loads(self.git("show", "main:gerador/fontes-ultima.json", cwd=self.remote))["files"]
         self.assertEqual({e["asset"] for e in index.values()}, set(self.gh.releases["fontes-ultima"]["assets"]))
         self.assertFalse(self.gh.releases[build_id]["draft"])
@@ -614,7 +619,7 @@ class PublishScriptTest(LiveCase):
         with mock.patch.object(last_good, "save", side_effect=publishing.GhError("sem espaço")):
             out = self.run_script()
         self.assertIn("::warning::a última cópia boa das fontes não foi guardada, vale a de antes: sem espaço", out)
-        self.assertEqual(["README.md", "catalogo.json"], self.published_files())
+        self.assertEqual(["README.md", "catalogo.json", "docs/FORMATO.md", "docs/QUALIDADE.md"], self.published_files())
 
     def test_not_even_an_unexpected_error_stops_the_publication(self):
         """A release já está no ar: um erro que ninguém previu nas cópias deixava o catálogo velho na raiz."""
@@ -623,7 +628,20 @@ class PublishScriptTest(LiveCase):
         self.generation()
         out = self.run_script()
         self.assertIn("::warning::a última cópia boa das fontes não foi guardada, vale a de antes: AttributeError", out)
-        self.assertEqual(["README.md", "catalogo.json"], self.published_files())
+        self.assertEqual(["README.md", "catalogo.json", "docs/FORMATO.md", "docs/QUALIDADE.md"], self.published_files())
+
+    def test_a_document_without_its_marks_keeps_the_old_numbers_and_the_publication_goes_on(self):
+        self.read_all()
+        build_id = self.generation()
+        (self.repo / "docs" / "QUALIDADE.md").write_text("sem as marcas\n", encoding="utf-8")
+        (self.repo / "docs" / "FORMATO.md").unlink()
+        self.git("commit", "-am", "documentos sem as marcas")
+        out = self.run_script()
+        for name, block, error in (("docs/QUALIDADE.md", "cobertura", "ValueError"),
+                                   ("docs/FORMATO.md", "tamanhos", "FileNotFoundError")):
+            self.assertIn(f"::warning::{name} ficou com os números da geração anterior ({block}): {error}", out)
+        self.assertEqual(build_id, json.loads(self.git("show", "main:catalogo.json", cwd=self.remote))["build_id"])
+        self.assertIn(build_id, self.git("show", "main:README.md", cwd=self.remote).split("<!-- resumo:start -->")[1])
 
     def test_a_readme_without_the_markers_stops_before_the_release(self):
         self.generation()
